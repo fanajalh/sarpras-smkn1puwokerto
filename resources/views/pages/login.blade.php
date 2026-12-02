@@ -38,12 +38,16 @@
                     <input type="checkbox" checked class="rounded border-gray-300 accent-[#1A1A1A]" />
                     <span>Ingat perangkat ini</span>
                 </label>
-                <a href="#" class="font-medium text-[#F05A28] hover:underline">Lupa sandi?</a>
+                <a href="{{ route('password.request') }}" class="font-medium text-[#F05A28] hover:underline">Lupa sandi?</a>
             </div>
             <button type="submit" class="mt-2 w-full rounded-full bg-[#1A1A1A] py-3 text-[13.5px] font-semibold text-white hover:bg-black transition">
                 Masuk ke Dashboard
             </button>
         </form>
+
+        <div class="mt-5 pt-5 border-t border-gray-100 text-center text-[12.5px] text-gray-500">
+            Belum punya akun? <a href="{{ route('register') }}" class="font-semibold text-[#111827] hover:underline">Daftar di sini</a>
+        </div>
     </div>
 </body>
 </html>

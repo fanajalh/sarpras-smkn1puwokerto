@@ -15,4 +15,14 @@ Route::view('/perbaikan', 'pages.perbaikan')->name('perbaikan.index');
 Route::view('/anggaran', 'pages.anggaran')->name('anggaran.index');
 Route::view('/laporan', 'pages.laporan')->name('laporan.index');
 Route::view('/pengaturan', 'pages.pengaturan')->name('pengaturan.index');
+
+// Auth Pages
 Route::view('/login', 'pages.login')->name('login');
+Route::view('/register', 'pages.register')->name('register');
+Route::view('/forgot-password', 'pages.forgot-password')->name('password.request');
+Route::view('/reset-password', 'pages.reset-password')->name('password.reset');
+
+// Role-Specific Portals
+Route::view('/teknisi/dashboard', 'pages.teknisi-dashboard')->name('teknisi.dashboard');
+Route::view('/pimpinan/dashboard', 'pages.pimpinan-dashboard')->name('pimpinan.dashboard');
+Route::view('/pelaporan', 'pages.pelaporan')->name('pelaporan');
