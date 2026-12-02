@@ -24,15 +24,12 @@
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-[#F8F9FB] text-[11.5px] font-medium text-gray-500">
-                        <th class="py-2.5 pl-3 pr-2 rounded-l-xl w-8">
-                            <input type="checkbox" class="rounded border-gray-300 accent-[#1A1A1A]" />
-                        </th>
-                        <th class="py-2.5 px-3">Kode Tiket</th>
+                        <th class="py-2.5 pl-4 pr-3 rounded-l-xl">Kode Tiket</th>
                         <th class="py-2.5 px-3">Aktivitas / Aset</th>
                         <th class="py-2.5 px-3">Est. Biaya</th>
                         <th class="py-2.5 px-3">Status</th>
                         <th class="py-2.5 px-3">Tanggal</th>
-                        <th class="py-2.5 pr-3 rounded-r-xl w-8"></th>
+                        <th class="py-2.5 pr-4 rounded-r-xl w-10 text-right"></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 text-[12.5px]">
@@ -44,11 +41,8 @@
                                 default => ['text-amber-600', 'bg-amber-500'],
                             };
                         @endphp
-                        <tr class="hover:bg-gray-50/70 transition {{ !empty($row['checked']) ? 'bg-gray-50/80' : '' }}">
-                            <td class="py-3 pl-3 pr-2">
-                                <input type="checkbox" @checked(!empty($row['checked'])) class="rounded border-gray-300 accent-[#1A1A1A]" />
-                            </td>
-                            <td class="py-3 px-3 font-medium text-gray-800 tabular-nums">{{ $row['code'] }}</td>
+                        <tr class="hover:bg-gray-50/70 transition">
+                            <td class="py-3 pl-4 pr-3 font-medium text-gray-800 tabular-nums">{{ $row['code'] }}</td>
                             <td class="py-3 px-3 text-gray-800">{{ $row['title'] }}</td>
                             <td class="py-3 px-3 font-medium text-gray-800 tabular-nums">{{ $row['cost'] }}</td>
                             <td class="py-3 px-3">
@@ -57,7 +51,7 @@
                                 </span>
                             </td>
                             <td class="py-3 px-3 text-gray-500 tabular-nums">{{ $row['date'] }}</td>
-                            <td class="py-3 pr-3 text-gray-400">
+                            <td class="py-3 pr-4 text-right text-gray-400">
                                 @if (!empty($row['id']) && auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi']))
                                     <a href="{{ route('perbaikan.show', $row['id']) }}" class="hover:text-gray-800" title="Detail Tiket">•••</a>
                                 @else
@@ -67,7 +61,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="py-6 text-center text-gray-400">Belum ada tiket aktivitas terbaru.</td>
+                            <td colspan="6" class="py-6 text-center text-gray-400">Belum ada tiket aktivitas terbaru.</td>
                         </tr>
                     @endforelse
                 </tbody>

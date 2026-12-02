@@ -35,12 +35,12 @@
 
                 @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
                     <div class="grid grid-cols-2 gap-2.5 mb-5">
-                        <a href="{{ route('aset.index') }}#tambah" class="flex items-center justify-center gap-2 rounded-full bg-[#1A1A1A] py-2.5 px-4 text-[13px] font-medium text-white hover:bg-black transition">
+                        <button type="button" data-modal-open="modalInputAsetBeranda" class="flex items-center justify-center gap-2 rounded-full bg-[#1A1A1A] py-2.5 px-4 text-[13px] font-medium text-white hover:bg-black transition">
                             + Input Aset
-                        </a>
-                        <a href="{{ route('aset.index') }}#mutasi" class="flex items-center justify-center gap-2 rounded-full border border-gray-200 bg-[#F8F9FB] py-2.5 px-4 text-[13px] font-medium text-gray-800 hover:bg-gray-100 transition">
+                        </button>
+                        <button type="button" data-modal-open="modalMutasiBeranda" class="flex items-center justify-center gap-2 rounded-full border border-gray-200 bg-[#F8F9FB] py-2.5 px-4 text-[13px] font-medium text-gray-800 hover:bg-gray-100 transition">
                             Mutasi
-                        </a>
+                        </button>
                     </div>
                 @else
                     <div class="grid grid-cols-2 gap-2.5 mb-5">
@@ -156,4 +156,219 @@
 
         <x-simas.activity-table class="lg:col-span-8" :rows="$recentRows" :search="$search" />
     </div>
+
+    @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
+        <!-- Modal Input Aset 2-Langkah: Pilih Ruangan Dulu Baru Input Aset -->
+        <x-simas.modal id="modalInputAsetBeranda" title="Input Aset Baru" subtitle="Pilih ruangan penempatan terlebih dahulu, lalu lengkapi data barang" max-width="max-w-2xl">
+            <div id="stepPilihRuangan">
+                <div class="flex items-center justify-between gap-3 mb-3">
+                    <span class="text-[12.5px] font-semibold text-gray-800">Langkah 1 dari 2 — Pilih Ruangan</span>
+                    <input id="searchRoomPick" type="text" placeholder="Cari ruangan atau gedung..." class="rounded-full border border-gray-200 bg-[#F8F9FB] px-3.5 py-1.5 text-[12px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-[#1A1A1A] w-56" />
+                </div>
+
+                <div id="roomPickGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[52vh] overflow-y-auto pr-1">
+                    @foreach ($rooms as $rm)
+                        <button
+                            type="button"
+                            class="pick-room-card text-left rounded-2xl border border-gray-200 bg-[#F8F9FB] p-3.5 hover:border-[#1A1A1A] hover:bg-white transition flex items-center justify-between gap-3"
+                            data-room-id="{{ $rm->id }}"
+                            data-room-name="{{ $rm->name }}"
+                            data-room-meta="{{ $rm->building?->name ?? '-' }} • Lt. {{ $rm->floor }} • {{ $rm->assets_count }} unit terdata"
+                            data-search="{{ strtolower($rm->name.' '.$rm->code.' '.($rm->building?->name ?? '')) }}"
+                        >
+                            <div class="min-w-0">
+                                <div class="text-[13px] font-semibold text-gray-900 truncate">{{ $rm->name }}</div>
+                                <div class="text-[11px] text-gray-500 mt-0.5">{{ $rm->building?->name ?? '-' }} • Lt. {{ $rm->floor }}</div>
+                            </div>
+                            <span class="shrink-0 rounded-full bg-white border border-gray-200 px-2.5 py-1 text-[11px] font-semibold text-gray-700 tabular-nums">
+                                {{ $rm->assets_count }} Aset
+                            </span>
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+
+            <form id="stepFormAset" action="{{ route('aset.store') }}" method="POST" enctype="multipart/form-data" class="hidden flex-col gap-3.5">
+                @csrf
+                <input type="hidden" id="selectedRoomIdInput" name="room_id" value="" required />
+
+                <div class="flex items-center justify-between gap-3 rounded-2xl bg-[#F8F9FB] border border-gray-200 px-4 py-3">
+                    <div>
+                        <div class="text-[11px] font-medium text-gray-500">Langkah 2 dari 2 • Ruangan Terpilih</div>
+                        <div id="selectedRoomTitle" class="text-[14px] font-bold text-gray-900">-</div>
+                        <div id="selectedRoomMeta" class="text-[11.5px] text-gray-500">-</div>
+                    </div>
+                    <button type="button" id="backToRoomStepBtn" class="shrink-0 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-[12px] font-medium text-gray-700 hover:bg-gray-50">
+                        ← Ganti Ruangan
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Barang</label>
+                        <input type="text" name="name" placeholder="Proyektor Epson EB-X500" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Inventaris (Opsional / Auto)</label>
+                        <input type="text" name="inventory_code" placeholder="Kosongkan untuk otomatis" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Kategori</label>
+                        <select name="category_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                            @foreach ($categories as $cat)
+                                <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Kondisi Awal</label>
+                        <select name="initial_condition" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                            <option value="baik">Baik</option>
+                            <option value="rusak_ringan">Rusak Ringan</option>
+                            <option value="rusak_berat">Rusak Berat</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Sumber Dana</label>
+                        <select name="funding_source" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                            <option value="bos">BOS</option>
+                            <option value="apbd">APBD</option>
+                            <option value="komite">Komite</option>
+                            <option value="hibah">Hibah</option>
+                            <option value="lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Tahun Pengadaan</label>
+                        <input type="number" name="procurement_year" value="{{ date('Y') }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Nilai Perolehan (Rp)</label>
+                        <input type="number" name="acquisition_cost" value="0" min="0" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Merek</label>
+                        <input type="text" name="brand" placeholder="Epson / Dell" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Nomor Seri (Opsional)</label>
+                        <input type="text" name="serial_number" placeholder="SN-982341" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Foto Barang (Opsional)</label>
+                        <input type="file" name="photo" accept="image/*" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-1.5 text-[12px] text-gray-600" />
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                    <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Aset</button>
+                </div>
+            </form>
+        </x-simas.modal>
+
+        <!-- Modal Mutasi Aset dari Beranda -->
+        <x-simas.modal id="modalMutasiBeranda" title="Mutasi / Pindah Ruangan Aset" subtitle="Jejak perpindahan ruangan akan tercatat di riwayat aset">
+            <form action="{{ route('aset.mutasi') }}" method="POST" class="flex flex-col gap-3.5">
+                @csrf
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Pilih Aset</label>
+                    <select name="asset_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        @foreach ($allAssets as $item)
+                            <option value="{{ $item->id }}">{{ $item->inventory_code }} — {{ $item->name }} ({{ $item->room?->name ?? '-' }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Ruangan Tujuan</label>
+                        <select name="to_room_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                            @foreach ($rooms as $r)
+                                <option value="{{ $r->id }}">{{ $r->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Tanggal Mutasi</label>
+                        <input type="date" name="mutation_date" value="{{ date('Y-m-d') }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Penerima di Ruangan Tujuan</label>
+                    <select name="received_by" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option value="">-- Opsional --</option>
+                        @foreach ($users as $u)
+                            <option value="{{ $u->id }}">{{ $u->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Alasan Mutasi</label>
+                    <textarea rows="2" name="reason" placeholder="Dipindah untuk kebutuhan ujian praktik jurusan..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                    <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Proses Mutasi</button>
+                </div>
+            </form>
+        </x-simas.modal>
+
+        <script>
+            (function () {
+                const stepRoom = document.getElementById('stepPilihRuangan');
+                const stepForm = document.getElementById('stepFormAset');
+                const roomIdInput = document.getElementById('selectedRoomIdInput');
+                const roomTitleEl = document.getElementById('selectedRoomTitle');
+                const roomMetaEl = document.getElementById('selectedRoomMeta');
+                const searchInput = document.getElementById('searchRoomPick');
+                const roomCards = document.querySelectorAll('.pick-room-card');
+
+                const showRoomStep = () => {
+                    stepRoom.classList.remove('hidden');
+                    stepForm.classList.add('hidden');
+                    stepForm.classList.remove('flex');
+                };
+
+                const showFormStep = (card) => {
+                    roomIdInput.value = card.dataset.roomId;
+                    roomTitleEl.textContent = card.dataset.roomName;
+                    roomMetaEl.textContent = card.dataset.roomMeta;
+                    stepRoom.classList.add('hidden');
+                    stepForm.classList.remove('hidden');
+                    stepForm.classList.add('flex');
+                };
+
+                roomCards.forEach(card => {
+                    card.addEventListener('click', () => showFormStep(card));
+                });
+
+                document.getElementById('backToRoomStepBtn')?.addEventListener('click', showRoomStep);
+
+                document.querySelector('[data-modal-open="modalInputAsetBeranda"]')?.addEventListener('click', () => {
+                    showRoomStep();
+                    if (searchInput) {
+                        searchInput.value = '';
+                        roomCards.forEach(c => c.classList.remove('hidden'));
+                    }
+                });
+
+                searchInput?.addEventListener('input', (e) => {
+                    const q = e.target.value.trim().toLowerCase();
+                    roomCards.forEach(card => {
+                        const match = !q || (card.dataset.search || '').includes(q);
+                        card.classList.toggle('hidden', !match);
+                    });
+                });
+            })();
+        </script>
+    @endif
 </x-simas.app-shell>
