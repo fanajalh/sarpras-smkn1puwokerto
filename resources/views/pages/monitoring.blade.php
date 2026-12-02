@@ -1,15 +1,4 @@
 <x-simas.app-shell title="Monitoring & Pemetaan Ruang — SIMAS Sekolah" active-nav="monitoring">
-    @php
-        $roomMap = [
-            ['name' => 'Lab RPL 1', 'score' => 94, 'status' => 'Layak', 'note' => 'Semua komponen baik'],
-            ['name' => 'Lab TKJ 2', 'score' => 91, 'status' => 'Layak', 'note' => 'Kelistrikan & AC normal'],
-            ['name' => 'Bengkel Las', 'score' => 68, 'status' => 'Perhatian', 'note' => 'Exhaust fan & meja butuh cek'],
-            ['name' => 'Kelas XII RPL 2', 'score' => 88, 'status' => 'Layak', 'note' => 'Pencahayaan baik'],
-            ['name' => 'Gudang Sarpras', 'score' => 42, 'status' => 'Rusak Berat', 'note' => 'Atap bocor & plafon rusak'],
-            ['name' => 'Ruang Guru', 'score' => 72, 'status' => 'Perhatian', 'note' => '1 unit AC bocor'],
-        ];
-    @endphp
-
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Monitoring &amp; Pemetaan Ruangan</h1>
@@ -17,7 +6,7 @@
         </div>
         <div class="flex items-center gap-2.5">
             <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-[12px] font-semibold text-emerald-700">
-                Periode Aktif: Semester Ganjil 2026/2027
+                Periode Aktif: {{ $activePeriod?->name ?? 'Belum Ada Periode' }}
             </span>
             <button type="button" data-modal-open="modalInputPemeriksaan" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
                 + Input Pemeriksaan
@@ -29,27 +18,27 @@
         <div class="lg:col-span-5">
             <x-simas.budget-progress
                 title="Progres Pemeriksaan Ruangan Periode Ini"
-                used-label="18 Ruangan"
-                total-label="24 Ruangan (75%)"
-                :percent="75"
+                :used-label="$checkedRoomsCount.' Ruangan'"
+                :total-label="$totalRooms.' Ruangan ('.$progressPercent.'%)'"
+                :percent="$progressPercent"
             />
         </div>
         <div class="lg:col-span-7 card-soft p-5 flex items-center justify-between gap-4">
             <div>
                 <h2 class="text-[14px] font-semibold text-[#111827]">Ringkasan Perubahan Kondisi Aset</h2>
-                <p class="text-[12px] text-gray-500 mt-1">Perbandingan hasil cek periode berjalan terhadap periode sebelumnya.</p>
+                <p class="text-[12px] text-gray-500 mt-1">Perbandingan hasil cek periode berjalan terhadap kondisi sebelumnya.</p>
             </div>
             <div class="flex items-center gap-4 tabular-nums">
                 <div class="text-center">
-                    <div class="text-[22px] font-bold text-emerald-600">1.210</div>
+                    <div class="text-[22px] font-bold text-emerald-600">{{ number_format($tetapBaikCount, 0, ',', '.') }}</div>
                     <div class="text-[11px] text-gray-400">Tetap Baik</div>
                 </div>
                 <div class="text-center">
-                    <div class="text-[22px] font-bold text-amber-600">14</div>
+                    <div class="text-[22px] font-bold text-amber-600">{{ number_format($turunKondisiCount, 0, ',', '.') }}</div>
                     <div class="text-[11px] text-gray-400">Turun Kondisi</div>
                 </div>
                 <div class="text-center">
-                    <div class="text-[22px] font-bold text-rose-600">3</div>
+                    <div class="text-[22px] font-bold text-rose-600">{{ number_format($hilangAfkirCount, 0, ',', '.') }}</div>
                     <div class="text-[11px] text-gray-400">Hilang / Afkir</div>
                 </div>
             </div>
@@ -68,78 +57,94 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            @foreach ($roomMap as $rm)
+            @foreach ($rooms as $rm)
                 @php
-                    $bar = match($rm['status']) {
-                        'Layak' => 'bg-emerald-500',
-                        'Perhatian' => 'bg-amber-500',
+                    $latestCheck = $rm->roomChecks->first();
+                    $score = (int) round((float) ($latestCheck?->feasibility_score ?? $rm->last_feasibility_score ?? 100));
+                    $statusKey = $latestCheck?->feasibility_status ?? $rm->last_feasibility_status ?? 'layak';
+                    $statusText = match ($statusKey) {
+                        'layak' => 'Layak',
+                        'perlu_perhatian' => 'Perhatian',
+                        default => 'Rusak Berat',
+                    };
+                    $bar = match($statusKey) {
+                        'layak' => 'bg-emerald-500',
+                        'perlu_perhatian' => 'bg-amber-500',
                         default => 'bg-rose-500',
                     };
-                    $pill = match($rm['status']) {
-                        'Layak' => 'bg-emerald-50 text-emerald-700',
-                        'Perhatian' => 'bg-amber-50 text-amber-700',
+                    $pill = match($statusKey) {
+                        'layak' => 'bg-emerald-50 text-emerald-700',
+                        'perlu_perhatian' => 'bg-amber-50 text-amber-700',
                         default => 'bg-rose-50 text-rose-700',
                     };
                 @endphp
                 <div class="rounded-2xl bg-[#F8F9FB] p-4 border border-gray-100">
                     <div class="flex items-center justify-between mb-2">
-                        <span class="text-[14px] font-semibold text-gray-900">{{ $rm['name'] }}</span>
-                        <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $pill }}">{{ $rm['status'] }}</span>
+                        <span class="text-[14px] font-semibold text-gray-900">{{ $rm->name }}</span>
+                        <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $pill }}">{{ $statusText }}</span>
                     </div>
                     <div class="flex items-center justify-between text-[12px] text-gray-500 mb-2">
-                        <span>{{ $rm['note'] }}</span>
-                        <span class="font-bold text-gray-900 tabular-nums">{{ $rm['score'] }}%</span>
+                        <span class="truncate pr-2">{{ $latestCheck?->notes ?: ($rm->building?->name ?? 'Siap dicek') }}</span>
+                        <span class="font-bold text-gray-900 tabular-nums">{{ $score }}%</span>
                     </div>
                     <div class="h-2 w-full rounded-full bg-gray-200 overflow-hidden">
-                        <div class="h-full rounded-full {{ $bar }}" style="width: {{ $rm['score'] }}%;"></div>
+                        <div class="h-full rounded-full {{ $bar }}" style="width: {{ max(0, min(100, $score)) }}%;"></div>
                     </div>
                 </div>
             @endforeach
         </div>
     </section>
 
-    <x-simas.modal id="modalInputPemeriksaan" title="Input Pemeriksaan Kondisi Berkala" subtitle="Periode: Semester Ganjil 2026/2027">
-        <form action="#" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
+    <x-simas.modal id="modalInputPemeriksaan" title="Input Pemeriksaan Kondisi Berkala" subtitle="Periode: {{ $activePeriod?->name ?? 'Aktif' }}">
+        <form action="{{ route('monitoring.store') }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
             @csrf
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Ruangan</label>
-                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option>Lab RPL 1</option>
-                        <option>Lab TKJ 2</option>
-                        <option>Bengkel Pengelasan</option>
-                        <option>Gudang Sarpras</option>
+                    <select name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        @foreach ($rooms as $rm)
+                            <option value="{{ $rm->id }}" @selected((string) request('room_id') === (string) $rm->id)>{{ $rm->name }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Objek Pemeriksaan</label>
-                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option>Kondisi Fisik Ruangan</option>
-                        <option>Aset di Dalam Ruangan</option>
+                    <select id="checkTargetSelect" name="check_target" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option value="room">Kondisi Fisik Ruangan</option>
+                        <option value="asset">Aset di Dalam Ruangan</option>
                     </select>
                 </div>
+            </div>
+            <div id="assetSelectWrapper" class="hidden">
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Pilih Aset yang Diperiksa</label>
+                <select name="asset_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                    <option value="">-- Pilih Aset --</option>
+                    @foreach ($assets as $a)
+                        <option value="{{ $a->id }}" @selected((string) request('asset_id') === (string) $a->id)>{{ $a->inventory_code }} — {{ $a->name }}</option>
+                    @endforeach
+                </select>
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Status Hasil Cek</label>
-                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option>Layak / Baik</option>
-                        <option>Perhatian / Rusak Ringan</option>
-                        <option>Rusak Berat</option>
+                    <select name="result_status" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option value="layak">Layak / Baik</option>
+                        <option value="perhatian">Perhatian / Rusak Ringan</option>
+                        <option value="rusak_berat">Rusak Berat</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Skor Kelayakan (%)</label>
-                    <input type="number" min="0" max="100" value="90" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    <input type="number" name="feasibility_score" min="0" max="100" value="90" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
             </div>
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Catatan Temuan</label>
-                <textarea rows="2" placeholder="Contoh: Lampu depan berkedip, plafon aman..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
+                <textarea rows="2" name="notes" placeholder="Contoh: Lampu depan berkedip, plafon aman..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
             </div>
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Foto Dokumentasi (Opsional)</label>
-                <input type="file" accept="image/*" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-1.5 text-[12px] text-gray-600" />
+                <input type="file" name="photo" accept="image/*" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-1.5 text-[12px] text-gray-600" />
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
@@ -147,5 +152,18 @@
             </div>
         </form>
     </x-simas.modal>
-</x-simas.app-shell>
 
+    <script>
+        (function () {
+            const targetSelect = document.getElementById('checkTargetSelect');
+            const assetWrap = document.getElementById('assetSelectWrapper');
+            if (!targetSelect || !assetWrap) return;
+
+            const sync = () => {
+                assetWrap.classList.toggle('hidden', targetSelect.value !== 'asset');
+            };
+            targetSelect.addEventListener('change', sync);
+            sync();
+        })();
+    </script>
+</x-simas.app-shell>

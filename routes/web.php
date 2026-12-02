@@ -1,36 +1,111 @@
 <?php
 
+use App\Http\Controllers\AssetController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BudgetProposalController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LocationController;
+use App\Http\Controllers\MaintenanceController;
+use App\Http\Controllers\MonitoringController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SettingController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', function (Request $request, AuthController $auth) {
+    if ($request->user()) {
+        return redirect($auth->homeRouteFor($request->user()));
+    }
+
+    return redirect()->route('login');
 });
 
-Route::view('/dashboard', 'dashboard')->name('dashboard');
-Route::view('/lokasi', 'pages.lokasi')->name('lokasi.index');
-Route::view('/denah', 'pages.denah')->name('denah.index');
-Route::view('/aset', 'pages.aset')->name('aset.index');
-Route::view('/aset/detail', 'pages.aset-detail')->name('aset.detail');
-Route::view('/monitoring', 'pages.monitoring')->name('monitoring.index');
-Route::view('/perbaikan', 'pages.perbaikan')->name('perbaikan.index');
-Route::view('/anggaran', 'pages.anggaran')->name('anggaran.index');
-Route::view('/laporan', 'pages.laporan')->name('laporan.index');
-Route::view('/pengaturan', 'pages.pengaturan')->name('pengaturan.index');
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
 
-// Auth Pages
-Route::view('/login', 'pages.login')->name('login');
-Route::view('/register', 'pages.register')->name('register');
-Route::view('/forgot-password', 'pages.forgot-password')->name('password.request');
-Route::view('/reset-password', 'pages.reset-password')->name('password.reset');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register.store');
 
-// Role-Specific Portals
-Route::view('/teknisi/dashboard', 'pages.teknisi-dashboard')->name('teknisi.dashboard');
-Route::view('/pimpinan/dashboard', 'pages.pimpinan-dashboard')->name('pimpinan.dashboard');
-Route::view('/pelaporan', 'pages.pelaporan')->name('pelaporan');
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
 
-// Supporting Utility Pages
-Route::view('/scan', 'pages.scan')->name('scan');
-Route::view('/aset/cetak-qr', 'pages.cetak-qr')->name('aset.cetak-qr');
-Route::view('/perbaikan/detail', 'pages.perbaikan-detail')->name('perbaikan.detail');
-Route::view('/audit-log', 'pages.audit-log')->name('audit-log');
-Route::view('/profil', 'pages.profil')->name('profil');
+    Route::get('/reset-password/{token?}', [AuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
+});
+
+Route::middleware('auth')->group(function (): void {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // Profil Pengguna
+    Route::get('/profil', [ProfileController::class, 'show'])->name('profil');
+    Route::put('/profil', [ProfileController::class, 'update'])->name('profil.update');
+    Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profil.password');
+
+    // Scan QR & Denah (Akses seluruh pengguna terautentikasi)
+    Route::get('/scan', [AssetController::class, 'scan'])->name('scan');
+    Route::get('/scan/lookup', [AssetController::class, 'scanLookup'])->name('scan.lookup');
+    Route::get('/denah', [LocationController::class, 'denah'])->name('denah.index');
+
+    // Portal Pelaporan Kerusakan
+    Route::get('/pelaporan', [MaintenanceController::class, 'pelaporan'])->name('pelaporan');
+    Route::post('/perbaikan', [MaintenanceController::class, 'store'])->name('perbaikan.store');
+
+    // Detail Aset (termasuk hasil scan QR)
+    Route::get('/aset/detail', [AssetController::class, 'show'])->name('aset.detail');
+    Route::get('/aset/{asset}', [AssetController::class, 'show'])->whereNumber('asset')->name('aset.show');
+
+    // Overview Dashboard (Waka, Operator, Kepala Sekolah)
+    Route::middleware('role:waka_sarpras|operator_sarpras|kepala_sekolah')->group(function (): void {
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/laporan', [ReportController::class, 'index'])->name('laporan.index');
+        Route::get('/laporan/export/pdf', [ReportController::class, 'exportPdf'])->name('laporan.pdf');
+        Route::get('/laporan/export/excel', [ReportController::class, 'exportExcel'])->name('laporan.excel');
+        Route::get('/anggaran', [BudgetProposalController::class, 'index'])->name('anggaran.index');
+        Route::post('/anggaran', [BudgetProposalController::class, 'store'])->name('anggaran.store');
+    });
+
+    // Dashboard Pimpinan & Approval Anggaran
+    Route::middleware('role:kepala_sekolah|waka_sarpras')->group(function (): void {
+        Route::get('/pimpinan/dashboard', [DashboardController::class, 'pimpinan'])->name('pimpinan.dashboard');
+        Route::post('/anggaran/{proposal}/decide', [BudgetProposalController::class, 'decide'])->name('anggaran.decide');
+    });
+
+    // Dashboard Teknisi
+    Route::middleware('role:teknisi|waka_sarpras|operator_sarpras')->group(function (): void {
+        Route::get('/teknisi/dashboard', [DashboardController::class, 'teknisi'])->name('teknisi.dashboard');
+        Route::post('/teknisi/tasks/{task}/update', [DashboardController::class, 'updateTeknisiTask'])->name('teknisi.tasks.update');
+    });
+
+    // Master Lokasi & Inventaris Aset (Waka & Operator Sarpras)
+    Route::middleware('role:waka_sarpras|operator_sarpras')->group(function (): void {
+        Route::get('/lokasi', [LocationController::class, 'index'])->name('lokasi.index');
+        Route::post('/lokasi/gedung', [LocationController::class, 'storeBuilding'])->name('lokasi.gedung.store');
+        Route::post('/lokasi/ruangan', [LocationController::class, 'storeRoom'])->name('lokasi.ruangan.store');
+
+        Route::get('/aset', [AssetController::class, 'index'])->name('aset.index');
+        Route::post('/aset', [AssetController::class, 'store'])->name('aset.store');
+        Route::post('/aset/mutasi', [AssetController::class, 'mutate'])->name('aset.mutasi');
+        Route::get('/aset/cetak-qr', [AssetController::class, 'printQr'])->name('aset.cetak-qr');
+    });
+
+    // Monitoring & Manajemen Perbaikan
+    Route::middleware('role:waka_sarpras|operator_sarpras|teknisi')->group(function (): void {
+        Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
+        Route::post('/monitoring', [MonitoringController::class, 'store'])->name('monitoring.store');
+
+        Route::get('/perbaikan', [MaintenanceController::class, 'index'])->name('perbaikan.index');
+        Route::get('/perbaikan/detail', [MaintenanceController::class, 'show'])->name('perbaikan.detail');
+        Route::get('/perbaikan/{ticket}', [MaintenanceController::class, 'show'])->whereNumber('ticket')->name('perbaikan.show');
+        Route::post('/perbaikan/{ticket}/kelola', [MaintenanceController::class, 'manage'])->name('perbaikan.manage');
+    });
+
+    // Pengaturan & Audit Log (Waka Sarpras)
+    Route::middleware('role:waka_sarpras')->group(function (): void {
+        Route::get('/pengaturan', [SettingController::class, 'index'])->name('pengaturan.index');
+        Route::post('/pengaturan', [SettingController::class, 'updateSettings'])->name('pengaturan.update');
+        Route::post('/pengaturan/users', [SettingController::class, 'storeUser'])->name('pengaturan.users.store');
+        Route::get('/audit-log', [SettingController::class, 'auditLog'])->name('audit-log');
+    });
+});

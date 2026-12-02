@@ -1,0 +1,166 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Asset;
+use App\Models\AssetCheck;
+use App\Models\MonitoringPeriod;
+use App\Models\Room;
+use App\Models\RoomCheck;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class MonitoringController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $activePeriod = MonitoringPeriod::query()
+            ->where('status', 'aktif')
+            ->latest('start_date')
+            ->first()
+            ?? MonitoringPeriod::query()->latest('start_date')->first();
+
+        $rooms = Room::query()
+            ->where('is_active', true)
+            ->with([
+                'building',
+                'roomChecks' => fn ($q) => $activePeriod ? $q->where('monitoring_period_id', $activePeriod->id) : $q,
+            ])
+            ->orderBy('name')
+            ->get();
+
+        $totalRooms = $rooms->count();
+        $checkedRoomsCount = $activePeriod
+            ? RoomCheck::query()->where('monitoring_period_id', $activePeriod->id)->count()
+            : 0;
+        $progressPercent = $totalRooms > 0 ? (int) round(($checkedRoomsCount / $totalRooms) * 100) : 0;
+
+        $tetapBaikCount = $activePeriod
+            ? AssetCheck::query()->where('monitoring_period_id', $activePeriod->id)->where('condition', 'baik')->count()
+            : Asset::query()->where('current_condition', 'baik')->count();
+        $turunKondisiCount = $activePeriod
+            ? AssetCheck::query()->where('monitoring_period_id', $activePeriod->id)->where('is_degraded', true)->where('condition', '!=', 'hilang')->count()
+            : Asset::query()->whereIn('current_condition', ['rusak_ringan', 'rusak_berat'])->count();
+        $hilangAfkirCount = Asset::query()->where(function ($q): void {
+            $q->where('current_condition', 'hilang')->orWhere('status', 'afkir');
+        })->count();
+
+        $assets = Asset::query()->with('room')->orderBy('inventory_code')->get();
+
+        return view('pages.monitoring', compact(
+            'activePeriod',
+            'rooms',
+            'totalRooms',
+            'checkedRoomsCount',
+            'progressPercent',
+            'tetapBaikCount',
+            'turunKondisiCount',
+            'hilangAfkirCount',
+            'assets',
+        ));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'room_id' => ['required', 'exists:rooms,id'],
+            'check_target' => ['required', 'in:room,asset'],
+            'asset_id' => ['nullable', 'exists:assets,id'],
+            'result_status' => ['required', 'in:layak,perhatian,rusak_berat'],
+            'feasibility_score' => ['required', 'integer', 'min:0', 'max:100'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'photo' => ['nullable', 'image', 'max:4096'],
+        ]);
+
+        $period = MonitoringPeriod::query()->where('status', 'aktif')->latest('start_date')->first();
+
+        if (! $period) {
+            $period = MonitoringPeriod::query()->create([
+                'name' => 'Periode Monitoring '.date('Y'),
+                'academic_year' => date('Y').'/'.((int) date('Y') + 1),
+                'period_type' => 'semester',
+                'start_date' => now()->startOfMonth(),
+                'end_date' => now()->addMonths(5)->endOfMonth(),
+                'status' => 'aktif',
+                'created_by' => $request->user()?->id,
+            ]);
+        }
+
+        $photoPath = null;
+        if ($request->hasFile('photo')) {
+            $photoPath = $request->file('photo')->store('monitoring-photos', 'public');
+        }
+
+        DB::transaction(function () use ($validated, $period, $photoPath, $request): void {
+            if ($validated['check_target'] === 'asset' && ! empty($validated['asset_id'])) {
+                $asset = Asset::query()->findOrFail($validated['asset_id']);
+                $newCondition = match ($validated['result_status']) {
+                    'layak' => 'baik',
+                    'perhatian' => 'rusak_ringan',
+                    default => 'rusak_berat',
+                };
+
+                $rank = ['baik' => 1, 'rusak_ringan' => 2, 'rusak_berat' => 3, 'hilang' => 4];
+                $isDegraded = ($rank[$newCondition] ?? 1) > ($rank[$asset->current_condition] ?? 1);
+
+                AssetCheck::query()->updateOrCreate(
+                    ['monitoring_period_id' => $period->id, 'asset_id' => $asset->id],
+                    [
+                        'room_id' => $asset->room_id,
+                        'checked_by' => $request->user()?->id,
+                        'previous_condition' => $asset->current_condition,
+                        'condition' => $newCondition,
+                        'is_degraded' => $isDegraded,
+                        'notes' => $validated['notes'] ?? null,
+                        'photo_path' => $photoPath,
+                        'checked_at' => now(),
+                    ],
+                );
+
+                $asset->update(['current_condition' => $newCondition]);
+
+                return;
+            }
+
+            $room = Room::query()->findOrFail($validated['room_id']);
+            $feasibilityStatus = match ($validated['result_status']) {
+                'layak' => 'layak',
+                'perhatian' => 'perlu_perhatian',
+                default => 'rusak_berat',
+            };
+            $componentCond = match ($validated['result_status']) {
+                'layak' => 'baik',
+                'perhatian' => 'rusak_ringan',
+                default => 'rusak_berat',
+            };
+
+            RoomCheck::query()->updateOrCreate(
+                ['monitoring_period_id' => $period->id, 'room_id' => $room->id],
+                [
+                    'checked_by' => $request->user()?->id,
+                    'roof_condition' => $componentCond,
+                    'wall_condition' => $componentCond,
+                    'floor_condition' => $componentCond,
+                    'door_window_condition' => $componentCond,
+                    'electrical_condition' => $componentCond,
+                    'ventilation_condition' => $componentCond,
+                    'furniture_condition' => $componentCond,
+                    'feasibility_score' => $validated['feasibility_score'],
+                    'feasibility_status' => $feasibilityStatus,
+                    'notes' => $validated['notes'] ?? null,
+                    'photo_path' => $photoPath,
+                    'checked_at' => now(),
+                ],
+            );
+
+            $room->update([
+                'last_feasibility_score' => $validated['feasibility_score'],
+                'last_feasibility_status' => $feasibilityStatus,
+            ]);
+        });
+
+        return redirect()->route('monitoring.index')->with('success', 'Hasil pemeriksaan monitoring berhasil disimpan.');
+    }
+}

@@ -22,37 +22,47 @@
         </div>
 
         <h1 class="text-[24px] font-semibold tracking-tight text-[#111827]">Buat akun baru</h1>
-        <p class="text-[13px] text-gray-500 mt-1 mb-6">Pendaftaran akun untuk Guru, Kajur, Wali Kelas, atau Staf Sarpras.</p>
+        <p class="text-[13px] text-gray-500 mt-1 mb-5">Pendaftaran akun untuk Guru, Kajur, Wali Kelas, atau Staf Sarpras.</p>
 
-        <form action="{{ route('login') }}" method="GET" class="flex flex-col gap-3.5">
+        @if ($errors->any())
+            <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[12.5px] text-rose-800">
+                <ul class="list-disc pl-4 space-y-0.5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form action="{{ route('register.store') }}" method="POST" class="flex flex-col gap-3.5">
+            @csrf
             <div>
                 <label class="block text-[12px] font-medium text-gray-700 mb-1">Nama Lengkap</label>
-                <input type="text" placeholder="Contoh: Budi Santoso, S.Kom" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
+                <input type="text" name="name" value="{{ old('name') }}" placeholder="Contoh: Budi Santoso, S.Kom" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-700 mb-1">Email Sekolah</label>
-                    <input type="email" placeholder="nama@smk.sch.id" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="email" name="email" value="{{ old('email') }}" placeholder="nama@smk.sch.id" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-700 mb-1">Unit Kerja / Jurusan</label>
-                    <select class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[13px]">
-                        <option>Jurusan RPL</option>
-                        <option>Jurusan TKJ</option>
-                        <option>Bengkel Mesin / Las</option>
-                        <option>Tata Usaha</option>
-                        <option>Kurikulum</option>
+                    <select name="department_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[13px]">
+                        <option value="">-- Pilih Unit Kerja --</option>
+                        @foreach ($departments as $dept)
+                            <option value="{{ $dept->id }}" @selected(old('department_id') == $dept->id)>{{ $dept->name }}</option>
+                        @endforeach
                     </select>
                 </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-700 mb-1">Kata Sandi</label>
-                    <input type="password" placeholder="Minimal 8 karakter" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="password" name="password" placeholder="Minimal 8 karakter" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-700 mb-1">Konfirmasi Sandi</label>
-                    <input type="password" placeholder="Ulangi kata sandi" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="password" name="password_confirmation" placeholder="Ulangi kata sandi" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
             </div>
             <button type="submit" class="mt-2 w-full rounded-full bg-[#1A1A1A] py-3 text-[13.5px] font-semibold text-white hover:bg-black transition">
@@ -66,4 +76,3 @@
     </div>
 </body>
 </html>
-

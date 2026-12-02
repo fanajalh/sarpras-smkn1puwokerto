@@ -205,13 +205,17 @@
             </div>
 
             <div class="flex flex-col gap-2">
-                <a href="{{ route('aset.index') }}" class="w-full text-center rounded-full bg-[#1A1A1A] py-2.5 px-4 text-[12.5px] font-medium text-white hover:bg-black transition">
-                    Lihat Aset Ruangan
-                </a>
-                <a href="{{ route('monitoring.index') }}" class="w-full text-center rounded-full border border-gray-200 bg-white py-2.5 px-4 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50 transition">
-                    Input Cek Kondisi
-                </a>
-                <a href="{{ route('pelaporan') }}" class="w-full text-center rounded-full bg-[#F05A28] py-2.5 px-4 text-[12.5px] font-medium text-white hover:bg-[#DF4819] transition">
+                @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
+                    <a id="detailRoomAsetLink" href="{{ route('aset.index') }}" class="w-full text-center rounded-full bg-[#1A1A1A] py-2.5 px-4 text-[12.5px] font-medium text-white hover:bg-black transition">
+                        Lihat Aset Ruangan
+                    </a>
+                @endif
+                @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi']))
+                    <a id="detailRoomMonitoringLink" href="{{ route('monitoring.index') }}" class="w-full text-center rounded-full border border-gray-200 bg-white py-2.5 px-4 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50 transition">
+                        Input Cek Kondisi
+                    </a>
+                @endif
+                <a id="detailRoomReportLink" href="{{ route('pelaporan') }}" class="w-full text-center rounded-full bg-[#F05A28] py-2.5 px-4 text-[12.5px] font-medium text-white hover:bg-[#DF4819] transition">
                     Lapor Kerusakan
                 </a>
             </div>
@@ -220,32 +224,72 @@
 
     <script>
         (function () {
+            const roomMapData = @json($roomMapData);
             const rooms = document.querySelectorAll('.map-room');
             const nameEl = document.getElementById('detailRoomName');
             const statusEl = document.getElementById('detailRoomStatus');
             const floorEl = document.getElementById('detailRoomFloor');
             const pjEl = document.getElementById('detailRoomPj');
             const assetsEl = document.getElementById('detailRoomAssets');
+            const asetLink = document.getElementById('detailRoomAsetLink');
+            const monitoringLink = document.getElementById('detailRoomMonitoringLink');
+            const reportLink = document.getElementById('detailRoomReportLink');
 
+            const asetBaseUrl = @json(auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ? route('aset.index') : route('denah.index'));
+            const monitoringBaseUrl = @json(auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi']) ? route('monitoring.index') : route('denah.index'));
+            const reportBaseUrl = @json(route('pelaporan'));
+
+            // Hydrate live DB data onto matching room buttons
             rooms.forEach(btn => {
-                btn.addEventListener('click', () => {
-                    rooms.forEach(r => r.classList.remove('ring-2', 'ring-[#1A1A1A]', 'ring-offset-1'));
-                    btn.classList.add('ring-2', 'ring-[#1A1A1A]', 'ring-offset-1');
+                const key = (btn.dataset.room || '').trim().toUpperCase();
+                const dbRoom = roomMapData[key];
+                if (dbRoom) {
+                    btn.dataset.roomId = dbRoom.id;
+                    btn.dataset.status = dbRoom.status;
+                    btn.dataset.assets = dbRoom.assets;
+                    btn.dataset.pj = dbRoom.pj;
+                    btn.dataset.floor = dbRoom.floor;
 
-                    const status = btn.dataset.status;
-                    nameEl.textContent = btn.dataset.room;
-                    floorEl.textContent = 'Lantai ' + btn.dataset.floor;
-                    pjEl.textContent = btn.dataset.pj;
-                    assetsEl.textContent = btn.dataset.assets + ' Unit';
-
-                    statusEl.textContent = status;
-                    statusEl.className = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold ' + (
-                        status === 'Layak' ? 'bg-emerald-50 text-emerald-700' :
-                        status === 'Perhatian' ? 'bg-amber-50 text-amber-700' :
-                        'bg-rose-50 text-rose-700'
-                    );
-                });
+                    if (!btn.classList.contains('bg-emerald-500') && !btn.classList.contains('bg-sky-500') && !btn.classList.contains('bg-sky-100')) {
+                        btn.classList.remove('bg-emerald-100', 'border-emerald-400', 'bg-amber-100', 'border-amber-400', 'bg-rose-100', 'border-rose-400');
+                        if (dbRoom.status_key === 'layak') {
+                            btn.classList.add('bg-emerald-100', 'border-emerald-400');
+                        } else if (dbRoom.status_key === 'perlu_perhatian') {
+                            btn.classList.add('bg-amber-100', 'border-amber-400');
+                        } else {
+                            btn.classList.add('bg-rose-100', 'border-rose-400');
+                        }
+                    }
+                }
             });
+
+            const selectRoom = (btn) => {
+                rooms.forEach(r => r.classList.remove('ring-2', 'ring-[#1A1A1A]', 'ring-offset-1'));
+                btn.classList.add('ring-2', 'ring-[#1A1A1A]', 'ring-offset-1');
+
+                const status = btn.dataset.status;
+                nameEl.textContent = btn.dataset.room;
+                floorEl.textContent = 'Lantai ' + btn.dataset.floor;
+                pjEl.textContent = btn.dataset.pj;
+                assetsEl.textContent = btn.dataset.assets + ' Unit';
+
+                statusEl.textContent = status;
+                statusEl.className = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold ' + (
+                    status === 'Layak' ? 'bg-emerald-50 text-emerald-700' :
+                    status === 'Perhatian' ? 'bg-amber-50 text-amber-700' :
+                    'bg-rose-50 text-rose-700'
+                );
+
+                const roomId = btn.dataset.roomId;
+                if (asetLink) asetLink.href = roomId ? `${asetBaseUrl}?room_id=${roomId}` : asetBaseUrl;
+                if (monitoringLink) monitoringLink.href = roomId ? `${monitoringBaseUrl}?room_id=${roomId}` : monitoringBaseUrl;
+                if (reportLink) reportLink.href = roomId ? `${reportBaseUrl}?room_id=${roomId}` : reportBaseUrl;
+            };
+
+            rooms.forEach(btn => btn.addEventListener('click', () => selectRoom(btn)));
+
+            const defaultBtn = document.querySelector('.map-room[data-room="RPL1"]');
+            if (defaultBtn) selectRoom(defaultBtn);
 
             document.getElementById('floorFilter').addEventListener('change', (e) => {
                 const val = e.target.value;

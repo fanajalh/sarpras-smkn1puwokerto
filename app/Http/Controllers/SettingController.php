@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Department;
+use App\Models\MonitoringPeriod;
+use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View;
+use Spatie\Activitylog\Models\Activity;
+
+class SettingController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $roleFilter = trim((string) $request->query('role', ''));
+
+        $settings = [
+            'school_name' => Setting::getValue('school_name', 'SMK Negeri 1 Purwokerto'),
+            'school_npsn' => Setting::getValue('school_npsn', '20301928'),
+            'asset_code_prefix' => Setting::getValue('asset_code_prefix', 'AST-SMK1-'),
+            'school_address' => Setting::getValue('school_address', 'Jl. Dr. Soeparno No. 29 Purwokerto'),
+            'maintenance_budget_total' => Setting::getValue('maintenance_budget_total', '55000000'),
+        ];
+
+        $periods = MonitoringPeriod::query()->latest('start_date')->get();
+        $departments = Department::query()->where('is_active', true)->orderBy('name')->get();
+
+        $usersQuery = User::query()->with(['roles', 'department'])->orderBy('name');
+        if ($roleFilter !== '') {
+            $usersQuery->role($roleFilter);
+        }
+
+        $users = $usersQuery->get();
+
+        return view('pages.pengaturan', compact(
+            'settings',
+            'periods',
+            'departments',
+            'users',
+            'roleFilter',
+        ));
+    }
+
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'school_name' => ['required', 'string', 'max:255'],
+            'school_npsn' => ['required', 'string', 'max:30'],
+            'asset_code_prefix' => ['required', 'string', 'max:30'],
+            'active_period_id' => ['nullable', 'exists:monitoring_periods,id'],
+        ]);
+
+        Setting::setValue('school_name', $validated['school_name'], 'school', 'string', 'Nama Sekolah');
+        Setting::setValue('school_npsn', $validated['school_npsn'], 'school', 'string', 'NPSN');
+        Setting::setValue('asset_code_prefix', $validated['asset_code_prefix'], 'asset', 'string', 'Prefix Kode Aset');
+
+        if (! empty($validated['active_period_id'])) {
+            MonitoringPeriod::query()->where('status', 'aktif')->update(['status' => 'ditutup', 'closed_at' => now()]);
+            MonitoringPeriod::query()->where('id', $validated['active_period_id'])->update(['status' => 'aktif', 'closed_at' => null]);
+        }
+
+        return back()->with('success', 'Konfigurasi sekolah dan periode aktif berhasil disimpan.');
+    }
+
+    public function storeUser(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'role' => ['required', 'in:waka_sarpras,operator_sarpras,teknisi,kepala_sekolah,pelapor'],
+            'department_id' => ['nullable', 'exists:departments,id'],
+            'password' => ['required', Password::min(8)],
+        ], [
+            'email.unique' => 'Email sudah terdaftar.',
+        ]);
+
+        $user = User::query()->create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'username' => Str::before($validated['email'], '@').'-'.Str::lower(Str::random(3)),
+            'department_id' => $validated['department_id'] ?? null,
+            'password' => $validated['password'],
+            'email_verified_at' => now(),
+            'is_active' => true,
+        ]);
+
+        $user->assignRole($validated['role']);
+
+        return back()->with('success', 'Pengguna '.$user->name.' berhasil ditambahkan.');
+    }
+
+    public function auditLog(Request $request): View
+    {
+        $module = trim((string) $request->query('module', ''));
+        $date = trim((string) $request->query('date', ''));
+        $search = trim((string) $request->query('search', ''));
+
+        $logsQuery = Activity::query()->with('causer')->latest('created_at');
+
+        if ($module !== '') {
+            $logsQuery->where('log_name', $module);
+        }
+
+        if ($date !== '') {
+            $logsQuery->whereDate('created_at', $date);
+        }
+
+        if ($search !== '') {
+            $logsQuery->where(function ($query) use ($search): void {
+                $query->where('description', 'like', "%{$search}%")
+                    ->orWhere('log_name', 'like', "%{$search}%")
+                    ->orWhereHas('causer', fn ($c) => $c->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        $logs = $logsQuery->paginate(20)->withQueryString();
+        $modules = Activity::query()->select('log_name')->distinct()->pluck('log_name')->filter()->values();
+
+        return view('pages.audit-log', compact('logs', 'modules', 'module', 'date', 'search'));
+    }
+}

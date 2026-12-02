@@ -22,20 +22,33 @@
         </div>
 
         <h1 class="text-[24px] font-semibold tracking-tight text-[#111827]">Selamat datang kembali</h1>
-        <p class="text-[13px] text-gray-500 mt-1 mb-6">Masuk menggunakan akun Sarpras, Teknisi, Pimpinan, atau Guru.</p>
+        <p class="text-[13px] text-gray-500 mt-1 mb-5">Masuk menggunakan akun Sarpras, Teknisi, Pimpinan, atau Guru.</p>
 
-        <form action="{{ route('dashboard') }}" method="GET" class="flex flex-col gap-4">
+        @if (session('success'))
+            <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[12.5px] text-emerald-800">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[12.5px] text-rose-800">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
+        <form action="{{ route('login.attempt') }}" method="POST" class="flex flex-col gap-4">
+            @csrf
             <div>
                 <label class="block text-[12px] font-medium text-gray-700 mb-1.5">Email / NIP</label>
-                <input type="email" value="waka.sarpras@smk.sch.id" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
+                <input type="text" name="identity" value="{{ old('identity', 'waka.sarpras@smk.sch.id') }}" placeholder="nama@smk.sch.id atau NIP" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
             </div>
             <div>
                 <label class="block text-[12px] font-medium text-gray-700 mb-1.5">Kata Sandi</label>
-                <input type="password" value="••••••••" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
+                <input type="password" name="password" placeholder="Masukkan kata sandi" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
             </div>
             <div class="flex items-center justify-between text-[12px]">
                 <label class="flex items-center gap-2 text-gray-600 cursor-pointer">
-                    <input type="checkbox" checked class="rounded border-gray-300 accent-[#1A1A1A]" />
+                    <input type="checkbox" name="remember" value="1" @checked(old('remember', true)) class="rounded border-gray-300 accent-[#1A1A1A]" />
                     <span>Ingat perangkat ini</span>
                 </label>
                 <a href="{{ route('password.request') }}" class="font-medium text-[#F05A28] hover:underline">Lupa sandi?</a>
@@ -51,4 +64,3 @@
     </div>
 </body>
 </html>
-
