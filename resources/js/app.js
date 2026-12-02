@@ -129,6 +129,7 @@ window.Html5Qrcode = Html5Qrcode;
                 searchInput.type = 'text';
                 searchInput.className = 'simas-dropdown-search';
                 searchInput.placeholder = select.dataset.searchPlaceholder || 'Cari pilihan...';
+                searchInput.setAttribute('aria-label', searchInput.placeholder);
                 searchInput.addEventListener('click', (e) => e.stopPropagation());
                 searchWrap.appendChild(searchInput);
                 menu.appendChild(searchWrap);
@@ -401,14 +402,14 @@ window.Html5Qrcode = Html5Qrcode;
             if (selectedFiles.length < maxFiles) {
                 const addBtn = document.createElement('button');
                 addBtn.type = 'button';
-                addBtn.className = (isCompact ? 'min-h-[88px] py-3' : 'min-h-[160px] p-4') +
+                addBtn.className = (isCompact ? 'min-h-[88px] py-3 px-2' : 'min-h-[160px] p-4') +
                     ' rounded-2xl border border-dashed border-gray-300 bg-[#F8F9FB] hover:border-[#1A1A1A] hover:bg-white transition flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer';
                 addBtn.innerHTML = `
                     <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white border border-gray-200 text-gray-700">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
                     </span>
                     <span class="text-[12px] font-semibold text-gray-800">${maxFiles > 1 ? 'Tambah Foto' : 'Pilih Foto'}</span>
-                    <span class="text-[10.5px] text-gray-400">JPG, PNG, WebP (maks. ${maxMb}MB)</span>
+                    <span class="text-[10.5px] text-gray-400">${isCompact ? `Maks. ${maxMb}MB • JPG/PNG` : `JPG, PNG, WebP (maks. ${maxMb}MB)`}</span>
                 `;
                 addBtn.addEventListener('click', () => {
                     addPicker.value = '';

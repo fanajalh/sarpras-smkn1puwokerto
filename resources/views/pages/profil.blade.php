@@ -52,15 +52,15 @@
                 @method('PUT')
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Kata Sandi Saat Ini</label>
-                    <input type="password" name="current_password" placeholder="••••••••" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[13px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="password" name="current_password" autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[13px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Kata Sandi Baru</label>
-                    <input type="password" name="password" placeholder="Minimal 8 karakter" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[13px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="password" name="password" autocomplete="new-password" placeholder="Minimal 8 karakter" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[13px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Konfirmasi Kata Sandi Baru</label>
-                    <input type="password" name="password_confirmation" placeholder="Ulangi kata sandi baru" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[13px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="password" name="password_confirmation" autocomplete="new-password" placeholder="Ulangi kata sandi baru" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[13px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
                 <div class="pt-1">
                     <button type="submit" class="rounded-full bg-[#F05A28] px-5 py-2.5 text-[12.5px] font-medium text-white hover:bg-[#DF4819]">Perbarui Sandi</button>

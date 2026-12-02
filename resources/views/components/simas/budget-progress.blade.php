@@ -2,6 +2,7 @@
     'title' => 'Serapan Anggaran Pemeliharaan',
     'usedLabel',
     'totalLabel',
+    'separatorLabel' => 'terpakai dari',
     'percent' => 0,
 ])
 
@@ -19,7 +20,7 @@
     <div class="flex items-center justify-between mt-2.5 text-[11.5px] tabular-nums">
         <div>
             <span class="font-bold text-gray-900">{{ $usedLabel }}</span>
-            <span class="text-gray-400"> terpakai dari</span>
+            <span class="text-gray-400"> {{ $separatorLabel }}</span>
         </div>
         <span class="font-semibold text-gray-800">{{ $totalLabel }}</span>
     </div>

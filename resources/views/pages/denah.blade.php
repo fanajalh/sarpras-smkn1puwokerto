@@ -28,7 +28,7 @@
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <!-- INTERACTIVE FLOOR PLAN CANVAS (9 cols) -->
         <section class="xl:col-span-9 card-soft p-4 md:p-5 overflow-x-auto">
-            <div id="schoolMap" class="min-w-[920px] rounded-2xl border-2 border-gray-800 bg-white p-3 select-none">
+            <div id="schoolMap" class="min-w-[780px] xl:min-w-0 w-full rounded-2xl border-2 border-gray-800 bg-white p-2.5 select-none">
 
                 <!-- TOP ROW: Gedung E (Left) + Lapangan Bola + Gedung B (Center-Right) + Gedung A Top (Right) -->
                 <div class="grid grid-cols-12 gap-2 mb-3">
@@ -92,8 +92,8 @@
                             <button type="button" data-room="DII05" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali DII05" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">DII05</button>
                             <button type="button" data-room="DII04 & DI04" data-floor="1" data-status="Rusak Berat" data-assets="30" data-pj="Wali D04" class="map-room bg-rose-100 border border-rose-400 text-[9.5px] font-bold py-2 rounded">D04</button>
                         </div>
-                        <button type="button" data-room="Perpustakaan" data-floor="1" data-status="Layak" data-assets="95" data-pj="Kepala Perpus" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-bold rounded flex items-center justify-center text-center p-1">
-                            PERPUS<br>TAKAAN
+                        <button type="button" data-room="Perpustakaan" data-floor="1" data-status="Layak" data-assets="95" data-pj="Kepala Perpus" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-bold rounded flex items-center justify-center overflow-hidden p-1">
+                            <span class="-rotate-90 whitespace-nowrap tracking-wide">PERPUSTAKAAN</span>
                         </button>
                     </div>
 

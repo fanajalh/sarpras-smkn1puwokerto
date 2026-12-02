@@ -25,7 +25,7 @@
     <input data-photo-add type="file" @if($isMultiple) multiple @endif accept="image/*" class="hidden" />
     <input data-photo-replace type="file" accept="image/*" class="hidden" />
 
-    <div data-photo-grid class="grid {{ $isMultiple ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1' }} gap-3"></div>
+    <div data-photo-grid class="grid {{ $isMultiple ? ($compact ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-3') : 'grid-cols-1' }} gap-3"></div>
     <p data-photo-error class="hidden text-[11.5px] text-rose-600 mt-1.5"></p>
 
     @error($errorKey)

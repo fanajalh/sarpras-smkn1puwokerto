@@ -132,7 +132,7 @@
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Kata Sandi Awal</label>
-                    <input type="password" name="password" placeholder="Minimal 8 karakter" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="password" name="password" autocomplete="new-password" placeholder="Minimal 8 karakter" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">

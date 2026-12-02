@@ -21,6 +21,7 @@
                 title="Progres Pemeriksaan Ruangan Periode Ini"
                 :used-label="$checkedRoomsCount.' Ruangan'"
                 :total-label="$totalRooms.' Ruangan ('.$progressPercent.'%)'"
+                separator-label="sudah dicek dari"
                 :percent="$progressPercent"
             />
         </div>

@@ -114,7 +114,7 @@
         <div class="lg:col-span-4 flex flex-col gap-4">
             <x-simas.budget-progress :used-label="$budgetUsedLabel" :total-label="$budgetTotalLabel" :percent="$budgetPercent" />
 
-            <x-simas.asset-cards-widget>
+            <x-simas.asset-cards-widget :add-url="route('aset.index')">
                 @foreach ($featuredAssets as $idx => $fa)
                     @if ($idx === 0)
                         <a href="{{ route('aset.show', $fa) }}" class="rounded-2xl bg-gradient-to-br from-[#27272A] to-[#111113] p-3.5 text-white flex flex-col justify-between h-[126px] hover:opacity-95 transition">
