@@ -1,58 +1,116 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SIMAS Sekolah — Sistem Informasi Manajemen Aset & Sarana Prasarana
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi manajemen aset, pemetaan kondisi ruangan, pemeliharaan, dan perencanaan anggaran sarana prasarana untuk **SMK Negeri 1 Purwokerto**, dibangun menggunakan **Laravel 13** dan **Tailwind CSS v4**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Tech Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Backend:** PHP `^8.3`, Laravel Framework `^13.17`
+- **Frontend:** Blade Templates, Tailwind CSS `^4.0`, Vite `^8.0`
+- **RBAC & Audit:** `spatie/laravel-permission` (`^8.5`), `spatie/laravel-activitylog` (`^4.12`)
+- **QR Code & Media:** `simplesoftwareio/simple-qrcode` (`^4.2`), `html5-qrcode` (`^2.3.8`), `intervention/image-laravel` (`^4.1`)
+- **Laporan PDF & Excel:** `barryvdh/laravel-dompdf` (`^3.1`), `maatwebsite/excel` (`^4.0`)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Modul Utama
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. **Dashboard Sarpras (`/dashboard`):** Ringkasan total nilai aset, KPI kondisi (`Baik`, `Rusak Ringan`, `Rusak Berat`), grafik tren perbaikan bulanan, serapan anggaran, kartu QR prioritas, dan aktivitas tiket terbaru.
+2. **Master Data Lokasi (`/lokasi` & `/denah`):** Manajemen gedung, lantai, ruangan, penanggung jawab, cetak QR ruangan, serta **Denah Ruang Interaktif** SMKN 1 Purwokerto.
+3. **Inventarisasi Aset (`/aset`, `/aset/{asset}`, `/aset/cetak-qr`):** Pendataan aset per unit (kode inventaris, sumber dana, tahun, nilai perolehan, kondisi), mutasi antar ruangan, dan cetak stiker QR massal PDF.
+4. **Monitoring Kondisi & Pemetaan Ruang (`/monitoring`):** Periode pemeriksaan berkala, checklist perubahan kondisi aset, dan skor kelayakan fisik ruangan.
+5. **Laporan Kerusakan & Perbaikan (`/perbaikan`, `/perbaikan/buat`, `/pelaporan`):** Pengaduan kerusakan bertahap (*Ruangan -> Aset*), multi-foto bukti (maks. 3 foto), tingkat urgensi, penugasan teknisi/vendor, dan rincian biaya servis.
+6. **Perencanaan Kebutuhan & Anggaran (`/anggaran`):** Pengajuan usulan pengadaan/rehabilitasi beserta persetujuan Kepala Sekolah / Waka Sarpras.
+7. **Laporan & Analisis (`/laporan`):** Ekspor resmi **KIB** & **DIR** dalam format PDF dan Excel (`.xlsx`), serta analisis nilai aset per sumber dana.
+8. **Pengaturan Sistem & Audit Log (`/pengaturan`, `/audit-log`, `/profil`):** Profil sekolah, manajemen pengguna & 5 role, serta jejak audit aktivitas sistem.
+9. **Scan QR Kamera (`/scan`):** Pemindai QR Code via kamera browser untuk akses cepat detail aset, cek kondisi, atau lapor kerusakan.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Role & Akun Seeder Default
 
-## Agentic Development
+Setelah menjalankan `php artisan db:seed`, akun berikut siap digunakan (kata sandi default semua akun: **`password`**):
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+| Role | Nama | Email | Portal Utama |
+| :--- | :--- | :--- | :--- |
+| `waka_sarpras` | Arfan Pratama | `waka.sarpras@smk.sch.id` | `/dashboard` |
+| `operator_sarpras` | Rina Kusuma | `operator.tu@smk.sch.id` | `/dashboard` |
+| `teknisi` | Hendra Teknisi | `teknisi@smk.sch.id` | `/teknisi/dashboard` |
+| `kepala_sekolah` | Drs. Hanif Saeful | `kepsek@smk.sch.id` | `/pimpinan/dashboard` |
+| `pelapor` | Budi Santoso, S.Kom | `budi.rpl@smk.sch.id` | `/pelaporan` |
+
+---
+
+## Persyaratan & Instalasi Lokal
+
+### Prasyarat
+- **PHP >= 8.3** (Laravel 13 tidak mendukung PHP 8.2 ke bawah)
+- **Composer**
+- **Node.js & NPM**
+- **MySQL / MariaDB**
+
+### Langkah Setup
 
 ```bash
-composer require laravel/boost --dev
+# 1. Clone repository
+git clone https://github.com/fanajalh/sarpras-smkn1puwokerto.git
+cd sarpras-smkn1puwokerto
 
-php artisan boost:install
+# 2. Install dependensi PHP & Frontend
+composer install
+npm install
+
+# 3. Salin konfigurasi environment & buat App Key
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Sesuaikan koneksi database di file `.env`:
 
-## Contributing
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=db_sarprassemcone
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Buat database `db_sarprassemcone` di MySQL, lalu jalankan migrasi, seeder, dan build asset:
 
-## Code of Conduct
+```bash
+php artisan migrate --seed
+php artisan storage:link
+npm run build
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Menjalankan Aplikasi
 
-## Security Vulnerabilities
+```bash
+# Server pengembangan Laravel
+php artisan serve
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# Atau mode development lengkap (Vite HMR + Laravel)
+composer run dev
+```
 
-## License
+Akses di browser melalui `http://127.0.0.1:8000`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## Pengujian & Linting
+
+```bash
+# Menjalankan test suite (pastikan database test di phpunit.xml tersedia)
+php artisan test
+
+# Format kode PHP menggunakan Laravel Pint
+./vendor/bin/pint
+```
+
+---
+
+## Lisensi
+
+Proyek ini menggunakan lisensi [MIT](https://opensource.org/licenses/MIT).
