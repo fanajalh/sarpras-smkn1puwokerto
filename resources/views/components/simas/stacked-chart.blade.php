@@ -27,10 +27,10 @@
                 @foreach ($series as $item)
                     <div class="flex flex-col items-center justify-end h-full gap-1">
                         <div class="w-full max-w-[20px] flex flex-col justify-end gap-[3px] h-[126px]">
-                            <div class="w-full rounded-[6px] stripe-orange"
+                            <div class="w-full rounded-[6px] stripe-orange simas-bar-anim"
                                  style="height: {{ min(50, (int) $item['selesai']) }}%;"
                                  title="Selesai: {{ $item['selesai'] }}"></div>
-                            <div class="w-full rounded-[6px] bg-[#1A1A1A]"
+                            <div class="w-full rounded-[6px] bg-[#1A1A1A] simas-bar-anim"
                                  style="height: {{ min(50, (int) $item['masuk']) }}%;"
                                  title="Masuk: {{ $item['masuk'] }}"></div>
                         </div>

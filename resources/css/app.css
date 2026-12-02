@@ -37,6 +37,126 @@
 .card-soft {
     background: #FFFFFF;
     border-radius: 22px;
-    border: 1px solid rgba(17, 24, 39, 0.04);
-    box-shadow: 0 2px 10px rgba(17, 24, 39, 0.02);
+    border: 1px solid rgba(17, 24, 39, 0.045);
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.015);
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease;
+}
+
+.card-soft:hover {
+    border-color: rgba(17, 24, 39, 0.08);
+}
+
+@keyframes simasFadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes simasModalIn {
+    from {
+        opacity: 0;
+        transform: scale(0.97) translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes simasBarGrow {
+    from {
+        transform: scaleY(0);
+    }
+    to {
+        transform: scaleY(1);
+    }
+}
+
+.simas-page-enter {
+    animation: simasFadeUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.simas-modal.flex > div {
+    animation: simasModalIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.simas-bar-anim {
+    transform-origin: bottom;
+    animation: simasBarGrow 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+button, a {
+    transition-property: color, background-color, border-color, transform, opacity;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+button:active, a:active {
+    transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .simas-page-enter,
+    .simas-modal.flex > div,
+    .simas-bar-anim {
+        animation: none !important;
+    }
+    .card-soft, button, a {
+        transition: none !important;
+    }
+}
+
+/* Custom Scrollbar */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #D1D5DB transparent;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: #D1D5DB;
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: #9CA3AF;
+}
+
+.simas-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-color: #FFFFFF;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 38px;
+    border: 1px solid #E5E7EB;
+    color: #1F2937;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.simas-select:hover {
+    border-color: #D1D5DB;
+    background-color: #F9FAFB;
+}
+
+.simas-select:focus {
+    outline: none;
+    border-color: #1A1A1A;
+    box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.08);
 }
