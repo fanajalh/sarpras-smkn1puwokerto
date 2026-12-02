@@ -144,7 +144,7 @@
                 </div>
             </aside>
 
-            <main class="flex-1 min-w-0">
+            <main class="flex-1 min-w-0 simas-page-enter">
                 {{ $slot }}
             </main>
         </div>

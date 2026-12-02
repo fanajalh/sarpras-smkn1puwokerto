@@ -13,8 +13,8 @@
 
 <div {{ $attributes->merge([
     'class' => $isOrange
-        ? 'rounded-[22px] bg-gradient-to-br from-[#F46A38] to-[#E84D1A] p-4.5 text-white flex flex-col justify-between shadow-[0_8px_24px_rgba(240,90,40,0.22)]'
-        : 'card-soft p-4.5 flex flex-col justify-between'
+        ? 'rounded-[22px] bg-gradient-to-br from-[#F46A38] to-[#E84D1A] p-4.5 text-white flex flex-col justify-between shadow-[0_4px_12px_rgba(240,90,40,0.10)] transition-transform duration-150 hover:-translate-y-0.5'
+        : 'card-soft p-4.5 flex flex-col justify-between hover:-translate-y-0.5'
 ]) }}>
     <div class="flex items-start justify-between">
         <span class="text-[13px] font-medium {{ $isOrange ? 'text-white/90' : 'text-gray-600' }}">
