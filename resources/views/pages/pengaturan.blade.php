@@ -14,7 +14,7 @@
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Pengaturan Sistem &amp; Hak Akses</h1>
             <p class="text-[13.5px] text-gray-500 mt-1">Kelola pengguna, 5 role sistem, profil kop surat sekolah, dan audit log aktivitas.</p>
         </div>
-        <button type="button" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
+        <button type="button" data-modal-open="modalTambahUser" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
             + Tambah Pengguna
         </button>
     </div>
@@ -93,4 +93,45 @@
             </div>
         </section>
     </div>
+
+    <x-simas.modal id="modalTambahUser" title="Tambah Pengguna Baru" subtitle="Tetapkan role akses sesuai tugas di sekolah">
+        <form action="#" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Lengkap</label>
+                <input type="text" placeholder="Nama Guru / Staf / Teknisi" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Email / NIP</label>
+                    <input type="email" placeholder="nama@smk.sch.id" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Role Sistem</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Waka Sarpras</option>
+                        <option>Operator Sarpras</option>
+                        <option>Teknisi</option>
+                        <option>Kepala Sekolah</option>
+                        <option>Pelapor</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Unit Kerja / Jurusan</label>
+                    <input type="text" placeholder="Jurusan RPL / TU" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kata Sandi Awal</label>
+                    <input type="password" placeholder="Minimal 8 karakter" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Pengguna</button>
+            </div>
+        </form>
+    </x-simas.modal>
 </x-simas.app-shell>
+

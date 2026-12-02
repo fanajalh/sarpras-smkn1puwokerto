@@ -15,10 +15,10 @@
             <p class="text-[13.5px] text-gray-500 mt-1">Kelola hierarki gedung, lantai, ruangan, penanggung jawab, dan QR Code pintu.</p>
         </div>
         <div class="flex items-center gap-2.5">
-            <button type="button" class="rounded-full border border-gray-200 bg-white px-4 py-2.5 text-[13px] font-medium text-gray-800 hover:bg-gray-50 transition">
+            <button type="button" data-modal-open="modalTambahGedung" class="rounded-full border border-gray-200 bg-white px-4 py-2.5 text-[13px] font-medium text-gray-800 hover:bg-gray-50 transition">
                 + Tambah Gedung
             </button>
-            <button type="button" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
+            <button type="button" data-modal-open="modalTambahRuangan" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
                 + Tambah Ruangan
             </button>
         </div>
@@ -88,5 +88,99 @@
             </table>
         </div>
     </section>
+
+    <x-simas.modal id="modalTambahGedung" title="Tambah Gedung Baru" subtitle="Master data gedung sekolah">
+        <form action="#" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Gedung</label>
+                    <input type="text" placeholder="GD-D" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Jumlah Lantai</label>
+                    <input type="number" min="1" value="2" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Gedung</label>
+                <input type="text" placeholder="Gedung D (Bengkel Otomotif)" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Keterangan</label>
+                <textarea rows="2" placeholder="Catatan lokasi atau tahun pembangunan..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Gedung</button>
+            </div>
+        </form>
+    </x-simas.modal>
+
+    <x-simas.modal id="modalTambahRuangan" title="Tambah Ruangan Baru" subtitle="Hubungkan ruangan ke gedung dan penanggung jawab">
+        <form action="#" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Gedung</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Gedung A</option>
+                        <option>Gedung B</option>
+                        <option>Gedung C</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Lantai</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Lantai 1</option>
+                        <option>Lantai 2</option>
+                        <option>Lantai 3</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Ruang</label>
+                    <input type="text" placeholder="GD-A-103" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Jenis Ruang</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Ruang Kelas</option>
+                        <option>Laboratorium</option>
+                        <option>Bengkel SMK</option>
+                        <option>Kantor / TU</option>
+                        <option>Gudang</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Ruangan</label>
+                <input type="text" placeholder="Lab RPL 2" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Luas (m²)</label>
+                    <input type="number" placeholder="72" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kapasitas</label>
+                    <input type="number" placeholder="36" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Unit / Jurusan</label>
+                    <input type="text" placeholder="RPL" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Penanggung Jawab (PJ)</label>
+                <input type="text" placeholder="Nama Guru / Kepala Lab" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Ruangan</button>
+            </div>
+        </form>
+    </x-simas.modal>
 </x-simas.app-shell>
 

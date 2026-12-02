@@ -194,6 +194,41 @@
                 applyState(isExpanded);
             });
         })();
+
+        // Global Modal Controller
+        (function () {
+            const openModal = (id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+                document.body.classList.add('overflow-hidden');
+            };
+
+            const closeAll = () => {
+                document.querySelectorAll('.simas-modal').forEach(m => {
+                    m.classList.add('hidden');
+                    m.classList.remove('flex');
+                });
+                document.body.classList.remove('overflow-hidden');
+            };
+
+            document.addEventListener('click', (e) => {
+                const trigger = e.target.closest('[data-modal-open]');
+                if (trigger) {
+                    e.preventDefault();
+                    openModal(trigger.getAttribute('data-modal-open'));
+                    return;
+                }
+                if (e.target.closest('[data-modal-close]') || e.target.classList.contains('simas-modal')) {
+                    closeAll();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeAll();
+            });
+        })();
     </script>
 </body>
 </html>

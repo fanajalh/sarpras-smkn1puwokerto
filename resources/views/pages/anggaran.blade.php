@@ -12,7 +12,7 @@
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Perencanaan Kebutuhan &amp; Anggaran</h1>
             <p class="text-[13.5px] text-gray-500 mt-1">Usulan pengadaan baru, rehabilitasi ruangan, dan persetujuan anggaran pimpinan.</p>
         </div>
-        <button type="button" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
+        <button type="button" data-modal-open="modalUsulanAnggaran" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
             + Ajukan Usulan Baru
         </button>
     </div>
@@ -87,4 +87,59 @@
             </table>
         </div>
     </section>
+
+    <x-simas.modal id="modalUsulanAnggaran" title="Ajukan Usulan Kebutuhan &amp; Anggaran" subtitle="Usulan dapat ditautkan ke aset rusak berat sebagai dasar prioritas">
+        <form action="#" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Jenis Usulan</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Pengadaan Barang Baru</option>
+                        <option>Rehabilitasi Ruangan</option>
+                        <option>Penggantian Aset Rusak</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Skala Prioritas</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>P1 - Mendesak</option>
+                        <option>P2 - Penting</option>
+                        <option>P3 - Penunjang</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Judul Kebutuhan / Item</label>
+                <input type="text" placeholder="Contoh: Pengadaan 10 Unit PC Lab RPL" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Volume / Qty</label>
+                    <input type="number" value="1" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Estimasi Total (Rp)</label>
+                    <input type="number" placeholder="15000000" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Sumber Dana</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>BOS</option>
+                        <option>APBD</option>
+                        <option>Komite</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Alasan / Justifikasi Kebutuhan</label>
+                <textarea rows="2" placeholder="Unit lama sudah rusak berat dan mengganggu praktik siswa..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Kirim Usulan</button>
+            </div>
+        </form>
+    </x-simas.modal>
 </x-simas.app-shell>
+

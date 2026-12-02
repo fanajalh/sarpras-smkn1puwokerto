@@ -13,7 +13,7 @@
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Laporan Kerusakan &amp; Perbaikan</h1>
             <p class="text-[13.5px] text-gray-500 mt-1">Alur pengaduan kerusakan, penugasan teknisi, progres servis, dan pencatatan biaya.</p>
         </div>
-        <button type="button" class="rounded-full bg-[#F05A28] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-[#DF4819] transition shadow-sm">
+        <button type="button" data-modal-open="modalLaporRusak" class="rounded-full bg-[#F05A28] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-[#DF4819] transition shadow-sm">
             + Lapor Kerusakan
         </button>
     </div>
@@ -63,7 +63,7 @@
                             <td class="py-3.5 px-3 font-medium text-gray-800 tabular-nums">{{ $t['cost'] }}</td>
                             <td class="py-3.5 px-3 font-medium text-gray-800">{{ $t['status'] }}</td>
                             <td class="py-3.5 pr-4 text-right">
-                                <button type="button" class="rounded-full bg-[#1A1A1A] px-3.5 py-1 text-[11px] font-medium text-white hover:bg-black">Kelola</button>
+                                <button type="button" data-modal-open="modalKelolaTiket" class="rounded-full bg-[#1A1A1A] px-3.5 py-1 text-[11px] font-medium text-white hover:bg-black">Kelola</button>
                             </td>
                         </tr>
                     @endforeach
@@ -71,5 +71,88 @@
             </table>
         </div>
     </section>
+
+    <x-simas.modal id="modalLaporRusak" title="Buat Laporan Kerusakan" subtitle="Sertakan foto bukti dan tingkat urgensi agar segera ditindaklanjuti">
+        <form action="#" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
+            @csrf
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Aset / Ruangan</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>AST-RPL-0042 — Proyektor Lab RPL 1</option>
+                        <option>AST-GDG-0210 — AC Ruang Guru</option>
+                        <option>Ruangan — Bengkel Pengelasan</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Tingkat Urgensi</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Rendah</option>
+                        <option>Sedang</option>
+                        <option>Tinggi</option>
+                        <option>Darurat</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Judul Keluhan</label>
+                <input type="text" placeholder="Contoh: AC meneteskan air di atas meja guru" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Deskripsi Kerusakan</label>
+                <textarea rows="3" placeholder="Jelaskan kronologi atau gejala kerusakan..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Foto Bukti (Maks. 3 Foto)</label>
+                <input type="file" multiple accept="image/*" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-1.5 text-[12px] text-gray-600" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#F05A28] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-[#DF4819]">Kirim Laporan</button>
+            </div>
+        </form>
+    </x-simas.modal>
+
+    <x-simas.modal id="modalKelolaTiket" title="Penugasan &amp; Progres Perbaikan" subtitle="Tugaskan teknisi atau perbarui rincian biaya servis">
+        <form action="#" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Status Tiket</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Diverifikasi</option>
+                        <option>Dalam Perbaikan</option>
+                        <option>Selesai</option>
+                        <option>Ditolak</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Teknisi / Vendor</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Hendra (Teknisi Internal)</option>
+                        <option>CV Mitra Servis</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Target Selesai</label>
+                    <input type="date" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Total Biaya (Rp)</label>
+                    <input type="number" placeholder="450000" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Catatan Tindakan / Sparepart</label>
+                <textarea rows="2" placeholder="Ganti kapasitor &amp; bersihkan saluran pembuangan..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Progres</button>
+            </div>
+        </form>
+    </x-simas.modal>
 </x-simas.app-shell>
 

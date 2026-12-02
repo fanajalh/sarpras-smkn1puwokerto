@@ -18,10 +18,10 @@
             <button type="button" class="rounded-full border border-gray-200 bg-white px-4 py-2.5 text-[13px] font-medium text-gray-800 hover:bg-gray-50 transition">
                 Cetak QR Massal
             </button>
-            <button type="button" class="rounded-full border border-gray-200 bg-white px-4 py-2.5 text-[13px] font-medium text-gray-800 hover:bg-gray-50 transition">
+            <button type="button" data-modal-open="modalMutasiAset" class="rounded-full border border-gray-200 bg-white px-4 py-2.5 text-[13px] font-medium text-gray-800 hover:bg-gray-50 transition">
                 Mutasi Aset
             </button>
-            <button type="button" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
+            <button type="button" data-modal-open="modalTambahAset" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
                 + Tambah Aset
             </button>
         </div>
@@ -101,5 +101,118 @@
             </table>
         </div>
     </section>
+
+    <x-simas.modal id="modalTambahAset" title="Tambah Aset Tetap" subtitle="Kode QR inventaris akan dibuat otomatis setelah disimpan" max-width="max-w-2xl">
+        <form action="#" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
+            @csrf
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Inventaris</label>
+                    <input type="text" placeholder="AST-RPL-0044 (Auto)" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Barang</label>
+                    <input type="text" placeholder="Proyektor Epson EB-X500" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kategori</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Elektronik</option>
+                        <option>Komputer &amp; IT</option>
+                        <option>Alat Praktik</option>
+                        <option>Mebeler</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Lokasi Ruangan</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Lab RPL 1</option>
+                        <option>Lab TKJ 2</option>
+                        <option>Bengkel Pengelasan</option>
+                        <option>Ruang Guru</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kondisi Awal</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Baik</option>
+                        <option>Rusak Ringan</option>
+                        <option>Rusak Berat</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Sumber Dana</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>BOS</option>
+                        <option>APBD</option>
+                        <option>Komite</option>
+                        <option>Hibah</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Tahun Pengadaan</label>
+                    <input type="number" value="2026" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Nilai Perolehan (Rp)</label>
+                    <input type="number" placeholder="7250000" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Merek / Nomor Seri</label>
+                    <input type="text" placeholder="Epson / SN-982341" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Foto Barang</label>
+                    <input type="file" accept="image/*" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-1.5 text-[12px] text-gray-600" />
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Aset</button>
+            </div>
+        </form>
+    </x-simas.modal>
+
+    <x-simas.modal id="modalMutasiAset" title="Mutasi / Pindah Ruangan Aset" subtitle="Jejak perpindahan ruangan akan tercatat di riwayat aset">
+        <form action="#" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Pilih Aset</label>
+                <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                    <option>AST-RPL-0042 — Proyektor Epson (Lab RPL 1)</option>
+                    <option>AST-TKJ-0089 — Mikrotik CCR1009 (Lab TKJ 2)</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Ruangan Tujuan</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Lab TKJ 2</option>
+                        <option>Lab RPL 1</option>
+                        <option>Ruang Guru</option>
+                        <option>Gudang Sarpras</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Tanggal Mutasi</label>
+                    <input type="date" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Alasan Mutasi &amp; Penerima</label>
+                <textarea rows="2" placeholder="Dipindah untuk kebutuhan ujian praktik jurusan..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Proses Mutasi</button>
+            </div>
+        </form>
+    </x-simas.modal>
 </x-simas.app-shell>
 

@@ -19,7 +19,7 @@
             <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-[12px] font-semibold text-emerald-700">
                 Periode Aktif: Semester Ganjil 2026/2027
             </span>
-            <button type="button" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
+            <button type="button" data-modal-open="modalInputPemeriksaan" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
                 + Input Pemeriksaan
             </button>
         </div>
@@ -97,5 +97,55 @@
             @endforeach
         </div>
     </section>
+
+    <x-simas.modal id="modalInputPemeriksaan" title="Input Pemeriksaan Kondisi Berkala" subtitle="Periode: Semester Ganjil 2026/2027">
+        <form action="#" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
+            @csrf
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Ruangan</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Lab RPL 1</option>
+                        <option>Lab TKJ 2</option>
+                        <option>Bengkel Pengelasan</option>
+                        <option>Gudang Sarpras</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Objek Pemeriksaan</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Kondisi Fisik Ruangan</option>
+                        <option>Aset di Dalam Ruangan</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Status Hasil Cek</label>
+                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option>Layak / Baik</option>
+                        <option>Perhatian / Rusak Ringan</option>
+                        <option>Rusak Berat</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Skor Kelayakan (%)</label>
+                    <input type="number" min="0" max="100" value="90" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Catatan Temuan</label>
+                <textarea rows="2" placeholder="Contoh: Lampu depan berkedip, plafon aman..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Foto Dokumentasi (Opsional)</label>
+                <input type="file" accept="image/*" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-1.5 text-[12px] text-gray-600" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Hasil Cek</button>
+            </div>
+        </form>
+    </x-simas.modal>
 </x-simas.app-shell>
 
