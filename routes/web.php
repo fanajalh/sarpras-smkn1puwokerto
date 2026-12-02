@@ -8,6 +8,7 @@ Route::get('/', function () {
 
 Route::view('/dashboard', 'dashboard')->name('dashboard');
 Route::view('/lokasi', 'pages.lokasi')->name('lokasi.index');
+Route::view('/denah', 'pages.denah')->name('denah.index');
 Route::view('/aset', 'pages.aset')->name('aset.index');
 Route::view('/aset/detail', 'pages.aset-detail')->name('aset.detail');
 Route::view('/monitoring', 'pages.monitoring')->name('monitoring.index');

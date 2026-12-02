@@ -33,6 +33,7 @@
                 $navItems = [
                     'overview' => ['label' => 'Overview', 'route' => route('dashboard')],
                     'lokasi' => ['label' => 'Lokasi', 'route' => route('lokasi.index')],
+                    'denah' => ['label' => 'Denah', 'route' => route('denah.index')],
                     'aset' => ['label' => 'Aset', 'route' => route('aset.index')],
                     'monitoring' => ['label' => 'Monitoring', 'route' => route('monitoring.index')],
                     'perbaikan' => ['label' => 'Perbaikan', 'route' => route('perbaikan.index')],
@@ -108,6 +109,10 @@
                     <a href="{{ route('lokasi.index') }}" class="sidebar-item flex items-center justify-center h-8 w-8 rounded-full transition {{ $activeNav === 'lokasi' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-800' }}" title="Master Lokasi">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
                         <span class="sidebar-label hidden ml-3 text-[13px] font-medium whitespace-nowrap">Master Lokasi</span>
+                    </a>
+                    <a href="{{ route('denah.index') }}" class="sidebar-item flex items-center justify-center h-8 w-8 rounded-full transition {{ $activeNav === 'denah' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-800' }}" title="Denah Ruang">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
+                        <span class="sidebar-label hidden ml-3 text-[13px] font-medium whitespace-nowrap">Denah Ruang</span>
                     </a>
                     <a href="{{ route('aset.index') }}" class="sidebar-item flex items-center justify-center h-8 w-8 rounded-full transition {{ $activeNav === 'aset' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-800' }}" title="Inventaris Aset">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 7h.01M17 7h.01M7 17h.01M17 17h.01"/></svg>
