@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Asset;
 use App\Models\BudgetProposal;
+use App\Models\Category;
 use App\Models\DamageTicket;
 use App\Models\DamageTicketLog;
 use App\Models\MaintenanceCost;
 use App\Models\MaintenanceTask;
 use App\Models\Room;
 use App\Models\Setting;
+use App\Models\User;
 use App\Support\SimasFormat;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -126,9 +128,18 @@ class DashboardController extends Controller
                 'cost' => SimasFormat::rupiah($ticket->maintenanceTask?->total_cost ?? 0),
                 'status' => $statusDisplay,
                 'date' => $ticket->reported_at?->translatedFormat('d M Y, H:i') ?? '-',
-                'checked' => $ticket->status === 'dalam_perbaikan',
             ];
         })->all();
+
+        $rooms = Room::query()
+            ->where('is_active', true)
+            ->with('building')
+            ->withCount('assets')
+            ->orderBy('name')
+            ->get();
+        $categories = Category::query()->where('is_active', true)->orderBy('name')->get();
+        $allAssets = Asset::query()->with('room')->orderBy('inventory_code')->get();
+        $users = User::query()->where('is_active', true)->orderBy('name')->get();
 
         return view('dashboard', [
             'selectedYear' => $selectedYear,
@@ -148,6 +159,10 @@ class DashboardController extends Controller
             'recentRows' => $recentRows,
             'search' => $search,
             'statusFilter' => $statusFilter,
+            'rooms' => $rooms,
+            'categories' => $categories,
+            'allAssets' => $allAssets,
+            'users' => $users,
         ]);
     }
 

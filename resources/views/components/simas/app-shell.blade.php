@@ -270,7 +270,6 @@
 
         // Global Modal Controller
         (function () {
-            // Portal all modals directly under body so backdrop always covers full viewport (header + sidebar)
             document.querySelectorAll('.simas-modal').forEach(m => {
                 if (m.parentElement !== document.body) {
                     document.body.appendChild(m);
@@ -280,6 +279,9 @@
             const openModal = (id) => {
                 const el = document.getElementById(id);
                 if (!el) return;
+                if (el.parentElement !== document.body) {
+                    document.body.appendChild(el);
+                }
                 el.classList.remove('hidden');
                 el.classList.add('flex');
                 document.body.classList.add('overflow-hidden');

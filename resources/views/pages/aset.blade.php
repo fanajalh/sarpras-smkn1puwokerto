@@ -105,17 +105,26 @@
         @endif
     </section>
 
-    <x-simas.modal id="modalTambahAset" title="Tambah Aset Tetap" subtitle="Kode QR inventaris akan dibuat otomatis setelah disimpan" max-width="max-w-2xl">
+    <x-simas.modal id="modalTambahAset" title="Tambah Aset Tetap" subtitle="Pilih lokasi ruangan terlebih dahulu, lalu lengkapi detail barang" max-width="max-w-2xl">
         <form action="{{ route('aset.store') }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
             @csrf
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">1. Lokasi Ruangan Penempatan</label>
+                <select name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                    <option value="">-- Pilih Ruangan Terlebih Dahulu --</option>
+                    @foreach ($rooms as $r)
+                        <option value="{{ $r->id }}" @selected((string) $roomId === (string) $r->id)>{{ $r->name }} ({{ $r->building?->name ?? '-' }} • Lt. {{ $r->floor }})</option>
+                    @endforeach
+                </select>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">2. Nama Barang</label>
+                    <input type="text" name="name" placeholder="Proyektor Epson EB-X500" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Inventaris (Opsional / Auto)</label>
                     <input type="text" name="inventory_code" placeholder="Kosongkan untuk generate otomatis" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
-                </div>
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Barang</label>
-                    <input type="text" name="name" placeholder="Proyektor Epson EB-X500" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -128,14 +137,6 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Lokasi Ruangan</label>
-                    <select name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                        @foreach ($rooms as $r)
-                            <option value="{{ $r->id }}">{{ $r->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Kondisi Awal</label>
                     <select name="initial_condition" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
                         <option value="baik">Baik</option>
@@ -143,8 +144,6 @@
                         <option value="rusak_berat">Rusak Berat</option>
                     </select>
                 </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Sumber Dana</label>
                     <select name="funding_source" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
@@ -155,6 +154,8 @@
                         <option value="lainnya">Lainnya</option>
                     </select>
                 </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Tahun Pengadaan</label>
                     <input type="number" name="procurement_year" value="{{ date('Y') }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
@@ -163,12 +164,12 @@
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Nilai Perolehan (Rp)</label>
                     <input type="number" name="acquisition_cost" placeholder="7250000" value="0" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Merek</label>
                     <input type="text" name="brand" placeholder="Epson" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
                 </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Nomor Seri</label>
                     <input type="text" name="serial_number" placeholder="SN-982341" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
