@@ -71,7 +71,26 @@ window.Html5Qrcode = Html5Qrcode;
 
         const syncLabel = () => {
             labelSpan.textContent = getSelectedText(select);
+            trigger.disabled = select.disabled;
+            trigger.classList.toggle('opacity-60', select.disabled);
+            trigger.classList.toggle('cursor-not-allowed', select.disabled);
         };
+
+        syncLabel();
+
+        // Automatically keep custom dropdown synced when options or disabled state change dynamically
+        const observer = new MutationObserver(() => {
+            syncLabel();
+            if (activeTrigger === trigger) {
+                closeActiveMenu();
+            }
+        });
+        observer.observe(select, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['disabled'],
+        });
 
         // Keep label synced when JS programmatically assigns select.value
         if (nativeValueDescriptor && nativeValueDescriptor.set && nativeValueDescriptor.get) {
@@ -90,6 +109,7 @@ window.Html5Qrcode = Html5Qrcode;
         select.addEventListener('change', syncLabel);
 
         const openMenu = () => {
+            if (select.disabled) return;
             if (activeTrigger === trigger) {
                 closeActiveMenu();
                 return;
@@ -100,6 +120,28 @@ window.Html5Qrcode = Html5Qrcode;
             menu.className = 'simas-dropdown-menu';
             menu.setAttribute('role', 'listbox');
 
+            const isSearchable = select.dataset.searchable === 'true' || select.options.length > 5;
+            let searchInput = null;
+            if (isSearchable) {
+                const searchWrap = document.createElement('div');
+                searchWrap.className = 'simas-dropdown-search-wrap';
+                searchInput = document.createElement('input');
+                searchInput.type = 'text';
+                searchInput.className = 'simas-dropdown-search';
+                searchInput.placeholder = select.dataset.searchPlaceholder || 'Cari pilihan...';
+                searchInput.addEventListener('click', (e) => e.stopPropagation());
+                searchWrap.appendChild(searchInput);
+                menu.appendChild(searchWrap);
+            }
+
+            const optionsListWrap = document.createElement('div');
+            menu.appendChild(optionsListWrap);
+
+            const emptyState = document.createElement('div');
+            emptyState.className = 'simas-dropdown-empty hidden';
+            emptyState.textContent = 'Tidak ditemukan';
+            menu.appendChild(emptyState);
+
             const buildOptionButton = (opt) => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
@@ -107,6 +149,7 @@ window.Html5Qrcode = Html5Qrcode;
                 const isSelected = opt.value === select.value && opt.selected;
                 btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
                 btn.className = 'simas-dropdown-option' + (isSelected ? ' is-selected' : '');
+                btn.dataset.searchText = opt.textContent.trim().toLowerCase();
 
                 const textEl = document.createElement('span');
                 textEl.className = 'truncate';
@@ -146,25 +189,41 @@ window.Html5Qrcode = Html5Qrcode;
                     const groupLabel = document.createElement('div');
                     groupLabel.className = 'simas-dropdown-group';
                     groupLabel.textContent = child.label;
-                    menu.appendChild(groupLabel);
+                    optionsListWrap.appendChild(groupLabel);
                     Array.from(child.children).forEach((opt) => {
                         if (opt.tagName === 'OPTION') {
-                            menu.appendChild(buildOptionButton(opt));
+                            optionsListWrap.appendChild(buildOptionButton(opt));
                         }
                     });
                 } else if (child.tagName === 'OPTION') {
-                    menu.appendChild(buildOptionButton(child));
+                    optionsListWrap.appendChild(buildOptionButton(child));
                 }
             });
+
+            if (searchInput) {
+                searchInput.addEventListener('input', () => {
+                    const q = searchInput.value.trim().toLowerCase();
+                    let visibleCount = 0;
+                    optionsListWrap.querySelectorAll('.simas-dropdown-option').forEach((btn) => {
+                        const match = !q || (btn.dataset.searchText || '').includes(q);
+                        btn.style.display = match ? '' : 'none';
+                        if (match) visibleCount++;
+                    });
+                    optionsListWrap.querySelectorAll('.simas-dropdown-group').forEach((grp) => {
+                        grp.style.display = q ? 'none' : '';
+                    });
+                    emptyState.classList.toggle('hidden', visibleCount > 0);
+                });
+            }
 
             document.body.appendChild(menu);
 
             const rect = trigger.getBoundingClientRect();
-            const minWidth = Math.max(rect.width, 175);
+            const minWidth = Math.max(rect.width, 195);
             menu.style.minWidth = `${minWidth}px`;
-            menu.style.maxWidth = `${Math.max(minWidth, 340)}px`;
+            menu.style.maxWidth = `${Math.max(minWidth, 360)}px`;
 
-            const menuHeight = Math.min(menu.scrollHeight, 260);
+            const menuHeight = Math.min(menu.scrollHeight, 290);
             const spaceBelow = window.innerHeight - rect.bottom - 10;
             const spaceAbove = rect.top - 10;
             const openUpward = spaceBelow < menuHeight && spaceAbove > spaceBelow;
@@ -185,9 +244,13 @@ window.Html5Qrcode = Html5Qrcode;
             activeMenu = menu;
             activeTrigger = trigger;
 
-            const selectedEl = menu.querySelector('.is-selected');
-            if (selectedEl) {
-                selectedEl.scrollIntoView({ block: 'nearest' });
+            if (searchInput) {
+                requestAnimationFrame(() => searchInput.focus());
+            } else {
+                const selectedEl = menu.querySelector('.is-selected');
+                if (selectedEl) {
+                    selectedEl.scrollIntoView({ block: 'nearest' });
+                }
             }
         };
 
@@ -233,4 +296,178 @@ window.Html5Qrcode = Html5Qrcode;
             closeActiveMenu();
         }
     }, true);
+})();
+
+(function initSimasPhotoUploaders() {
+    const setupUploader = (root) => {
+        if (root.dataset.uploaderReady === '1') return;
+        root.dataset.uploaderReady = '1';
+
+        const maxFiles = Math.max(1, parseInt(root.dataset.max || '3', 10));
+        const maxMb = Math.max(1, parseInt(root.dataset.maxMb || '4', 10));
+        const maxBytes = maxMb * 1024 * 1024;
+        const isCompact = root.dataset.compact === '1';
+
+        const realInput = root.querySelector('[data-photo-real]');
+        const addPicker = root.querySelector('[data-photo-add]');
+        const replacePicker = root.querySelector('[data-photo-replace]');
+        const grid = root.querySelector('[data-photo-grid]');
+        const counterEl = root.querySelector('[data-photo-counter]');
+        const errorEl = root.querySelector('[data-photo-error]');
+
+        if (!realInput || !addPicker || !replacePicker || !grid) return;
+
+        let selectedFiles = [];
+        let replaceIndex = -1;
+
+        const showError = (msg) => {
+            if (!errorEl) return;
+            if (!msg) {
+                errorEl.textContent = '';
+                errorEl.classList.add('hidden');
+                return;
+            }
+            errorEl.textContent = msg;
+            errorEl.classList.remove('hidden');
+        };
+
+        const syncRealInput = () => {
+            const dt = new DataTransfer();
+            selectedFiles.forEach((f) => dt.items.add(f));
+            realInput.files = dt.files;
+        };
+
+        const render = () => {
+            grid.innerHTML = '';
+            if (counterEl) {
+                counterEl.textContent = `${selectedFiles.length} / ${maxFiles} foto`;
+            }
+
+            selectedFiles.forEach((file, idx) => {
+                const card = document.createElement('div');
+                card.className = 'relative rounded-2xl border border-gray-200 bg-[#F8F9FB] overflow-hidden flex flex-col';
+
+                const imgWrap = document.createElement('div');
+                imgWrap.className = isCompact ? 'relative h-24 w-full bg-gray-100' : 'relative h-32 w-full bg-gray-100';
+
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                img.alt = file.name;
+                img.className = 'h-full w-full object-cover';
+                img.onload = () => URL.revokeObjectURL(img.src);
+                imgWrap.appendChild(img);
+
+                const infoBar = document.createElement('div');
+                infoBar.className = 'p-2 flex items-center justify-between gap-2 bg-white border-t border-gray-100';
+
+                const meta = document.createElement('div');
+                meta.className = 'min-w-0';
+                meta.innerHTML = `<div class="text-[11px] font-medium text-gray-800 truncate" title="${file.name}">${file.name}</div><div class="text-[10px] text-gray-400 tabular-nums">${(file.size / 1024).toFixed(0)} KB</div>`;
+
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center gap-1 shrink-0';
+
+                const btnReplace = document.createElement('button');
+                btnReplace.type = 'button';
+                btnReplace.className = 'rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[10.5px] font-medium text-gray-700 hover:bg-gray-50';
+                btnReplace.textContent = 'Ganti';
+                btnReplace.addEventListener('click', () => {
+                    replaceIndex = idx;
+                    replacePicker.value = '';
+                    replacePicker.click();
+                });
+
+                const btnDelete = document.createElement('button');
+                btnDelete.type = 'button';
+                btnDelete.className = 'rounded-full bg-rose-50 px-2.5 py-1 text-[10.5px] font-medium text-rose-600 hover:bg-rose-100';
+                btnDelete.textContent = 'Hapus';
+                btnDelete.addEventListener('click', () => {
+                    selectedFiles.splice(idx, 1);
+                    showError('');
+                    syncRealInput();
+                    render();
+                });
+
+                actions.appendChild(btnReplace);
+                actions.appendChild(btnDelete);
+                infoBar.appendChild(meta);
+                infoBar.appendChild(actions);
+
+                card.appendChild(imgWrap);
+                card.appendChild(infoBar);
+                grid.appendChild(card);
+            });
+
+            if (selectedFiles.length < maxFiles) {
+                const addBtn = document.createElement('button');
+                addBtn.type = 'button';
+                addBtn.className = (isCompact ? 'min-h-[88px] py-3' : 'min-h-[160px] p-4') +
+                    ' rounded-2xl border border-dashed border-gray-300 bg-[#F8F9FB] hover:border-[#1A1A1A] hover:bg-white transition flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer';
+                addBtn.innerHTML = `
+                    <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white border border-gray-200 text-gray-700">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                    </span>
+                    <span class="text-[12px] font-semibold text-gray-800">${maxFiles > 1 ? 'Tambah Foto' : 'Pilih Foto'}</span>
+                    <span class="text-[10.5px] text-gray-400">JPG, PNG, WebP (maks. ${maxMb}MB)</span>
+                `;
+                addBtn.addEventListener('click', () => {
+                    addPicker.value = '';
+                    addPicker.click();
+                });
+                grid.appendChild(addBtn);
+            }
+        };
+
+        addPicker.addEventListener('change', () => {
+            showError('');
+            const incoming = Array.from(addPicker.files || []);
+            for (const file of incoming) {
+                if (selectedFiles.length >= maxFiles) {
+                    showError(`Maksimal ${maxFiles} foto yang dapat diunggah.`);
+                    break;
+                }
+                if (!file.type.startsWith('image/')) {
+                    showError(`File "${file.name}" bukan gambar yang valid.`);
+                    continue;
+                }
+                if (file.size > maxBytes) {
+                    showError(`File "${file.name}" melebihi batas ${maxMb}MB.`);
+                    continue;
+                }
+                selectedFiles.push(file);
+            }
+            syncRealInput();
+            render();
+        });
+
+        replacePicker.addEventListener('change', () => {
+            showError('');
+            const file = replacePicker.files?.[0];
+            if (!file || replaceIndex < 0) return;
+            if (!file.type.startsWith('image/')) {
+                showError(`File "${file.name}" bukan gambar yang valid.`);
+                return;
+            }
+            if (file.size > maxBytes) {
+                showError(`File "${file.name}" melebihi batas ${maxMb}MB.`);
+                return;
+            }
+            selectedFiles[replaceIndex] = file;
+            replaceIndex = -1;
+            syncRealInput();
+            render();
+        });
+
+        render();
+    };
+
+    const boot = () => {
+        document.querySelectorAll('[data-simas-photo-uploader]').forEach(setupUploader);
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
 })();

@@ -96,6 +96,7 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/monitoring', [MonitoringController::class, 'store'])->name('monitoring.store');
 
         Route::get('/perbaikan', [MaintenanceController::class, 'index'])->name('perbaikan.index');
+        Route::get('/perbaikan/buat', [MaintenanceController::class, 'create'])->name('perbaikan.create');
         Route::get('/perbaikan/detail', [MaintenanceController::class, 'show'])->name('perbaikan.detail');
         Route::get('/perbaikan/{ticket}', [MaintenanceController::class, 'show'])->whereNumber('ticket')->name('perbaikan.show');
         Route::post('/perbaikan/{ticket}/kelola', [MaintenanceController::class, 'manage'])->name('perbaikan.manage');

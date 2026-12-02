@@ -78,7 +78,7 @@
         </div>
     </section>
 
-    <x-simas.modal id="modalUpdateTeknisi" title="Update Progres &amp; Biaya Perbaikan" subtitle="Unggah foto hasil servis dan rincian biaya sparepart/jasa">
+    <x-simas.modal id="modalUpdateTeknisi" title="Update Progres & Biaya Perbaikan" subtitle="Unggah foto hasil servis dan rincian biaya sparepart/jasa">
         <form id="updateTaskForm" action="#" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
             @csrf
             <div id="updateTaskBadge" class="rounded-xl bg-[#F8F9FB] px-3.5 py-2 text-[12px] font-semibold text-gray-800 border border-gray-100"></div>
@@ -114,10 +114,7 @@
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Catatan Tindakan</label>
                 <textarea id="taskNotesInput" rows="2" name="action_notes" placeholder="Jelaskan perbaikan yang sudah dilakukan..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
             </div>
-            <div>
-                <label class="block text-[12px] font-medium text-gray-600 mb-1">Foto Sesudah Perbaikan</label>
-                <input type="file" name="after_photo" accept="image/*" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-1.5 text-[12px] text-gray-600" />
-            </div>
+            <x-simas.photo-uploader name="after_photo" label="Foto Sesudah Perbaikan" :max="1" :max-mb="4" :compact="true" />
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
                 <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Update</button>

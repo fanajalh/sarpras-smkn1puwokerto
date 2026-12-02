@@ -5,23 +5,41 @@
             <p class="text-[13.5px] text-gray-500 mt-1">Usulan pengadaan baru, rehabilitasi ruangan, dan persetujuan anggaran pimpinan.</p>
         </div>
         @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
-            <button type="button" data-modal-open="modalUsulanAnggaran" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
-                + Ajukan Usulan Baru
+            <button type="button" data-modal-open="modalUsulanAnggaran" class="inline-flex items-center gap-1.5 h-10 rounded-full bg-[#1A1A1A] px-5 text-[13px] font-medium text-white hover:bg-black transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Ajukan Usulan Baru</span>
             </button>
         @endif
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-        <x-simas.kpi-card :title="'Total Diajukan ('.$fiscalYear.')'" :value="$totalProposedCompact" :trend="$totalProposedCount.' Usulan'" :trend-up="true" subtitle="Tahun anggaran" variant="orange" />
-        <x-simas.kpi-card title="Anggaran Disetujui" :value="$totalApprovedCompact" :trend="$approvedPercent.'%'" :trend-up="true" subtitle="Siap realisasi" />
-        <x-simas.kpi-card title="Menunggu Review" :value="(string) $pendingReviewCount" trend="Pending" :trend-up="false" subtitle="Waka & Kepsek" />
-        <x-simas.kpi-card title="Prioritas P1 (Mendesak)" :value="(string) $p1Count" trend="Urgent" :trend-up="false" subtitle="Terkait aset rusak" />
+        <x-simas.kpi-card :title="'Total Diajukan ('.$fiscalYear.')'" :value="$totalProposedCompact" :trend="$totalProposedCount.' Usulan'" :trend-up="true" subtitle="Tahun anggaran" variant="orange">
+            <x-slot:icon>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+            </x-slot:icon>
+        </x-simas.kpi-card>
+        <x-simas.kpi-card title="Anggaran Disetujui" :value="$totalApprovedCompact" :trend="$approvedPercent.'%'" :trend-up="true" subtitle="Siap realisasi">
+            <x-slot:icon>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
+            </x-slot:icon>
+        </x-simas.kpi-card>
+        <x-simas.kpi-card title="Menunggu Review" :value="(string) $pendingReviewCount" trend="Pending" :trend-up="false" subtitle="Waka & Kepsek">
+            <x-slot:icon>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </x-slot:icon>
+        </x-simas.kpi-card>
+        <x-simas.kpi-card title="Prioritas P1 (Mendesak)" :value="(string) $p1Count" trend="Urgent" :trend-up="false" subtitle="Terkait aset rusak">
+            <x-slot:icon>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            </x-slot:icon>
+        </x-simas.kpi-card>
     </div>
 
     <section class="card-soft p-5">
         <form method="GET" action="{{ route('anggaran.index') }}" class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 class="text-[15px] font-semibold text-[#111827]">Daftar Usulan Anggaran</h2>
             <div class="flex flex-wrap items-center gap-2">
-                <select name="status" onchange="this.form.submit()" class="simas-select rounded-full px-4 py-1.5 text-[12px] font-medium">
+                <select name="status" onchange="this.form.submit()" class="simas-select h-9 rounded-full px-3.5 text-[12px] font-medium">
                     <option value="">Semua Status</option>
                     <option value="diajukan" @selected($status === 'diajukan')>Diajukan</option>
                     <option value="direview" @selected($status === 'direview')>Direview</option>
@@ -29,16 +47,17 @@
                     <option value="ditolak" @selected($status === 'ditolak')>Ditolak</option>
                     <option value="direalisasikan" @selected($status === 'direalisasikan')>Direalisasikan</option>
                 </select>
-                <select name="priority" onchange="this.form.submit()" class="simas-select rounded-full px-4 py-1.5 text-[12px] font-medium">
+                <select name="priority" onchange="this.form.submit()" class="simas-select h-9 rounded-full px-3.5 text-[12px] font-medium">
                     <option value="">Semua Prioritas</option>
                     <option value="P1" @selected($priority === 'P1')>P1 - Mendesak</option>
                     <option value="P2" @selected($priority === 'P2')>P2 - Penting</option>
                     <option value="P3" @selected($priority === 'P3')>P3 - Penunjang</option>
                 </select>
-            </div>
-            <div class="flex items-center gap-2">
-                <input type="text" name="search" value="{{ $search }}" placeholder="Cari usulan atau jurusan..." class="rounded-full border border-gray-200 bg-[#F8F9FB] px-4 py-1.5 text-[12px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-gray-400 w-60" />
-                <button type="submit" class="rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-[12px] font-medium text-gray-700 hover:bg-gray-50">Cari</button>
+                <div class="relative">
+                    <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="text" name="search" value="{{ $search }}" placeholder="Cari usulan atau jurusan..." class="h-9 rounded-full border border-gray-200 bg-[#F8F9FB] pl-9 pr-4 text-[12px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-[#1A1A1A] w-56" />
+                </div>
+                <button type="submit" class="inline-flex items-center justify-center h-9 rounded-full bg-[#1A1A1A] px-4 text-[12px] font-medium text-white hover:bg-black transition">Cari</button>
             </div>
         </form>
 
@@ -59,26 +78,26 @@
                 <tbody class="divide-y divide-gray-100 text-[12.5px]">
                     @forelse ($proposals as $p)
                         @php
-                            $st = match($p->status) {
-                                'disetujui', 'direalisasikan' => ['text-emerald-600', 'bg-emerald-500'],
-                                'direview' => ['text-amber-600', 'bg-amber-500'],
-                                'ditolak' => ['text-rose-600', 'bg-rose-500'],
-                                default => ['text-gray-600', 'bg-gray-400'],
+                            $stBadge = match($p->status) {
+                                'disetujui', 'direalisasikan' => 'bg-emerald-50 text-emerald-700',
+                                'direview' => 'bg-amber-50 text-amber-700',
+                                'ditolak' => 'bg-rose-50 text-rose-700',
+                                default => 'bg-gray-100 text-gray-700',
                             };
                         @endphp
                         <tr class="hover:bg-gray-50/70 transition">
-                            <td class="py-3.5 pl-4 pr-3 font-semibold text-gray-900 tabular-nums">{{ $p->proposal_number }}</td>
+                            <td class="py-3.5 pl-4 pr-3 font-semibold text-gray-900 tabular-nums whitespace-nowrap">{{ $p->proposal_number }}</td>
                             <td class="py-3.5 px-3 font-medium text-gray-900">{{ $p->title }}</td>
-                            <td class="py-3.5 px-3 text-gray-600">{{ $p->department?->name ?? '-' }}</td>
-                            <td class="py-3.5 px-3 text-gray-600">{{ $p->typeLabel() }}</td>
-                            <td class="py-3.5 px-3 font-medium text-[#F05A28]">{{ $p->priorityLabel() }}</td>
-                            <td class="py-3.5 px-3 font-semibold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah($p->estimated_total_cost) }}</td>
+                            <td class="py-3.5 px-3 text-gray-600 whitespace-nowrap">{{ $p->department?->name ?? '-' }}</td>
+                            <td class="py-3.5 px-3 text-gray-600 whitespace-nowrap">{{ $p->typeLabel() }}</td>
+                            <td class="py-3.5 px-3 font-medium text-[#F05A28] whitespace-nowrap">{{ $p->priorityLabel() }}</td>
+                            <td class="py-3.5 px-3 font-semibold text-gray-900 tabular-nums whitespace-nowrap">{{ \App\Support\SimasFormat::rupiah($p->estimated_total_cost) }}</td>
                             <td class="py-3.5 px-3">
-                                <span class="inline-flex items-center gap-1.5 font-medium {{ $st[0] }}">
-                                    <span class="h-1.5 w-1.5 rounded-full {{ $st[1] }}"></span>{{ $p->statusLabel() }}
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap {{ $stBadge }}">
+                                    {{ $p->statusLabel() }}
                                 </span>
                             </td>
-                            <td class="py-3.5 pr-4 text-right">
+                            <td class="py-3.5 pr-4 text-right whitespace-nowrap">
                                 @if (auth()->user()?->hasAnyRole(['kepala_sekolah', 'waka_sarpras']))
                                     <button
                                         type="button"
@@ -87,7 +106,7 @@
                                         data-proposal-title="{{ $p->proposal_number }} — {{ $p->title }}"
                                         data-proposal-amount="{{ (int) ($p->approved_amount ?? $p->estimated_total_cost) }}"
                                         data-proposal-status="{{ $p->status === 'diajukan' ? 'disetujui' : $p->status }}"
-                                        class="decide-proposal-btn rounded-full bg-[#1A1A1A] px-3.5 py-1 text-[11px] font-medium text-white hover:bg-black"
+                                        class="decide-proposal-btn inline-flex items-center justify-center h-7 rounded-full bg-[#1A1A1A] px-3.5 text-[11px] font-medium text-white hover:bg-black"
                                     >
                                         Review
                                     </button>
@@ -110,7 +129,7 @@
         @endif
     </section>
 
-    <x-simas.modal id="modalUsulanAnggaran" title="Ajukan Usulan Kebutuhan &amp; Anggaran" subtitle="Usulan dapat ditautkan ke aset rusak berat sebagai dasar prioritas">
+    <x-simas.modal id="modalUsulanAnggaran" title="Ajukan Usulan Kebutuhan & Anggaran" subtitle="Usulan dapat ditautkan ke aset rusak berat sebagai dasar prioritas">
         <form action="{{ route('anggaran.store') }}" method="POST" class="flex flex-col gap-3.5">
             @csrf
             <div class="grid grid-cols-2 gap-3">
@@ -184,7 +203,7 @@
         </form>
     </x-simas.modal>
 
-    <x-simas.modal id="modalDecideAnggaran" title="Review &amp; Keputusan Usulan" subtitle="Tetapkan status persetujuan dan nominal anggaran">
+    <x-simas.modal id="modalDecideAnggaran" title="Review & Keputusan Usulan" subtitle="Tetapkan status persetujuan dan nominal anggaran">
         <form id="decideProposalForm" action="#" method="POST" class="flex flex-col gap-3.5">
             @csrf
             <div id="decideProposalBadge" class="rounded-xl bg-[#F8F9FB] px-3.5 py-2 text-[12px] font-semibold text-gray-800 border border-gray-100"></div>

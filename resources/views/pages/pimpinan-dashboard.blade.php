@@ -47,7 +47,7 @@
         </div>
     </section>
 
-    <x-simas.modal id="modalApprovalKepsek" title="Keputusan Persetujuan Anggaran" subtitle="Keputusan akan langsung diteruskan ke Waka Sarpras &amp; Bendahara">
+    <x-simas.modal id="modalApprovalKepsek" title="Keputusan Persetujuan Anggaran" subtitle="Keputusan akan langsung diteruskan ke Waka Sarpras & Bendahara">
         <form id="kepsekDecisionForm" action="#" method="POST" class="flex flex-col gap-3.5">
             @csrf
             <div id="kepsekProposalBadge" class="rounded-xl bg-[#F8F9FB] px-3.5 py-2 text-[12px] font-semibold text-gray-800 border border-gray-100"></div>

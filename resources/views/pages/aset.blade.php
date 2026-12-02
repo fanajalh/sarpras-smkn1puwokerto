@@ -174,8 +174,7 @@
                     <input type="text" name="serial_number" placeholder="SN-982341" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
                 </div>
                 <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Foto Barang</label>
-                    <input type="file" name="photo" accept="image/*" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-1.5 text-[12px] text-gray-600" />
+                    <x-simas.photo-uploader name="photo" label="Foto Barang" :max="1" :max-mb="4" :compact="true" />
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">

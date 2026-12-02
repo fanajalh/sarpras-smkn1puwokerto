@@ -4,12 +4,13 @@
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Monitoring &amp; Pemetaan Ruangan</h1>
             <p class="text-[13.5px] text-gray-500 mt-1">Pemeriksaan kondisi aset berkala dan pemetaan kelayakan fisik ruangan per periode.</p>
         </div>
-        <div class="flex items-center gap-2.5">
-            <span class="rounded-full bg-emerald-50 border border-emerald-200 px-3.5 py-2 text-[12px] font-semibold text-emerald-700">
-                Periode Aktif: {{ $activePeriod?->name ?? 'Belum Ada Periode' }}
+        <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center h-10 rounded-full bg-white border border-gray-200/80 px-4 text-[12.5px] text-gray-500">
+                <span>Periode: <strong class="font-semibold text-gray-900">{{ $activePeriod?->name ?? 'Belum Ada Periode' }}</strong></span>
             </span>
-            <button type="button" data-modal-open="modalInputPemeriksaan" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
-                + Input Pemeriksaan
+            <button type="button" data-modal-open="modalInputPemeriksaan" class="inline-flex items-center gap-1.5 h-10 rounded-full bg-[#1A1A1A] px-5 text-[12.5px] font-medium text-white hover:bg-black transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Input Pemeriksaan</span>
             </button>
         </div>
     </div>
@@ -142,10 +143,7 @@
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Catatan Temuan</label>
                 <textarea rows="2" name="notes" placeholder="Contoh: Lampu depan berkedip, plafon aman..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
             </div>
-            <div>
-                <label class="block text-[12px] font-medium text-gray-600 mb-1">Foto Dokumentasi (Opsional)</label>
-                <input type="file" name="photo" accept="image/*" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-1.5 text-[12px] text-gray-600" />
-            </div>
+            <x-simas.photo-uploader name="photo" label="Foto Dokumentasi (Opsional)" :max="1" :max-mb="4" :compact="true" />
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
                 <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Hasil Cek</button>

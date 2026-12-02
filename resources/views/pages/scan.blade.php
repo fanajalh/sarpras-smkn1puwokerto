@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Scan QR Aset &amp; Ruangan — SIMAS Sekolah" active-nav="aset">
+<x-simas.app-shell title="Scan QR Aset & Ruangan — SIMAS Sekolah" active-nav="aset">
     <div class="mb-5">
         <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Scan QR Code</h1>
         <p class="text-[13.5px] text-gray-500 mt-1">Arahkan kamera ke stiker QR pada barang atau pintu ruangan untuk akses cepat.</p>

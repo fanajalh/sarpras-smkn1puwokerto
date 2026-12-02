@@ -15,20 +15,25 @@
             </div>
             <form action="{{ route('perbaikan.store') }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
                 @csrf
+                @php
+                    $assetCountByRoom = $assets->groupBy('room_id')->map->count();
+                @endphp
                 <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Ruangan / Lokasi</label>
-                    <select name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px]" required>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">1. Ruangan / Lokasi</label>
+                    <select id="pelaporanRoomSelect" name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px]" required>
+                        <option value="">-- Pilih Ruangan --</option>
                         @foreach ($rooms as $r)
-                            <option value="{{ $r->id }}" @selected((string) old('room_id', $selectedRoomId) === (string) $r->id)>{{ $r->name }} — {{ $r->building?->name ?? '-' }}</option>
+                            @php $cnt = $assetCountByRoom[$r->id] ?? 0; @endphp
+                            <option value="{{ $r->id }}" @selected((string) old('room_id', $selectedRoomId) === (string) $r->id)>{{ $r->name }} — {{ $r->building?->name ?? '-' }}{{ $cnt > 0 ? " ({$cnt} aset)" : '' }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Aset Spesifik (Opsional)</label>
-                    <select name="asset_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px]">
-                        <option value="">-- Pilih Barang atau Kosongkan jika Kerusakan Ruang --</option>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">2. Aset Spesifik di Ruangan (Opsional)</label>
+                    <select id="pelaporanAssetSelect" name="asset_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px]" data-selected="{{ old('asset_id', $selectedAssetId) }}">
+                        <option value="">-- Kerusakan Fisik Ruangan (Tanpa Aset) --</option>
                         @foreach ($assets as $a)
-                            <option value="{{ $a->id }}" @selected((string) old('asset_id', $selectedAssetId) === (string) $a->id)>{{ $a->inventory_code }} — {{ $a->name }}</option>
+                            <option value="{{ $a->id }}" data-room-id="{{ $a->room_id }}" @selected((string) old('asset_id', $selectedAssetId) === (string) $a->id)>{{ $a->inventory_code }} — {{ $a->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -46,10 +51,7 @@
                     <input type="text" name="title" value="{{ old('title') }}" placeholder="Judul singkat masalah..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] mb-2 focus:outline-none focus:border-[#1A1A1A]" required />
                     <textarea rows="3" name="description" placeholder="Jelaskan kondisi kerusakan saat ini..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required>{{ old('description') }}</textarea>
                 </div>
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Foto Bukti Kerusakan (Maks. 3 Foto)</label>
-                    <input type="file" name="photos[]" multiple accept="image/*" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-2 text-[12px] text-gray-600" />
-                </div>
+                <x-simas.photo-uploader name="photos[]" label="Foto Bukti Kerusakan" :max="3" :max-mb="4" :compact="true" />
                 <button type="submit" class="mt-1 w-full rounded-full bg-[#F05A28] py-2.5 text-[13px] font-semibold text-white hover:bg-[#DF4819] transition">
                     Kirim Laporan Kerusakan
                 </button>
@@ -95,4 +97,46 @@
             </div>
         </section>
     </div>
+
+    <script>
+        (function () {
+            const roomSelect = document.getElementById('pelaporanRoomSelect');
+            const assetSelect = document.getElementById('pelaporanAssetSelect');
+            if (!roomSelect || !assetSelect) return;
+
+            const allAssetOptions = Array.from(assetSelect.querySelectorAll('option[data-room-id]'));
+            let initialAssetId = assetSelect.dataset.selected || '';
+
+            const syncAssets = () => {
+                const roomId = roomSelect.value;
+                assetSelect.innerHTML = '';
+
+                if (!roomId) {
+                    assetSelect.disabled = true;
+                    assetSelect.add(new Option('-- Pilih ruangan terlebih dahulu --', ''));
+                    return;
+                }
+
+                assetSelect.disabled = false;
+                const matched = allAssetOptions.filter(opt => opt.dataset.roomId === roomId);
+                const defaultLabel = matched.length > 0
+                    ? `-- Pilih Aset (${matched.length} tersedia) / Fisik Ruang --`
+                    : '-- Tidak ada aset (Lapor Fisik Ruangan) --';
+                assetSelect.add(new Option(defaultLabel, ''));
+
+                matched.forEach(opt => {
+                    const cloned = opt.cloneNode(true);
+                    if (initialAssetId && cloned.value === initialAssetId) {
+                        cloned.selected = true;
+                    }
+                    assetSelect.add(cloned);
+                });
+                initialAssetId = '';
+                assetSelect.dispatchEvent(new Event('change'));
+            };
+
+            roomSelect.addEventListener('change', syncAssets);
+            syncAssets();
+        })();
+    </script>
 </x-simas.app-shell>

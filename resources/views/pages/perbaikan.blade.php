@@ -4,23 +4,40 @@
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Laporan Kerusakan &amp; Perbaikan</h1>
             <p class="text-[13.5px] text-gray-500 mt-1">Alur pengaduan kerusakan, penugasan teknisi, progres servis, dan pencatatan biaya.</p>
         </div>
-        <button type="button" data-modal-open="modalLaporRusak" class="rounded-full bg-[#F05A28] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-[#DF4819] transition shadow-sm">
-            + Lapor Kerusakan
-        </button>
+        <a href="{{ route('perbaikan.create') }}" class="inline-flex items-center gap-1.5 h-10 rounded-full bg-[#F05A28] px-5 text-[13px] font-medium text-white hover:bg-[#DF4819] transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Lapor Kerusakan</span>
+        </a>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-        <x-simas.kpi-card title="Tiket Darurat" :value="(string) $urgentOpenCount" trend="Urgent" :trend-up="false" subtitle="Butuh penugasan" variant="orange" />
-        <x-simas.kpi-card title="Menunggu Verifikasi" :value="(string) $waitingVerifyCount" trend="Baru" :trend-up="true" subtitle="Belum diverifikasi" />
-        <x-simas.kpi-card title="Dalam Perbaikan" :value="(string) $inProgressCount" trend="Aktif" :trend-up="true" subtitle="Dikerjakan teknisi" />
-        <x-simas.kpi-card title="Total Biaya Bulan Ini" :value="$monthlyCostCompact" trend="Aktual" :trend-up="true" subtitle="Servis & sparepart" />
+        <x-simas.kpi-card title="Tiket Darurat" :value="(string) $urgentOpenCount" trend="Urgent" :trend-up="false" subtitle="Butuh penugasan" variant="orange">
+            <x-slot:icon>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            </x-slot:icon>
+        </x-simas.kpi-card>
+        <x-simas.kpi-card title="Menunggu Verifikasi" :value="(string) $waitingVerifyCount" trend="Baru" :trend-up="true" subtitle="Belum diverifikasi">
+            <x-slot:icon>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </x-slot:icon>
+        </x-simas.kpi-card>
+        <x-simas.kpi-card title="Dalam Perbaikan" :value="(string) $inProgressCount" trend="Aktif" :trend-up="true" subtitle="Dikerjakan teknisi">
+            <x-slot:icon>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
+            </x-slot:icon>
+        </x-simas.kpi-card>
+        <x-simas.kpi-card title="Total Biaya Bulan Ini" :value="$monthlyCostCompact" trend="Aktual" :trend-up="true" subtitle="Servis & sparepart">
+            <x-slot:icon>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+            </x-slot:icon>
+        </x-simas.kpi-card>
     </div>
 
     <section class="card-soft p-5">
         <form method="GET" action="{{ route('perbaikan.index') }}" class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div class="flex items-center gap-2">
-                <h2 class="text-[15px] font-semibold text-[#111827] mr-2">Antrean Tiket &amp; Penugasan</h2>
-                <select name="status" onchange="this.form.submit()" class="simas-select rounded-full px-3.5 py-1.5 text-[12px] font-medium">
+            <h2 class="text-[15px] font-semibold text-[#111827]">Antrean Tiket &amp; Penugasan</h2>
+            <div class="flex flex-wrap items-center gap-2">
+                <select name="status" onchange="this.form.submit()" class="simas-select h-9 rounded-full px-3.5 text-[12px] font-medium">
                     <option value="">Semua Status</option>
                     <option value="dilaporkan" @selected($status === 'dilaporkan')>Dilaporkan</option>
                     <option value="diverifikasi" @selected($status === 'diverifikasi')>Diverifikasi</option>
@@ -28,10 +45,11 @@
                     <option value="selesai" @selected($status === 'selesai')>Selesai</option>
                     <option value="ditolak" @selected($status === 'ditolak')>Ditolak</option>
                 </select>
-            </div>
-            <div class="flex items-center gap-2">
-                <input type="text" name="search" value="{{ $search }}" placeholder="Cari kode tiket atau pelapor..." class="rounded-full border border-gray-200 bg-[#F8F9FB] px-4 py-1.5 text-[12px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-gray-400 w-60" />
-                <button type="submit" class="rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-[12px] font-medium text-gray-700 hover:bg-gray-50">Cari</button>
+                <div class="relative">
+                    <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="text" name="search" value="{{ $search }}" placeholder="Cari kode tiket atau pelapor..." class="h-9 rounded-full border border-gray-200 bg-[#F8F9FB] pl-9 pr-4 text-[12px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-[#1A1A1A] w-56 sm:w-64" />
+                </div>
+                <button type="submit" class="inline-flex items-center justify-center h-9 rounded-full bg-[#1A1A1A] px-4 text-[12px] font-medium text-white hover:bg-black transition">Cari</button>
             </div>
         </form>
 
@@ -57,28 +75,39 @@
                                 'tinggi' => 'bg-amber-50 text-amber-700',
                                 default => 'bg-gray-100 text-gray-700',
                             };
+                            $stBadge = match($t->status) {
+                                'selesai' => 'bg-emerald-50 text-emerald-700',
+                                'dalam_perbaikan' => 'bg-amber-50 text-amber-700',
+                                'diverifikasi' => 'bg-sky-50 text-sky-700',
+                                'ditolak' => 'bg-gray-100 text-gray-600',
+                                default => 'bg-rose-50 text-rose-700',
+                            };
                         @endphp
                         <tr class="hover:bg-gray-50/70 transition">
-                            <td class="py-3.5 pl-4 pr-3 font-semibold text-gray-900 tabular-nums">{{ $t->ticket_number }}</td>
+                            <td class="py-3.5 pl-4 pr-3 font-semibold text-gray-900 tabular-nums whitespace-nowrap">{{ $t->ticket_number }}</td>
                             <td class="py-3.5 px-3 font-medium text-gray-900">{{ $t->title }}</td>
-                            <td class="py-3.5 px-3 text-gray-600">{{ $t->reporter?->name ?? '-' }}</td>
-                            <td class="py-3.5 px-3"><span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $urg }}">{{ $t->urgencyLabel() }}</span></td>
-                            <td class="py-3.5 px-3 text-gray-700">{{ $t->maintenanceTask?->assigneeDisplayName() ?? 'Belum Ditugaskan' }}</td>
-                            <td class="py-3.5 px-3 font-medium text-gray-800 tabular-nums">{{ \App\Support\SimasFormat::rupiah($t->maintenanceTask?->total_cost ?? 0) }}</td>
-                            <td class="py-3.5 px-3 font-medium text-gray-800">{{ $t->statusLabel() }}</td>
-                            <td class="py-3.5 pr-4 text-right space-x-1">
-                                <a href="{{ route('perbaikan.show', $t) }}" class="inline-block rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Detail</a>
-                                <button
-                                    type="button"
-                                    data-modal-open="modalKelolaTiket"
-                                    data-manage-url="{{ route('perbaikan.manage', $t) }}"
-                                    data-ticket-title="{{ $t->ticket_number }} — {{ $t->title }}"
-                                    data-ticket-status="{{ $t->status === 'dilaporkan' ? 'diverifikasi' : $t->status }}"
-                                    data-ticket-cost="{{ (int) ($t->maintenanceTask?->total_cost ?? 0) }}"
-                                    class="manage-ticket-btn rounded-full bg-[#1A1A1A] px-3.5 py-1 text-[11px] font-medium text-white hover:bg-black"
-                                >
-                                    Kelola
-                                </button>
+                            <td class="py-3.5 px-3 text-gray-600 whitespace-nowrap">{{ $t->reporter?->name ?? '-' }}</td>
+                            <td class="py-3.5 px-3"><span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $urg }}">{{ $t->urgencyLabel() }}</span></td>
+                            <td class="py-3.5 px-3 text-gray-700 whitespace-nowrap">{{ $t->maintenanceTask?->assigneeDisplayName() ?? 'Belum Ditugaskan' }}</td>
+                            <td class="py-3.5 px-3 font-medium text-gray-800 tabular-nums whitespace-nowrap">{{ \App\Support\SimasFormat::rupiah($t->maintenanceTask?->total_cost ?? 0) }}</td>
+                            <td class="py-3.5 px-3">
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap {{ $stBadge }}">{{ $t->statusLabel() }}</span>
+                            </td>
+                            <td class="py-3.5 pr-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <a href="{{ route('perbaikan.show', $t) }}" class="inline-flex items-center justify-center h-7 rounded-full border border-gray-200 bg-white px-3 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Detail</a>
+                                    <button
+                                        type="button"
+                                        data-modal-open="modalKelolaTiket"
+                                        data-manage-url="{{ route('perbaikan.manage', $t) }}"
+                                        data-ticket-title="{{ $t->ticket_number }} — {{ $t->title }}"
+                                        data-ticket-status="{{ $t->status === 'dilaporkan' ? 'diverifikasi' : $t->status }}"
+                                        data-ticket-cost="{{ (int) ($t->maintenanceTask?->total_cost ?? 0) }}"
+                                        class="manage-ticket-btn inline-flex items-center justify-center h-7 rounded-full bg-[#1A1A1A] px-3.5 text-[11px] font-medium text-white hover:bg-black"
+                                    >
+                                        Kelola
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -95,55 +124,7 @@
         @endif
     </section>
 
-    <x-simas.modal id="modalLaporRusak" title="Buat Laporan Kerusakan" subtitle="Sertakan foto bukti dan tingkat urgensi agar segera ditindaklanjuti">
-        <form action="{{ route('perbaikan.store') }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
-            @csrf
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Aset / Ruangan</label>
-                    <select name="target_selection" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                        <optgroup label="Aset Inventaris">
-                            @foreach ($assets as $a)
-                                <option value="asset:{{ $a->id }}">{{ $a->inventory_code }} — {{ $a->name }}</option>
-                            @endforeach
-                        </optgroup>
-                        <optgroup label="Kerusakan Fisik Ruangan">
-                            @foreach ($rooms as $r)
-                                <option value="room:{{ $r->id }}">Ruangan — {{ $r->name }}</option>
-                            @endforeach
-                        </optgroup>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Tingkat Urgensi</label>
-                    <select name="urgency" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                        <option value="rendah">Rendah</option>
-                        <option value="sedang" selected>Sedang</option>
-                        <option value="tinggi">Tinggi</option>
-                        <option value="darurat">Darurat</option>
-                    </select>
-                </div>
-            </div>
-            <div>
-                <label class="block text-[12px] font-medium text-gray-600 mb-1">Judul Keluhan</label>
-                <input type="text" name="title" placeholder="Contoh: AC meneteskan air di atas meja guru" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
-            </div>
-            <div>
-                <label class="block text-[12px] font-medium text-gray-600 mb-1">Deskripsi Kerusakan</label>
-                <textarea rows="3" name="description" placeholder="Jelaskan kronologi atau gejala kerusakan..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required></textarea>
-            </div>
-            <div>
-                <label class="block text-[12px] font-medium text-gray-600 mb-1">Foto Bukti (Maks. 3 Foto)</label>
-                <input type="file" name="photos[]" multiple accept="image/*" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-1.5 text-[12px] text-gray-600" />
-            </div>
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
-                <button type="submit" class="rounded-full bg-[#F05A28] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-[#DF4819]">Kirim Laporan</button>
-            </div>
-        </form>
-    </x-simas.modal>
-
-    <x-simas.modal id="modalKelolaTiket" title="Penugasan &amp; Progres Perbaikan" subtitle="Tugaskan teknisi atau perbarui rincian biaya servis">
+    <x-simas.modal id="modalKelolaTiket" title="Penugasan & Progres Perbaikan" subtitle="Tugaskan teknisi atau perbarui rincian biaya servis">
         <form id="manageTicketForm" action="#" method="POST" class="flex flex-col gap-3.5">
             @csrf
             <div id="manageTicketBadge" class="rounded-xl bg-[#F8F9FB] px-3.5 py-2 text-[12px] font-semibold text-gray-800 border border-gray-100"></div>
@@ -197,5 +178,37 @@
                 document.getElementById('manageCost').value = btn.dataset.ticketCost;
             });
         });
+
+        (function () {
+            const roomSelect = document.getElementById('reportRoomSelect');
+            const assetSelect = document.getElementById('reportAssetSelect');
+            if (!roomSelect || !assetSelect) return;
+
+            const allAssetOptions = Array.from(assetSelect.querySelectorAll('option[data-room-id]'));
+
+            const syncAssets = () => {
+                const roomId = roomSelect.value;
+                assetSelect.innerHTML = '';
+
+                if (!roomId) {
+                    assetSelect.disabled = true;
+                    assetSelect.add(new Option('-- Pilih ruangan terlebih dahulu --', ''));
+                    return;
+                }
+
+                assetSelect.disabled = false;
+                const matched = allAssetOptions.filter(opt => opt.dataset.roomId === roomId);
+                const defaultLabel = matched.length > 0
+                    ? `-- Pilih Aset (${matched.length} tersedia) / Fisik Ruang --`
+                    : '-- Tidak ada aset (Lapor Fisik Ruangan) --';
+                assetSelect.add(new Option(defaultLabel, ''));
+                matched.forEach(opt => assetSelect.add(opt.cloneNode(true)));
+                assetSelect.selectedIndex = 0;
+                assetSelect.dispatchEvent(new Event('change'));
+            };
+
+            roomSelect.addEventListener('change', syncAssets);
+            syncAssets();
+        })();
     </script>
 </x-simas.app-shell>

@@ -91,6 +91,22 @@ class MaintenanceController extends Controller
         return view('pages.perbaikan-detail', compact('ticket', 'technicians'));
     }
 
+    public function create(Request $request): View
+    {
+        $selectedRoomId = $request->query('room_id');
+        $selectedAssetId = $request->query('asset_id');
+
+        $rooms = Room::query()->where('is_active', true)->with('building')->orderBy('name')->get();
+        $assets = Asset::query()->with('room')->orderBy('inventory_code')->get();
+
+        return view('pages.perbaikan-create', compact(
+            'rooms',
+            'assets',
+            'selectedRoomId',
+            'selectedAssetId',
+        ));
+    }
+
     public function pelaporan(Request $request): View
     {
         $user = $request->user();
@@ -187,6 +203,10 @@ class MaintenanceController extends Controller
 
             return $ticket;
         });
+
+        if ($request->input('redirect_to') === 'perbaikan.index') {
+            return redirect()->route('perbaikan.index')->with('success', 'Laporan kerusakan '.$ticket->ticket_number.' berhasil dikirim.');
+        }
 
         return back()->with('success', 'Laporan kerusakan '.$ticket->ticket_number.' berhasil dikirim.');
     }
