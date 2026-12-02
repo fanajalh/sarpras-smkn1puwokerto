@@ -31,20 +31,20 @@
         <!-- Multi Filter Row -->
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div class="flex flex-wrap items-center gap-2">
-                <select class="rounded-full border border-gray-200 bg-[#F8F9FB] px-3.5 py-1.5 text-[12px] text-gray-700 focus:outline-none">
+                <select class="simas-select rounded-full px-4 py-1.5 text-[12px] font-medium">
                     <option>Semua Ruangan</option>
                     <option>Lab RPL 1</option>
                     <option>Lab TKJ 2</option>
                     <option>Bengkel Pengelasan</option>
                 </select>
-                <select class="rounded-full border border-gray-200 bg-[#F8F9FB] px-3.5 py-1.5 text-[12px] text-gray-700 focus:outline-none">
+                <select class="simas-select rounded-full px-4 py-1.5 text-[12px] font-medium">
                     <option>Semua Sumber Dana</option>
                     <option>BOS</option>
                     <option>APBD</option>
                     <option>Komite</option>
                     <option>Hibah</option>
                 </select>
-                <select class="rounded-full border border-gray-200 bg-[#F8F9FB] px-3.5 py-1.5 text-[12px] text-gray-700 focus:outline-none">
+                <select class="simas-select rounded-full px-4 py-1.5 text-[12px] font-medium">
                     <option>Semua Kondisi</option>
                     <option>Baik</option>
                     <option>Rusak Ringan</option>
@@ -93,7 +93,7 @@
                                 </span>
                             </td>
                             <td class="py-3.5 pr-4 text-right">
-                                <button type="button" class="rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Detail &amp; QR</button>
+                                <a href="{{ route('aset.detail') }}" class="inline-block rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Detail &amp; QR</a>
                             </td>
                         </tr>
                     @endforeach
@@ -102,3 +102,4 @@
         </div>
     </section>
 </x-simas.app-shell>
+
