@@ -62,7 +62,8 @@
                             <td class="py-3.5 px-3 text-gray-700">{{ $t['tech'] }}</td>
                             <td class="py-3.5 px-3 font-medium text-gray-800 tabular-nums">{{ $t['cost'] }}</td>
                             <td class="py-3.5 px-3 font-medium text-gray-800">{{ $t['status'] }}</td>
-                            <td class="py-3.5 pr-4 text-right">
+                            <td class="py-3.5 pr-4 text-right space-x-1">
+                                <a href="{{ route('perbaikan.detail') }}" class="inline-block rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Detail</a>
                                 <button type="button" data-modal-open="modalKelolaTiket" class="rounded-full bg-[#1A1A1A] px-3.5 py-1 text-[11px] font-medium text-white hover:bg-black">Kelola</button>
                             </td>
                         </tr>

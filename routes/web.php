@@ -26,3 +26,10 @@ Route::view('/reset-password', 'pages.reset-password')->name('password.reset');
 Route::view('/teknisi/dashboard', 'pages.teknisi-dashboard')->name('teknisi.dashboard');
 Route::view('/pimpinan/dashboard', 'pages.pimpinan-dashboard')->name('pimpinan.dashboard');
 Route::view('/pelaporan', 'pages.pelaporan')->name('pelaporan');
+
+// Supporting Utility Pages
+Route::view('/scan', 'pages.scan')->name('scan');
+Route::view('/aset/cetak-qr', 'pages.cetak-qr')->name('aset.cetak-qr');
+Route::view('/perbaikan/detail', 'pages.perbaikan-detail')->name('perbaikan.detail');
+Route::view('/audit-log', 'pages.audit-log')->name('audit-log');
+Route::view('/profil', 'pages.profil')->name('profil');
