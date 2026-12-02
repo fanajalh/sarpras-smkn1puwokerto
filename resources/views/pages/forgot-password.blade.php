@@ -22,12 +22,25 @@
         </div>
 
         <h1 class="text-[24px] font-semibold tracking-tight text-[#111827]">Lupa kata sandi?</h1>
-        <p class="text-[13px] text-gray-500 mt-1 mb-6">Masukkan email akun Anda. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi.</p>
+        <p class="text-[13px] text-gray-500 mt-1 mb-5">Masukkan email akun Anda. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi.</p>
 
-        <form action="{{ route('password.reset') }}" method="GET" class="flex flex-col gap-4">
+        @if (session('success'))
+            <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[12.5px] text-emerald-800">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        @if ($errors->any())
+            <div class="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[12.5px] text-rose-800">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
+        <form action="{{ route('password.email') }}" method="POST" class="flex flex-col gap-4">
+            @csrf
             <div>
                 <label class="block text-[12px] font-medium text-gray-700 mb-1.5">Email Terdaftar</label>
-                <input type="email" placeholder="nama@smk.sch.id" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
+                <input type="email" name="email" value="{{ old('email') }}" placeholder="nama@smk.sch.id" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
             </div>
             <button type="submit" class="mt-1 w-full rounded-full bg-[#1A1A1A] py-3 text-[13.5px] font-semibold text-white hover:bg-black transition">
                 Kirim Tautan Reset
@@ -40,4 +53,3 @@
     </div>
 </body>
 </html>
-

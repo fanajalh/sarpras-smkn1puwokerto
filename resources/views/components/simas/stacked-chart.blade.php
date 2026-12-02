@@ -28,10 +28,10 @@
                     <div class="flex flex-col items-center justify-end h-full gap-1">
                         <div class="w-full max-w-[20px] flex flex-col justify-end gap-[3px] h-[126px]">
                             <div class="w-full rounded-[6px] stripe-orange simas-bar-anim"
-                                 style="height: {{ min(50, (int) $item['selesai']) }}%;"
+                                 style="height: {{ $item['selesai_height'] ?? min(50, (int) $item['selesai']) }}%;"
                                  title="Selesai: {{ $item['selesai'] }}"></div>
                             <div class="w-full rounded-[6px] bg-[#1A1A1A] simas-bar-anim"
-                                 style="height: {{ min(50, (int) $item['masuk']) }}%;"
+                                 style="height: {{ $item['masuk_height'] ?? min(50, (int) $item['masuk']) }}%;"
                                  title="Masuk: {{ $item['masuk'] }}"></div>
                         </div>
                         <span class="text-[10px] text-gray-400 mt-1">{{ $item['label'] }}</span>
@@ -41,4 +41,3 @@
         </div>
     </div>
 </section>
-

@@ -1,14 +1,4 @@
 <x-simas.app-shell title="Master Data Lokasi — SIMAS Sekolah" active-nav="lokasi">
-    @php
-        $rooms = [
-            ['code' => 'GD-A-101', 'name' => 'Lab RPL 1', 'building' => 'Gedung A • Lt. 1', 'type' => 'Laboratorium', 'pj' => 'Budi Santoso, S.Kom', 'assets' => 142, 'status' => 'Layak'],
-            ['code' => 'GD-A-102', 'name' => 'Lab TKJ 2', 'building' => 'Gedung A • Lt. 1', 'type' => 'Laboratorium', 'pj' => 'Siti Aminah, S.T', 'assets' => 118, 'status' => 'Layak'],
-            ['code' => 'GD-B-001', 'name' => 'Bengkel Pengelasan', 'building' => 'Gedung B • Lt. 1', 'type' => 'Bengkel SMK', 'pj' => 'Hendra Wijaya, S.Pd', 'assets' => 86, 'status' => 'Perhatian'],
-            ['code' => 'GD-C-204', 'name' => 'Ruang Kelas XII RPL 2', 'building' => 'Gedung C • Lt. 2', 'type' => 'Ruang Kelas', 'pj' => 'Dewi Lestari, M.Pd', 'assets' => 44, 'status' => 'Layak'],
-            ['code' => 'GD-B-003', 'name' => 'Gudang Sarpras Lama', 'building' => 'Gedung B • Lt. 1', 'type' => 'Gudang', 'pj' => 'Staf TU Sarpras', 'assets' => 29, 'status' => 'Rusak Berat'],
-        ];
-    @endphp
-
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Master Data Lokasi</h1>
@@ -26,22 +16,28 @@
 
     <!-- Summary Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-        <x-simas.kpi-card title="Total Gedung" value="4" trend="100%" :trend-up="true" subtitle="Terpetakan" variant="orange" />
-        <x-simas.kpi-card title="Total Ruangan" value="24" trend="2" :trend-up="true" subtitle="Ruang aktif" />
-        <x-simas.kpi-card title="Ruang Layak" value="19" trend="79%" :trend-up="true" subtitle="Siap pakai" />
-        <x-simas.kpi-card title="Perlu Perhatian" value="5" trend="21%" :trend-up="false" subtitle="Butuh cek/rehab" />
+        <x-simas.kpi-card title="Total Gedung" :value="(string) $totalBuildings" trend="100%" :trend-up="true" subtitle="Terpetakan" variant="orange" />
+        <x-simas.kpi-card title="Total Ruangan" :value="(string) $totalRooms" trend="Aktif" :trend-up="true" subtitle="Ruang terdata" />
+        <x-simas.kpi-card title="Ruang Layak" :value="(string) $layakRooms" :trend="($totalRooms > 0 ? round(($layakRooms / $totalRooms) * 100) : 0).'%'" :trend-up="true" subtitle="Siap pakai" />
+        <x-simas.kpi-card title="Perlu Perhatian" :value="(string) $attentionRooms" :trend="($totalRooms > 0 ? round(($attentionRooms / $totalRooms) * 100) : 0).'%'" :trend-up="false" subtitle="Butuh cek/rehab" />
     </div>
 
     <!-- Rooms Table Card -->
     <section class="card-soft p-5">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div class="flex items-center gap-2">
-                <button type="button" class="rounded-full bg-[#1A1A1A] px-4 py-1.5 text-[12px] font-medium text-white">Semua Gedung</button>
-                <button type="button" class="rounded-full bg-[#F8F9FB] px-4 py-1.5 text-[12px] font-medium text-gray-600 hover:bg-gray-100">Gedung A</button>
-                <button type="button" class="rounded-full bg-[#F8F9FB] px-4 py-1.5 text-[12px] font-medium text-gray-600 hover:bg-gray-100">Gedung B</button>
-                <button type="button" class="rounded-full bg-[#F8F9FB] px-4 py-1.5 text-[12px] font-medium text-gray-600 hover:bg-gray-100">Gedung C</button>
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="{{ route('lokasi.index', ['search' => $search]) }}" class="rounded-full px-4 py-1.5 text-[12px] font-medium {{ empty($buildingId) ? 'bg-[#1A1A1A] text-white' : 'bg-[#F8F9FB] text-gray-600 hover:bg-gray-100' }}">Semua Gedung</a>
+                @foreach ($buildings as $b)
+                    <a href="{{ route('lokasi.index', ['building_id' => $b->id, 'search' => $search]) }}" class="rounded-full px-4 py-1.5 text-[12px] font-medium {{ (string) $buildingId === (string) $b->id ? 'bg-[#1A1A1A] text-white' : 'bg-[#F8F9FB] text-gray-600 hover:bg-gray-100' }}">{{ $b->name }}</a>
+                @endforeach
             </div>
-            <input type="text" placeholder="Cari ruangan atau PJ..." class="rounded-full border border-gray-200 bg-[#F8F9FB] px-4 py-1.5 text-[12px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-gray-400 w-56" />
+            <form method="GET" action="{{ route('lokasi.index') }}" class="flex items-center gap-2">
+                @if (! empty($buildingId))
+                    <input type="hidden" name="building_id" value="{{ $buildingId }}" />
+                @endif
+                <input type="text" name="search" value="{{ $search }}" placeholder="Cari ruangan atau PJ..." class="rounded-full border border-gray-200 bg-[#F8F9FB] px-4 py-1.5 text-[12px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-gray-400 w-56" />
+                <button type="submit" class="rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-[12px] font-medium text-gray-700 hover:bg-gray-50">Cari</button>
+            </form>
         </div>
 
         <div class="overflow-x-auto">
@@ -59,56 +55,65 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 text-[12.5px]">
-                    @foreach ($rooms as $r)
+                    @forelse ($rooms as $r)
                         @php
-                            $badge = match($r['status']) {
-                                'Layak' => ['text-emerald-600', 'bg-emerald-500'],
-                                'Perhatian' => ['text-amber-600', 'bg-amber-500'],
+                            $badge = match($r->last_feasibility_status) {
+                                'layak' => ['text-emerald-600', 'bg-emerald-500'],
+                                'perlu_perhatian' => ['text-amber-600', 'bg-amber-500'],
                                 default => ['text-rose-600', 'bg-rose-500'],
                             };
                         @endphp
                         <tr class="hover:bg-gray-50/70 transition">
-                            <td class="py-3.5 pl-4 pr-3 font-semibold text-gray-900 tabular-nums">{{ $r['code'] }}</td>
-                            <td class="py-3.5 px-3 font-medium text-gray-900">{{ $r['name'] }}</td>
-                            <td class="py-3.5 px-3 text-gray-500">{{ $r['building'] }}</td>
-                            <td class="py-3.5 px-3"><span class="rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-gray-700">{{ $r['type'] }}</span></td>
-                            <td class="py-3.5 px-3 text-gray-700">{{ $r['pj'] }}</td>
-                            <td class="py-3.5 px-3 font-semibold text-gray-900 tabular-nums">{{ $r['assets'] }} Unit</td>
+                            <td class="py-3.5 pl-4 pr-3 font-semibold text-gray-900 tabular-nums">{{ $r->code }}</td>
+                            <td class="py-3.5 px-3 font-medium text-gray-900">{{ $r->name }}</td>
+                            <td class="py-3.5 px-3 text-gray-500">{{ $r->building?->name ?? '-' }} • Lt. {{ $r->floor }}</td>
+                            <td class="py-3.5 px-3"><span class="rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-medium text-gray-700">{{ $r->typeLabel() }}</span></td>
+                            <td class="py-3.5 px-3 text-gray-700">{{ $r->picUser?->name ?? '-' }}</td>
+                            <td class="py-3.5 px-3 font-semibold text-gray-900 tabular-nums">{{ $r->assets_count }} Unit</td>
                             <td class="py-3.5 px-3">
                                 <span class="inline-flex items-center gap-1.5 font-medium {{ $badge[0] }}">
-                                    <span class="h-1.5 w-1.5 rounded-full {{ $badge[1] }}"></span>{{ $r['status'] }}
+                                    <span class="h-1.5 w-1.5 rounded-full {{ $badge[1] }}"></span>{{ $r->feasibilityLabel() }}
                                 </span>
                             </td>
-                            <td class="py-3.5 pr-4 text-right">
-                                <button type="button" class="rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Cetak QR</button>
+                            <td class="py-3.5 pr-4 text-right space-x-1">
+                                <a href="{{ route('aset.index', ['room_id' => $r->id]) }}" class="inline-block rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Aset</a>
+                                <a href="{{ route('aset.cetak-qr', ['room_id' => $r->id]) }}" class="inline-block rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Cetak QR</a>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="8" class="py-8 text-center text-gray-400">Belum ada ruangan yang sesuai filter.</td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
+
+        @if ($rooms->hasPages())
+            <div class="mt-4">{{ $rooms->links() }}</div>
+        @endif
     </section>
 
     <x-simas.modal id="modalTambahGedung" title="Tambah Gedung Baru" subtitle="Master data gedung sekolah">
-        <form action="#" method="POST" class="flex flex-col gap-3.5">
+        <form action="{{ route('lokasi.gedung.store') }}" method="POST" class="flex flex-col gap-3.5">
             @csrf
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Gedung</label>
-                    <input type="text" placeholder="GD-D" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="text" name="code" placeholder="GD-F" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Jumlah Lantai</label>
-                    <input type="number" min="1" value="2" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="number" name="floors_count" min="1" value="2" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
             </div>
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Gedung</label>
-                <input type="text" placeholder="Gedung D (Bengkel Otomotif)" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                <input type="text" name="name" placeholder="Gedung F (Bengkel Otomotif)" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
             </div>
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Keterangan</label>
-                <textarea rows="2" placeholder="Catatan lokasi atau tahun pembangunan..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
+                <textarea rows="2" name="description" placeholder="Catatan lokasi atau tahun pembangunan..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
@@ -118,63 +123,74 @@
     </x-simas.modal>
 
     <x-simas.modal id="modalTambahRuangan" title="Tambah Ruangan Baru" subtitle="Hubungkan ruangan ke gedung dan penanggung jawab">
-        <form action="#" method="POST" class="flex flex-col gap-3.5">
+        <form action="{{ route('lokasi.ruangan.store') }}" method="POST" class="flex flex-col gap-3.5">
             @csrf
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Gedung</label>
-                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option>Gedung A</option>
-                        <option>Gedung B</option>
-                        <option>Gedung C</option>
+                    <select name="building_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        @foreach ($buildings as $b)
+                            <option value="{{ $b->id }}">{{ $b->name }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Lantai</label>
-                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option>Lantai 1</option>
-                        <option>Lantai 2</option>
-                        <option>Lantai 3</option>
+                    <select name="floor" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        <option value="1">Lantai 1</option>
+                        <option value="2">Lantai 2</option>
+                        <option value="3">Lantai 3</option>
                     </select>
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Ruang</label>
-                    <input type="text" placeholder="GD-A-103" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="text" name="code" placeholder="GD-A-103" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Jenis Ruang</label>
-                    <select class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option>Ruang Kelas</option>
-                        <option>Laboratorium</option>
-                        <option>Bengkel SMK</option>
-                        <option>Kantor / TU</option>
-                        <option>Gudang</option>
+                    <select name="type" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        <option value="kelas">Ruang Kelas</option>
+                        <option value="lab">Laboratorium</option>
+                        <option value="bengkel">Bengkel SMK</option>
+                        <option value="kantor">Kantor / TU</option>
+                        <option value="gudang">Gudang</option>
+                        <option value="lainnya">Lainnya</option>
                     </select>
                 </div>
             </div>
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Ruangan</label>
-                <input type="text" placeholder="Lab RPL 2" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                <input type="text" name="name" placeholder="Lab RPL 4" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
             </div>
             <div class="grid grid-cols-3 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Luas (m²)</label>
-                    <input type="number" placeholder="72" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    <input type="number" name="area_sqm" placeholder="72" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Kapasitas</label>
-                    <input type="number" placeholder="36" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    <input type="number" name="capacity" placeholder="36" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Unit / Jurusan</label>
-                    <input type="text" placeholder="RPL" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    <select name="department_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option value="">-- Umum --</option>
+                        @foreach ($departments as $dept)
+                            <option value="{{ $dept->id }}">{{ $dept->code }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Penanggung Jawab (PJ)</label>
-                <input type="text" placeholder="Nama Guru / Kepala Lab" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                <select name="pic_user_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                    <option value="">-- Pilih Penanggung Jawab --</option>
+                    @foreach ($users as $u)
+                        <option value="{{ $u->id }}">{{ $u->name }}</option>
+                    @endforeach
+                </select>
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
@@ -183,4 +199,3 @@
         </form>
     </x-simas.modal>
 </x-simas.app-shell>
-

@@ -1,0 +1,299 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Asset;
+use App\Models\DamageTicket;
+use App\Models\DamageTicketLog;
+use App\Models\MaintenanceCost;
+use App\Models\MaintenanceTask;
+use App\Models\Room;
+use App\Models\User;
+use App\Support\SimasFormat;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class MaintenanceController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $search = trim((string) $request->query('search', ''));
+        $status = trim((string) $request->query('status', ''));
+
+        $ticketsQuery = DamageTicket::query()
+            ->with(['reporter', 'room', 'asset', 'maintenanceTask.technician'])
+            ->latest('reported_at');
+
+        if ($search !== '') {
+            $ticketsQuery->where(function ($query) use ($search): void {
+                $query->where('ticket_number', 'like', "%{$search}%")
+                    ->orWhere('title', 'like', "%{$search}%")
+                    ->orWhereHas('reporter', fn ($r) => $r->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        if ($status !== '') {
+            $ticketsQuery->where('status', $status);
+        }
+
+        $tickets = $ticketsQuery->paginate(12)->withQueryString();
+
+        $urgentOpenCount = DamageTicket::query()
+            ->where('urgency', 'darurat')
+            ->whereNotIn('status', ['selesai', 'ditolak'])
+            ->count();
+
+        $waitingVerifyCount = DamageTicket::query()->where('status', 'dilaporkan')->count();
+        $inProgressCount = DamageTicket::query()->where('status', 'dalam_perbaikan')->count();
+        $monthlyCost = (float) MaintenanceTask::query()
+            ->whereMonth('updated_at', now()->month)
+            ->whereYear('updated_at', now()->year)
+            ->sum('total_cost');
+
+        $rooms = Room::query()->where('is_active', true)->orderBy('name')->get();
+        $assets = Asset::query()->with('room')->orderBy('inventory_code')->get();
+        $technicians = User::role('teknisi')->where('is_active', true)->orderBy('name')->get();
+
+        return view('pages.perbaikan', [
+            'tickets' => $tickets,
+            'search' => $search,
+            'status' => $status,
+            'urgentOpenCount' => $urgentOpenCount,
+            'waitingVerifyCount' => $waitingVerifyCount,
+            'inProgressCount' => $inProgressCount,
+            'monthlyCostCompact' => SimasFormat::rupiahCompact($monthlyCost),
+            'rooms' => $rooms,
+            'assets' => $assets,
+            'technicians' => $technicians,
+        ]);
+    }
+
+    public function show(?DamageTicket $ticket = null): View
+    {
+        if (! $ticket) {
+            $ticket = DamageTicket::query()->latest('reported_at')->firstOrFail();
+        }
+
+        $ticket->load([
+            'reporter',
+            'room.building',
+            'asset',
+            'photos',
+            'logs.user',
+            'maintenanceTask.technician',
+            'maintenanceTask.costs',
+        ]);
+
+        $technicians = User::role('teknisi')->where('is_active', true)->orderBy('name')->get();
+
+        return view('pages.perbaikan-detail', compact('ticket', 'technicians'));
+    }
+
+    public function pelaporan(Request $request): View
+    {
+        $user = $request->user();
+        $selectedRoomId = $request->query('room_id');
+        $selectedAssetId = $request->query('asset_id');
+
+        $rooms = Room::query()->where('is_active', true)->with('building')->orderBy('name')->get();
+        $assets = Asset::query()->with('room')->orderBy('inventory_code')->get();
+        $myTickets = DamageTicket::query()
+            ->with(['room', 'asset', 'maintenanceTask.technician'])
+            ->where('reporter_id', $user->id)
+            ->latest('reported_at')
+            ->get();
+
+        return view('pages.pelaporan', compact(
+            'rooms',
+            'assets',
+            'myTickets',
+            'selectedRoomId',
+            'selectedAssetId',
+        ));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'room_id' => ['nullable', 'exists:rooms,id'],
+            'asset_id' => ['nullable', 'exists:assets,id'],
+            'target_selection' => ['nullable', 'string'],
+            'urgency' => ['required', 'in:rendah,sedang,tinggi,darurat'],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string', 'max:3000'],
+            'photos' => ['nullable', 'array', 'max:3'],
+            'photos.*' => ['image', 'max:4096'],
+        ]);
+
+        $roomId = $validated['room_id'] ?? null;
+        $assetId = $validated['asset_id'] ?? null;
+
+        if (! empty($validated['target_selection'])) {
+            if (str_starts_with($validated['target_selection'], 'asset:')) {
+                $asset = Asset::query()->find((int) substr($validated['target_selection'], 6));
+                if ($asset) {
+                    $assetId = $asset->id;
+                    $roomId = $asset->room_id;
+                }
+            } elseif (str_starts_with($validated['target_selection'], 'room:')) {
+                $roomId = (int) substr($validated['target_selection'], 5);
+            }
+        }
+
+        if (empty($roomId) && ! empty($assetId)) {
+            $roomId = Asset::query()->find($assetId)?->room_id;
+        }
+
+        if (empty($roomId)) {
+            return back()->withInput()->withErrors(['room_id' => 'Pilih ruangan atau aset yang dilaporkan.']);
+        }
+
+        $ticket = DB::transaction(function () use ($request, $validated, $roomId, $assetId): DamageTicket {
+            $ticket = DamageTicket::query()->create([
+                'reporter_id' => $request->user()->id,
+                'room_id' => $roomId,
+                'asset_id' => $assetId ?: null,
+                'title' => $validated['title'],
+                'description' => $validated['description'],
+                'urgency' => $validated['urgency'],
+                'status' => 'dilaporkan',
+                'reported_at' => now(),
+            ]);
+
+            if ($request->hasFile('photos')) {
+                foreach ($request->file('photos') as $file) {
+                    $path = $file->store('ticket-photos', 'public');
+                    $ticket->photos()->create([
+                        'photo_type' => 'evidence',
+                        'file_path' => $path,
+                        'original_name' => $file->getClientOriginalName(),
+                        'mime_type' => $file->getClientMimeType() ?? 'image/jpeg',
+                        'file_size' => $file->getSize() ?? 0,
+                        'uploaded_by' => $request->user()->id,
+                    ]);
+                }
+            }
+
+            DamageTicketLog::query()->create([
+                'damage_ticket_id' => $ticket->id,
+                'user_id' => $request->user()->id,
+                'event_type' => 'reported',
+                'status_to' => 'dilaporkan',
+                'description' => 'Tiket kerusakan dibuat oleh '.$request->user()->name,
+                'logged_at' => now(),
+            ]);
+
+            return $ticket;
+        });
+
+        return back()->with('success', 'Laporan kerusakan '.$ticket->ticket_number.' berhasil dikirim.');
+    }
+
+    public function manage(Request $request, DamageTicket $ticket): RedirectResponse
+    {
+        $validated = $request->validate([
+            'status' => ['required', 'in:diverifikasi,dalam_perbaikan,selesai,ditolak'],
+            'assignee' => ['required', 'string'],
+            'due_date' => ['nullable', 'date'],
+            'total_cost' => ['nullable', 'numeric', 'min:0'],
+            'action_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        DB::transaction(function () use ($request, $ticket, $validated): void {
+            $user = $request->user();
+            $prevStatus = $ticket->status;
+            $newStatus = $validated['status'];
+
+            $ticketUpdates = ['status' => $newStatus];
+            if ($newStatus === 'diverifikasi' && ! $ticket->verified_at) {
+                $ticketUpdates['verified_by'] = $user->id;
+                $ticketUpdates['verified_at'] = now();
+            }
+            if ($newStatus === 'ditolak') {
+                $ticketUpdates['rejected_by'] = $user->id;
+                $ticketUpdates['rejected_at'] = now();
+                $ticketUpdates['rejection_reason'] = $validated['action_notes'] ?? 'Ditolak oleh admin sarpras';
+            }
+            if ($newStatus === 'selesai') {
+                $ticketUpdates['completed_at'] = now();
+            }
+
+            $ticket->update($ticketUpdates);
+
+            $assigneeType = 'internal';
+            $technicianId = null;
+            $vendorName = null;
+
+            if (str_starts_with($validated['assignee'], 'tech:')) {
+                $technicianId = (int) substr($validated['assignee'], 5);
+            } elseif (str_starts_with($validated['assignee'], 'vendor:')) {
+                $assigneeType = 'vendor';
+                $vendorName = substr($validated['assignee'], 7);
+            }
+
+            $taskStatus = match ($newStatus) {
+                'selesai' => 'selesai',
+                'ditolak' => 'dibatalkan',
+                'dalam_perbaikan' => 'dikerjakan',
+                default => 'ditugaskan',
+            };
+
+            $costAmount = isset($validated['total_cost']) ? (float) $validated['total_cost'] : 0;
+
+            $task = MaintenanceTask::query()->updateOrCreate(
+                ['damage_ticket_id' => $ticket->id],
+                [
+                    'assigned_by' => $user->id,
+                    'assignee_type' => $assigneeType,
+                    'technician_id' => $technicianId,
+                    'vendor_name' => $vendorName,
+                    'due_date' => $validated['due_date'] ?? now()->addDays(3)->toDateString(),
+                    'status' => $taskStatus,
+                    'progress_percent' => $taskStatus === 'selesai' ? 100 : ($taskStatus === 'dikerjakan' ? 50 : 10),
+                    'action_notes' => $validated['action_notes'] ?? null,
+                    'total_cost' => $costAmount,
+                    'assigned_at' => now(),
+                    'completed_at' => $taskStatus === 'selesai' ? now() : null,
+                ],
+            );
+
+            if ($costAmount > 0 && $task->costs()->count() === 0) {
+                MaintenanceCost::query()->create([
+                    'maintenance_task_id' => $task->id,
+                    'item_name' => $validated['action_notes'] ?: 'Biaya servis / sparepart',
+                    'cost_type' => 'komponen',
+                    'quantity' => 1,
+                    'unit' => 'paket',
+                    'unit_price' => $costAmount,
+                    'subtotal' => $costAmount,
+                    'created_by' => $user->id,
+                ]);
+            }
+
+            if ($ticket->asset) {
+                if ($newStatus === 'dalam_perbaikan') {
+                    $ticket->asset->update(['status' => 'dalam_perbaikan']);
+                } elseif ($newStatus === 'selesai') {
+                    $ticket->asset->update([
+                        'status' => 'aktif',
+                        'current_condition' => 'baik',
+                    ]);
+                }
+            }
+
+            DamageTicketLog::query()->create([
+                'damage_ticket_id' => $ticket->id,
+                'user_id' => $user->id,
+                'event_type' => $newStatus === 'selesai' ? 'completed' : ($newStatus === 'ditolak' ? 'rejected' : 'assigned'),
+                'status_from' => $prevStatus,
+                'status_to' => $newStatus,
+                'description' => $validated['action_notes'] ?: 'Status tiket diperbarui menjadi '.$ticket->statusLabel(),
+                'logged_at' => now(),
+            ]);
+        });
+
+        return back()->with('success', 'Tiket '.$ticket->ticket_number.' berhasil diperbarui.');
+    }
+}

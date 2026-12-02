@@ -160,3 +160,108 @@ button:active, a:active {
     border-color: #1A1A1A;
     box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.08);
 }
+
+@keyframes simasDropdownIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.simas-dropdown-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background-color: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    color: #1F2937;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.simas-dropdown-trigger:hover {
+    border-color: #D1D5DB;
+    background-color: #F9FAFB;
+}
+
+.simas-dropdown-trigger[aria-expanded="true"],
+.simas-dropdown-trigger:focus-visible {
+    outline: none;
+    border-color: #1A1A1A;
+    box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.08);
+}
+
+.simas-dropdown-chevron {
+    width: 14px;
+    height: 14px;
+    color: #6B7280;
+    flex-shrink: 0;
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.simas-dropdown-trigger[aria-expanded="true"] .simas-dropdown-chevron {
+    transform: rotate(180deg);
+    color: #111827;
+}
+
+.simas-dropdown-menu {
+    position: fixed;
+    z-index: 80;
+    background: #FFFFFF;
+    border: 1px solid rgba(17, 24, 39, 0.08);
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.04);
+    max-height: 260px;
+    overflow-y: auto;
+    animation: simasDropdownIn 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.simas-dropdown-group {
+    padding: 6px 10px 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #9CA3AF;
+}
+
+.simas-dropdown-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #374151;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.simas-dropdown-option:hover,
+.simas-dropdown-option:focus-visible {
+    outline: none;
+    background-color: #F3F4F6;
+    color: #111827;
+}
+
+.simas-dropdown-option.is-selected {
+    background-color: #1A1A1A;
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+.simas-dropdown-option.is-selected:hover {
+    background-color: #111827;
+    color: #FFFFFF;
+}

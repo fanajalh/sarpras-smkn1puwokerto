@@ -9,43 +9,43 @@
     <!-- Export Report Generator Card -->
     <section class="card-soft p-5 mb-4">
         <h2 class="text-[15px] font-semibold text-[#111827] mb-3.5">Ekspor Laporan Resmi Sekolah</h2>
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <form id="reportExportForm" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
             <div>
                 <label class="block text-[11.5px] font-medium text-gray-500 mb-1.5">Jenis Laporan</label>
-                <select class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px] font-medium">
-                    <option>KIB — Kartu Inventaris Barang</option>
-                    <option>DIR — Daftar Inventaris Ruangan</option>
-                    <option>Rekap Kondisi Aset &amp; Ruang</option>
-                    <option>Rekap Biaya Pemeliharaan</option>
+                <select id="reportTypeSelect" name="type" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px] font-medium">
+                    <option value="kib">KIB — Kartu Inventaris Barang</option>
+                    <option value="dir">DIR — Daftar Inventaris Ruangan</option>
+                    <option value="kondisi">Rekap Kondisi Aset &amp; Ruang</option>
+                    <option value="biaya">Rekap Biaya Pemeliharaan</option>
                 </select>
             </div>
             <div>
                 <label class="block text-[11.5px] font-medium text-gray-500 mb-1.5">Periode / Tahun</label>
-                <select class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px] font-medium">
-                    <option>Semester Ganjil 2026/2027</option>
-                    <option>Tahun Anggaran 2026</option>
-                    <option>Tahun Anggaran 2025</option>
+                <select id="reportPeriodSelect" name="period_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px] font-medium">
+                    @foreach ($periods as $period)
+                        <option value="{{ $period->id }}">{{ $period->name }}</option>
+                    @endforeach
                 </select>
             </div>
             <div>
                 <label class="block text-[11.5px] font-medium text-gray-500 mb-1.5">Sumber Dana</label>
-                <select class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px] font-medium">
-                    <option>Semua Sumber Dana</option>
-                    <option>BOS</option>
-                    <option>APBD</option>
-                    <option>Komite</option>
-                    <option>Hibah</option>
+                <select id="reportFundingSelect" name="funding_source" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px] font-medium">
+                    <option value="">Semua Sumber Dana</option>
+                    <option value="bos">BOS</option>
+                    <option value="apbd">APBD</option>
+                    <option value="komite">Komite</option>
+                    <option value="hibah">Hibah</option>
                 </select>
             </div>
             <div class="flex gap-2">
-                <button type="button" class="flex-1 rounded-full bg-[#F05A28] py-2.5 px-4 text-[12.5px] font-medium text-white hover:bg-[#DF4819] transition">
+                <a id="downloadPdfBtn" href="{{ route('laporan.pdf') }}" class="flex-1 text-center rounded-full bg-[#F05A28] py-2.5 px-4 text-[12.5px] font-medium text-white hover:bg-[#DF4819] transition">
                     Download PDF
-                </button>
-                <button type="button" class="flex-1 rounded-full border border-gray-200 bg-white py-2.5 px-4 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50 transition">
+                </a>
+                <a id="downloadExcelBtn" href="{{ route('laporan.excel') }}" class="flex-1 text-center rounded-full border border-gray-200 bg-white py-2.5 px-4 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50 transition">
                     Excel (.xlsx)
-                </button>
+                </a>
             </div>
-        </div>
+        </form>
     </section>
 
     <!-- Analysis Grid -->
@@ -54,12 +54,7 @@
             <h2 class="text-[15px] font-semibold text-[#111827] mb-1">Nilai Aset Berdasarkan Sumber Dana</h2>
             <p class="text-[11.5px] text-gray-400 mb-4">Distribusi total nilai perolehan inventaris aktif.</p>
             <div class="flex flex-col gap-3.5">
-                @foreach ([
-                    ['label' => 'Dana BOS', 'val' => 'Rp 1.120.000.000', 'pct' => 45, 'color' => 'bg-[#F05A28]'],
-                    ['label' => 'APBD / Dinas', 'val' => 'Rp 845.000.000', 'pct' => 34, 'color' => 'bg-[#1A1A1A]'],
-                    ['label' => 'Komite Sekolah', 'val' => 'Rp 340.372.000', 'pct' => 14, 'color' => 'bg-emerald-500'],
-                    ['label' => 'Hibah / Mitra Industri', 'val' => 'Rp 180.000.000', 'pct' => 7, 'color' => 'bg-amber-500'],
-                ] as $item)
+                @foreach ($fundingBreakdown as $item)
                     <div>
                         <div class="flex justify-between text-[12.5px] mb-1.5">
                             <span class="font-medium text-gray-800">{{ $item['label'] }}</span>
@@ -75,14 +70,9 @@
 
         <section class="lg:col-span-6 card-soft p-5">
             <h2 class="text-[15px] font-semibold text-[#111827] mb-1">Top 4 Ruangan Frekuensi Kerusakan Tertinggi</h2>
-            <p class="text-[11.5px] text-gray-400 mb-4">Berdasarkan total tiket perbaikan tahun berjalan.</p>
+            <p class="text-[11.5px] text-gray-400 mb-4">Berdasarkan total tiket perbaikan yang tercatat.</p>
             <div class="flex flex-col gap-3">
-                @foreach ([
-                    ['room' => 'Bengkel Pengelasan', 'tickets' => '11 Tiket', 'cost' => 'Rp 4.850.000'],
-                    ['room' => 'Lab RPL 1', 'tickets' => '8 Tiket', 'cost' => 'Rp 3.100.000'],
-                    ['room' => 'Ruang Guru', 'tickets' => '6 Tiket', 'cost' => 'Rp 2.400.000'],
-                    ['room' => 'Lab TKJ 2', 'tickets' => '5 Tiket', 'cost' => 'Rp 1.950.000'],
-                ] as $top)
+                @forelse ($topDamagedRooms as $top)
                     <div class="flex items-center justify-between rounded-2xl bg-[#F8F9FB] px-4 py-3 border border-gray-100">
                         <div>
                             <div class="text-[13px] font-semibold text-gray-900">{{ $top['room'] }}</div>
@@ -90,8 +80,37 @@
                         </div>
                         <span class="rounded-full bg-white px-3 py-1 text-[11.5px] font-semibold text-[#F05A28] border border-gray-200 tabular-nums">{{ $top['tickets'] }}</span>
                     </div>
-                @endforeach
+                @empty
+                    <div class="rounded-2xl bg-[#F8F9FB] p-6 border border-gray-100 text-center text-[12.5px] text-gray-400">
+                        Belum ada data kerusakan ruangan.
+                    </div>
+                @endforelse
             </div>
         </section>
     </div>
+
+    <script>
+        (function () {
+            const typeEl = document.getElementById('reportTypeSelect');
+            const periodEl = document.getElementById('reportPeriodSelect');
+            const fundingEl = document.getElementById('reportFundingSelect');
+            const pdfBtn = document.getElementById('downloadPdfBtn');
+            const excelBtn = document.getElementById('downloadExcelBtn');
+            const pdfBase = @json(route('laporan.pdf'));
+            const excelBase = @json(route('laporan.excel'));
+
+            const syncLinks = () => {
+                const params = new URLSearchParams({
+                    type: typeEl.value,
+                    period_id: periodEl.value || '',
+                    funding_source: fundingEl.value || '',
+                });
+                pdfBtn.href = `${pdfBase}?${params.toString()}`;
+                excelBtn.href = `${excelBase}?${params.toString()}`;
+            };
+
+            [typeEl, periodEl, fundingEl].forEach(el => el?.addEventListener('change', syncLinks));
+            syncLinks();
+        })();
+    </script>
 </x-simas.app-shell>
