@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Department;
 use App\Models\MonitoringPeriod;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 use Spatie\Activitylog\Models\Activity;
@@ -28,7 +28,6 @@ class SettingController extends Controller
         ];
 
         $periods = MonitoringPeriod::query()->latest('start_date')->get();
-        $departments = Department::query()->where('is_active', true)->orderBy('name')->get();
 
         $usersQuery = User::query()->with(['roles', 'department'])->orderBy('name');
         if ($roleFilter !== '') {
@@ -40,7 +39,6 @@ class SettingController extends Controller
         return view('pages.sistem.pengaturan', compact(
             'settings',
             'periods',
-            'departments',
             'users',
             'roleFilter',
         ));
@@ -73,7 +71,6 @@ class SettingController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', 'in:waka_sarpras,operator_sarpras,teknisi,kepala_sekolah'],
-            'department_id' => ['nullable', 'exists:departments,id'],
             'password' => ['required', Password::min(8)],
         ], [
             'email.unique' => 'Email sudah terdaftar.',
@@ -83,7 +80,6 @@ class SettingController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'username' => Str::before($validated['email'], '@').'-'.Str::lower(Str::random(3)),
-            'department_id' => $validated['department_id'] ?? null,
             'password' => $validated['password'],
             'email_verified_at' => now(),
             'is_active' => true,
@@ -92,6 +88,55 @@ class SettingController extends Controller
         $user->assignRole($validated['role']);
 
         return back()->with('success', 'Pengguna '.$user->name.' berhasil ditambahkan.');
+    }
+
+    public function updateUser(Request $request, User $user): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'role' => ['required', 'in:waka_sarpras,operator_sarpras,teknisi,kepala_sekolah'],
+            'is_active' => ['required', 'boolean'],
+            'password' => ['nullable', Password::min(8)],
+        ], [
+            'email.unique' => 'Email sudah digunakan pengguna lain.',
+        ]);
+
+        if ($user->id === $request->user()?->id) {
+            if (! (bool) $validated['is_active']) {
+                return back()->withErrors(['is_active' => 'Tidak dapat menonaktifkan akun yang sedang Anda gunakan.']);
+            }
+            if ($validated['role'] !== 'waka_sarpras') {
+                return back()->withErrors(['role' => 'Tidak dapat menurunkan role akun Waka Sarpras Anda sendiri.']);
+            }
+        }
+
+        $updates = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'is_active' => (bool) $validated['is_active'],
+        ];
+
+        if (! empty($validated['password'])) {
+            $updates['password'] = $validated['password'];
+        }
+
+        $user->update($updates);
+        $user->syncRoles([$validated['role']]);
+
+        return back()->with('success', 'Data pengguna '.$user->name.' berhasil diperbarui.');
+    }
+
+    public function destroyUser(Request $request, User $user): RedirectResponse
+    {
+        if ($user->id === $request->user()?->id) {
+            return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
+        $name = $user->name;
+        $user->delete();
+
+        return back()->with('success', 'Pengguna '.$name.' berhasil dihapus.');
     }
 
     public function auditLog(Request $request): View

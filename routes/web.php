@@ -90,7 +90,10 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/lokasi/ruangan', [LocationController::class, 'storeRoom'])->name('lokasi.ruangan.store');
 
         Route::get('/aset', [AssetController::class, 'index'])->name('aset.index');
+        Route::get('/aset/tambah', [AssetController::class, 'create'])->name('aset.create');
         Route::post('/aset', [AssetController::class, 'store'])->name('aset.store');
+        Route::put('/aset/{asset}', [AssetController::class, 'update'])->whereNumber('asset')->name('aset.update');
+        Route::delete('/aset/{asset}', [AssetController::class, 'destroy'])->whereNumber('asset')->name('aset.destroy');
         Route::post('/aset/{asset}/split', [AssetController::class, 'split'])->whereNumber('asset')->name('aset.split');
         Route::post('/aset/mutasi', [AssetController::class, 'mutate'])->name('aset.mutasi');
         Route::get('/aset/cetak-qr', [AssetController::class, 'printQr'])->name('aset.cetak-qr');
@@ -114,6 +117,8 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/pengaturan', [SettingController::class, 'index'])->name('pengaturan.index');
         Route::post('/pengaturan', [SettingController::class, 'updateSettings'])->name('pengaturan.update');
         Route::post('/pengaturan/users', [SettingController::class, 'storeUser'])->name('pengaturan.users.store');
+        Route::put('/pengaturan/users/{user}', [SettingController::class, 'updateUser'])->whereNumber('user')->name('pengaturan.users.update');
+        Route::delete('/pengaturan/users/{user}', [SettingController::class, 'destroyUser'])->whereNumber('user')->name('pengaturan.users.destroy');
         Route::get('/audit-log', [SettingController::class, 'auditLog'])->name('audit-log');
     });
 });

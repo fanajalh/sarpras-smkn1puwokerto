@@ -14,6 +14,8 @@ use Database\Seeders\AssetAndOperationalSeeder;
 use Database\Seeders\MasterDataSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class SimasIntegrationTest extends TestCase
@@ -133,6 +135,9 @@ class SimasIntegrationTest extends TestCase
 
         $categoryId = Category::query()->firstOrFail()->id;
         $roomId = Room::query()->where('code', 'GD-F-101')->value('id');
+
+        $this->get(route('aset.create'))->assertOk()->assertSee('Tambah Aset Tetap');
+        $this->get(route('aset.create', ['room_id' => $roomId]))->assertOk();
 
         $this->post(route('aset.store'), [
             'inventory_code' => 'AST-OTO-0001',
@@ -429,5 +434,86 @@ class SimasIntegrationTest extends TestCase
             'id' => $waka->id,
             'name' => 'Arfan Pratama, S.T',
         ]);
+    }
+
+    public function test_asset_full_crud_with_photo_upload_update_and_delete(): void
+    {
+        Storage::fake('public');
+
+        $waka = User::query()->where('email', 'waka.sarpras@smk.sch.id')->firstOrFail();
+        $categoryId = Category::query()->firstOrFail()->id;
+        $roomId = Room::query()->firstOrFail()->id;
+
+        $this->actingAs($waka)->post(route('aset.store'), [
+            'inventory_code' => 'AST-CRUD-01',
+            'name' => 'Printer Epson L3210',
+            'quantity' => 1,
+            'category_id' => $categoryId,
+            'room_id' => $roomId,
+            'initial_condition' => 'baik',
+            'funding_source' => 'bos',
+            'procurement_year' => 2026,
+            'acquisition_cost' => 2800000,
+            'photo' => UploadedFile::fake()->image('printer.jpg'),
+        ])->assertRedirect();
+
+        $asset = Asset::query()->where('inventory_code', 'AST-CRUD-01')->firstOrFail();
+        $this->assertNotNull($asset->photo_path);
+        Storage::disk('public')->assertExists($asset->photo_path);
+
+        $this->actingAs($waka)->put(route('aset.update', $asset), [
+            'inventory_code' => 'AST-CRUD-01',
+            'name' => 'Printer Epson L3210 Updated',
+            'category_id' => $categoryId,
+            'room_id' => $roomId,
+            'current_condition' => 'rusak_ringan',
+            'status' => 'aktif',
+            'funding_source' => 'komite',
+            'procurement_year' => 2026,
+            'acquisition_cost' => 2950000,
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('assets', [
+            'id' => $asset->id,
+            'name' => 'Printer Epson L3210 Updated',
+            'current_condition' => 'rusak_ringan',
+        ]);
+
+        $this->actingAs($waka)->delete(route('aset.destroy', $asset))
+            ->assertRedirect(route('aset.index'));
+
+        $this->assertSoftDeleted('assets', ['id' => $asset->id]);
+    }
+
+    public function test_settings_user_crud_without_department(): void
+    {
+        $waka = User::query()->where('email', 'waka.sarpras@smk.sch.id')->firstOrFail();
+        $this->actingAs($waka);
+
+        $this->post(route('pengaturan.users.store'), [
+            'name' => 'Teknisi Baru',
+            'email' => 'teknisi.baru@smk.sch.id',
+            'role' => 'teknisi',
+            'password' => 'password123',
+        ])->assertRedirect();
+
+        $created = User::query()->where('email', 'teknisi.baru@smk.sch.id')->firstOrFail();
+        $this->assertNull($created->department_id);
+        $this->assertTrue($created->hasRole('teknisi'));
+
+        $this->put(route('pengaturan.users.update', $created), [
+            'name' => 'Operator Baru',
+            'email' => 'teknisi.baru@smk.sch.id',
+            'role' => 'operator_sarpras',
+            'is_active' => '0',
+        ])->assertRedirect();
+
+        $created->refresh();
+        $this->assertSame('Operator Baru', $created->name);
+        $this->assertFalse($created->is_active);
+        $this->assertTrue($created->hasRole('operator_sarpras'));
+
+        $this->delete(route('pengaturan.users.destroy', $created))->assertRedirect();
+        $this->assertSoftDeleted('users', ['id' => $created->id]);
     }
 }

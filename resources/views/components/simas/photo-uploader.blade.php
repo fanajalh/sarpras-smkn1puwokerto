@@ -25,7 +25,15 @@
     <input data-photo-add type="file" @if($isMultiple) multiple @endif accept="image/*" class="hidden" />
     <input data-photo-replace type="file" accept="image/*" class="hidden" />
 
-    <div data-photo-grid class="grid {{ $isMultiple ? ($compact ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-3') : 'grid-cols-1' }} gap-3"></div>
+    <div data-photo-grid class="grid {{ $isMultiple ? ($compact ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-3') : 'grid-cols-1' }} gap-3">
+        <button type="button" onclick="this.closest('[data-simas-photo-uploader]').querySelector('[data-photo-real]').click()" class="{{ $compact ? 'min-h-[88px] py-3 px-2' : 'min-h-[160px] p-4' }} rounded-2xl border border-dashed border-gray-300 bg-[#F8F9FB] hover:border-[#1A1A1A] hover:bg-white transition flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer">
+            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white border border-gray-200 text-gray-700">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+            <span class="text-[12px] font-semibold text-gray-800">{{ $isMultiple ? 'Tambah Foto' : 'Pilih Foto' }}</span>
+            <span class="text-[10.5px] text-gray-400">{{ $compact ? "Maks. {$maxMb}MB • JPG/PNG" : "JPG, PNG, WebP (maks. {$maxMb}MB)" }}</span>
+        </button>
+    </div>
     <p data-photo-error class="hidden text-[11.5px] text-rose-600 mt-1.5"></p>
 
     @error($errorKey)
@@ -35,4 +43,3 @@
         <p class="text-[11.5px] text-rose-600 mt-1">{{ $message }}</p>
     @enderror
 </div>
-

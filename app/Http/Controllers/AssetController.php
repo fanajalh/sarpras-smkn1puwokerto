@@ -15,7 +15,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
@@ -86,6 +88,20 @@ class AssetController extends Controller
             'batch',
             'search',
         ));
+    }
+
+    public function create(Request $request): View
+    {
+        $selectedRoomId = $request->query('room_id');
+        $rooms = Room::query()
+            ->where('is_active', true)
+            ->with('building')
+            ->withCount('assets')
+            ->orderBy('name')
+            ->get();
+        $categories = Category::query()->where('is_active', true)->orderBy('name')->get();
+
+        return view('pages.inventaris.aset-create', compact('rooms', 'categories', 'selectedRoomId'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -182,6 +198,69 @@ class AssetController extends Controller
         return redirect()
             ->route('aset.cetak-qr', ['batch' => $batchCode])
             ->with('success', "Berhasil menambahkan {$quantity} unit {$validated['name']} dengan kode QR unik per unit.");
+    }
+
+    public function update(Request $request, Asset $asset): RedirectResponse
+    {
+        $validated = $request->validate([
+            'inventory_code' => ['required', 'string', 'max:60', Rule::unique('assets', 'inventory_code')->ignore($asset->id)],
+            'name' => ['required', 'string', 'max:255'],
+            'category_id' => ['required', 'exists:categories,id'],
+            'room_id' => ['required', 'exists:rooms,id'],
+            'current_condition' => ['required', 'in:baik,rusak_ringan,rusak_berat,hilang'],
+            'status' => ['required', 'in:aktif,dalam_perbaikan,afkir,hilang'],
+            'funding_source' => ['required', 'in:bos,apbd,komite,hibah,lainnya'],
+            'procurement_year' => ['required', 'integer', 'min:1990', 'max:'.((int) date('Y') + 1)],
+            'acquisition_cost' => ['required', 'numeric', 'min:0'],
+            'brand' => ['nullable', 'string', 'max:255'],
+            'serial_number' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'photo' => ['nullable', 'image', 'max:4096'],
+            'remove_photo' => ['nullable', 'boolean'],
+        ], [
+            'inventory_code.unique' => 'Kode inventaris sudah digunakan aset lain.',
+        ]);
+
+        $photoPath = $asset->photo_path;
+        if ($request->boolean('remove_photo') && $photoPath) {
+            Storage::disk('public')->delete($photoPath);
+            $photoPath = null;
+        }
+        if ($request->hasFile('photo')) {
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
+            }
+            $photoPath = $request->file('photo')->store('assets', 'public');
+        }
+
+        $room = Room::query()->find($validated['room_id']);
+
+        $asset->update([
+            'inventory_code' => $validated['inventory_code'],
+            'name' => $validated['name'],
+            'category_id' => $validated['category_id'],
+            'room_id' => $validated['room_id'],
+            'department_id' => $room?->department_id ?? $asset->department_id,
+            'brand' => $validated['brand'] ?? null,
+            'serial_number' => $validated['serial_number'] ?? null,
+            'funding_source' => $validated['funding_source'],
+            'procurement_year' => $validated['procurement_year'],
+            'acquisition_cost' => $validated['acquisition_cost'],
+            'current_condition' => $validated['current_condition'],
+            'status' => $validated['status'],
+            'notes' => $validated['notes'] ?? null,
+            'photo_path' => $photoPath,
+        ]);
+
+        return back()->with('success', 'Data aset '.$asset->inventory_code.' berhasil diperbarui.');
+    }
+
+    public function destroy(Asset $asset): RedirectResponse
+    {
+        $code = $asset->inventory_code;
+        $asset->delete();
+
+        return redirect()->route('aset.index')->with('success', 'Aset '.$code.' berhasil dihapus.');
     }
 
     public function show(Request $request, ?Asset $asset = null): View
