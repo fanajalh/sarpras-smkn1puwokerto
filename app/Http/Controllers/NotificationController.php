@@ -45,6 +45,52 @@ class NotificationController extends Controller
     }
 
     /**
+     * Fast SQL COUNT-only unread calculation used in app-shell navbar on every page load.
+     */
+    public static function unreadCountFor(?User $user, ?Carbon $readAt = null): int
+    {
+        if (! $user) {
+            return 0;
+        }
+
+        $count = 0;
+
+        if ($user->hasAnyRole(['waka_sarpras', 'operator_sarpras'])) {
+            $ticketQuery = DamageTicket::query()->whereIn('status', ['dilaporkan', 'diverifikasi']);
+            if ($readAt) {
+                $ticketQuery->whereRaw('COALESCE(reported_at, created_at) > ?', [$readAt]);
+            }
+            $count += $ticketQuery->count();
+
+            $roomQuery = Room::query()->where('is_active', true)->where('last_feasibility_status', 'rusak_berat');
+            if ($readAt) {
+                $roomQuery->whereRaw('COALESCE(updated_at, created_at) > ?', [$readAt]);
+            }
+            $count += $roomQuery->count();
+        }
+
+        if ($user->hasRole('teknisi') && ! $user->hasAnyRole(['waka_sarpras', 'operator_sarpras'])) {
+            $taskQuery = MaintenanceTask::query()
+                ->where('technician_id', $user->id)
+                ->whereIn('status', ['ditugaskan', 'dikerjakan']);
+            if ($readAt) {
+                $taskQuery->whereRaw('COALESCE(assigned_at, created_at) > ?', [$readAt]);
+            }
+            $count += $taskQuery->count();
+        }
+
+        if ($user->hasAnyRole(['kepala_sekolah', 'waka_sarpras'])) {
+            $propQuery = BudgetProposal::query()->whereIn('status', ['diajukan', 'direview']);
+            if ($readAt) {
+                $propQuery->whereRaw('COALESCE(updated_at, created_at) > ?', [$readAt]);
+            }
+            $count += $propQuery->count();
+        }
+
+        return $count;
+    }
+
+    /**
      * @return Collection<int, array<string, mixed>>
      */
     public static function buildNotificationsFor(?User $user, ?Carbon $readAt = null): Collection

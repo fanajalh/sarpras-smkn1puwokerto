@@ -7,6 +7,7 @@ use App\Models\BudgetProposal;
 use App\Models\Department;
 use App\Models\Room;
 use App\Support\SimasFormat;
+use App\Support\SimasLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -42,18 +43,27 @@ class BudgetProposalController extends Controller
         $proposals = $proposalsQuery->paginate(12)->withQueryString();
 
         $fiscalYear = (int) date('Y');
-        $yearQuery = BudgetProposal::query()->where('fiscal_year', $fiscalYear);
+        $yearStats = BudgetProposal::query()
+            ->where('fiscal_year', $fiscalYear)
+            ->selectRaw("
+                COUNT(*) as total_count,
+                COALESCE(SUM(estimated_total_cost), 0) as total_proposed,
+                COALESCE(SUM(CASE WHEN status IN ('disetujui', 'direalisasikan') THEN approved_amount ELSE 0 END), 0) as total_approved,
+                SUM(CASE WHEN status IN ('diajukan', 'direview') THEN 1 ELSE 0 END) as pending_review,
+                SUM(CASE WHEN priority = 'P1' THEN 1 ELSE 0 END) as p1_count
+            ")
+            ->first();
 
-        $totalProposed = (float) (clone $yearQuery)->sum('estimated_total_cost');
-        $totalProposedCount = (clone $yearQuery)->count();
-        $totalApproved = (float) (clone $yearQuery)->whereIn('status', ['disetujui', 'direalisasikan'])->sum('approved_amount');
+        $totalProposed = (float) ($yearStats?->total_proposed ?? 0);
+        $totalProposedCount = (int) ($yearStats?->total_count ?? 0);
+        $totalApproved = (float) ($yearStats?->total_approved ?? 0);
         $approvedPercent = $totalProposed > 0 ? round(($totalApproved / $totalProposed) * 100) : 0;
-        $pendingReviewCount = (clone $yearQuery)->whereIn('status', ['diajukan', 'direview'])->count();
-        $p1Count = (clone $yearQuery)->where('priority', 'P1')->count();
+        $pendingReviewCount = (int) ($yearStats?->pending_review ?? 0);
+        $p1Count = (int) ($yearStats?->p1_count ?? 0);
 
-        $departments = Department::query()->where('is_active', true)->orderBy('name')->get();
-        $rooms = Room::query()->where('is_active', true)->orderBy('name')->get();
-        $damagedAssets = Asset::query()->whereIn('current_condition', ['rusak_ringan', 'rusak_berat'])->orderBy('inventory_code')->get();
+        $departments = SimasLookup::activeDepartments();
+        $rooms = SimasLookup::activeRooms();
+        $damagedAssets = SimasLookup::damagedAssetOptions();
 
         return view('pages.keuangan.anggaran', [
             'proposals' => $proposals,

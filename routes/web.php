@@ -24,20 +24,20 @@ Route::get('/', function (Request $request, AuthController $auth, MaintenanceCon
 
 // Halaman Publik: Portal Pelaporan Kerusakan, Scan QR, & Landing QR Aset Role-Aware
 Route::get('/pelaporan', [MaintenanceController::class, 'pelaporan'])->name('pelaporan');
-Route::post('/pelaporan', [MaintenanceController::class, 'store'])->name('pelaporan.store');
+Route::post('/pelaporan', [MaintenanceController::class, 'store'])->middleware('throttle:public-report')->name('pelaporan.store');
 Route::get('/scan', [AssetController::class, 'scan'])->name('scan');
-Route::get('/scan/lookup', [AssetController::class, 'scanLookup'])->name('scan.lookup');
+Route::get('/scan/lookup', [AssetController::class, 'scanLookup'])->middleware('throttle:scan-lookup')->name('scan.lookup');
 Route::get('/aset/{asset}', [AssetController::class, 'show'])->whereNumber('asset')->name('aset.show');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.attempt');
 
     Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
-    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->name('password.email');
+    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:password-reset')->name('password.email');
 
     Route::get('/reset-password/{token?}', [AuthController::class, 'showResetPassword'])->name('password.reset');
-    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('password.update');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset')->name('password.update');
 });
 
 Route::middleware('auth')->group(function (): void {
@@ -65,8 +65,8 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:waka_sarpras|operator_sarpras|kepala_sekolah')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/laporan', [ReportController::class, 'index'])->name('laporan.index');
-        Route::get('/laporan/export/pdf', [ReportController::class, 'exportPdf'])->name('laporan.pdf');
-        Route::get('/laporan/export/excel', [ReportController::class, 'exportExcel'])->name('laporan.excel');
+        Route::get('/laporan/export/pdf', [ReportController::class, 'exportPdf'])->middleware('throttle:heavy-export')->name('laporan.pdf');
+        Route::get('/laporan/export/excel', [ReportController::class, 'exportExcel'])->middleware('throttle:heavy-export')->name('laporan.excel');
         Route::get('/anggaran', [BudgetProposalController::class, 'index'])->name('anggaran.index');
         Route::post('/anggaran', [BudgetProposalController::class, 'store'])->name('anggaran.store');
     });
@@ -74,13 +74,13 @@ Route::middleware('auth')->group(function (): void {
     // Dashboard Pimpinan & Approval Anggaran
     Route::middleware('role:kepala_sekolah|waka_sarpras')->group(function (): void {
         Route::get('/pimpinan/dashboard', [DashboardController::class, 'pimpinan'])->name('pimpinan.dashboard');
-        Route::post('/anggaran/{proposal}/decide', [BudgetProposalController::class, 'decide'])->name('anggaran.decide');
+        Route::post('/anggaran/{proposal}/decide', [BudgetProposalController::class, 'decide'])->whereNumber('proposal')->name('anggaran.decide');
     });
 
     // Dashboard Teknisi
     Route::middleware('role:teknisi|waka_sarpras|operator_sarpras')->group(function (): void {
         Route::get('/teknisi/dashboard', [DashboardController::class, 'teknisi'])->name('teknisi.dashboard');
-        Route::post('/teknisi/tasks/{task}/update', [DashboardController::class, 'updateTeknisiTask'])->name('teknisi.tasks.update');
+        Route::post('/teknisi/tasks/{task}/update', [DashboardController::class, 'updateTeknisiTask'])->whereNumber('task')->name('teknisi.tasks.update');
     });
 
     // Master Lokasi & Inventaris Aset (Waka & Operator Sarpras)
@@ -92,11 +92,12 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/aset', [AssetController::class, 'index'])->name('aset.index');
         Route::get('/aset/tambah', [AssetController::class, 'create'])->name('aset.create');
         Route::post('/aset', [AssetController::class, 'store'])->name('aset.store');
+        Route::get('/aset/{asset}/edit', [AssetController::class, 'edit'])->whereNumber('asset')->name('aset.edit');
         Route::put('/aset/{asset}', [AssetController::class, 'update'])->whereNumber('asset')->name('aset.update');
         Route::delete('/aset/{asset}', [AssetController::class, 'destroy'])->whereNumber('asset')->name('aset.destroy');
         Route::post('/aset/{asset}/split', [AssetController::class, 'split'])->whereNumber('asset')->name('aset.split');
         Route::post('/aset/mutasi', [AssetController::class, 'mutate'])->name('aset.mutasi');
-        Route::get('/aset/cetak-qr', [AssetController::class, 'printQr'])->name('aset.cetak-qr');
+        Route::get('/aset/cetak-qr', [AssetController::class, 'printQr'])->middleware('throttle:heavy-export')->name('aset.cetak-qr');
     });
 
     // Monitoring & Manajemen Perbaikan
@@ -109,7 +110,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/perbaikan/buat', [MaintenanceController::class, 'create'])->name('perbaikan.create');
         Route::get('/perbaikan/detail', [MaintenanceController::class, 'show'])->name('perbaikan.detail');
         Route::get('/perbaikan/{ticket}', [MaintenanceController::class, 'show'])->whereNumber('ticket')->name('perbaikan.show');
-        Route::post('/perbaikan/{ticket}/kelola', [MaintenanceController::class, 'manage'])->name('perbaikan.manage');
+        Route::post('/perbaikan/{ticket}/kelola', [MaintenanceController::class, 'manage'])->whereNumber('ticket')->name('perbaikan.manage');
     });
 
     // Pengaturan & Audit Log (Waka Sarpras)

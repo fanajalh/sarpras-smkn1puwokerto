@@ -13,10 +13,12 @@ use App\Models\Room;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\SimasFormat;
+use App\Support\SimasLookup;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -42,9 +44,15 @@ class DashboardController extends Controller
             ->where('procurement_year', '<=', $selectedYear)
             ->sum('acquisition_cost');
 
-        $waitingReviewCount = DamageTicket::query()->where('status', 'dilaporkan')->count();
-        $verifiedQueueCount = DamageTicket::query()->where('status', 'diverifikasi')->count();
-        $inRepairCount = DamageTicket::query()->where('status', 'dalam_perbaikan')->count();
+        $ticketStatusCounts = DamageTicket::query()
+            ->whereIn('status', ['dilaporkan', 'diverifikasi', 'dalam_perbaikan'])
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $waitingReviewCount = (int) ($ticketStatusCounts['dilaporkan'] ?? 0);
+        $verifiedQueueCount = (int) ($ticketStatusCounts['diverifikasi'] ?? 0);
+        $inRepairCount = (int) ($ticketStatusCounts['dalam_perbaikan'] ?? 0);
 
         $pendingReports = DamageTicket::query()
             ->with(['reporter', 'room', 'asset'])
@@ -54,28 +62,45 @@ class DashboardController extends Controller
             ->limit(2)
             ->get();
 
-        $baikCount = Asset::query()->where('current_condition', 'baik')->count();
-        $rusakRinganCount = Asset::query()->where('current_condition', 'rusak_ringan')->count();
-        $rusakBeratCount = Asset::query()->where('current_condition', 'rusak_berat')->count();
+        $conditionCounts = Asset::query()
+            ->whereIn('current_condition', ['baik', 'rusak_ringan', 'rusak_berat'])
+            ->selectRaw('current_condition, COUNT(*) as total')
+            ->groupBy('current_condition')
+            ->pluck('total', 'current_condition');
+
+        $baikCount = (int) ($conditionCounts['baik'] ?? 0);
+        $rusakRinganCount = (int) ($conditionCounts['rusak_ringan'] ?? 0);
+        $rusakBeratCount = (int) ($conditionCounts['rusak_berat'] ?? 0);
         $ticketsDoneMonthCount = DamageTicket::query()
             ->where('status', 'selesai')
             ->whereMonth('completed_at', now()->month)
             ->whereYear('completed_at', now()->year)
             ->count();
 
+        $windowStart = Carbon::now()->subMonths(7)->startOfMonth();
+        $masukByMonth = DamageTicket::query()
+            ->where('reported_at', '>=', $windowStart)
+            ->selectRaw('YEAR(reported_at) as yr, MONTH(reported_at) as mo, COUNT(*) as total')
+            ->groupByRaw('YEAR(reported_at), MONTH(reported_at)')
+            ->get()
+            ->mapWithKeys(fn ($row) => ["{$row->yr}-{$row->mo}" => (int) $row->total]);
+
+        $selesaiByMonth = DamageTicket::query()
+            ->where('status', 'selesai')
+            ->whereNotNull('completed_at')
+            ->where('completed_at', '>=', $windowStart)
+            ->selectRaw('YEAR(completed_at) as yr, MONTH(completed_at) as mo, COUNT(*) as total')
+            ->groupByRaw('YEAR(completed_at), MONTH(completed_at)')
+            ->get()
+            ->mapWithKeys(fn ($row) => ["{$row->yr}-{$row->mo}" => (int) $row->total]);
+
         $monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
         $chartSeries = [];
         for ($i = 7; $i >= 0; $i--) {
             $monthDate = Carbon::now()->subMonths($i);
-            $masuk = DamageTicket::query()
-                ->whereYear('reported_at', $monthDate->year)
-                ->whereMonth('reported_at', $monthDate->month)
-                ->count();
-            $selesai = DamageTicket::query()
-                ->where('status', 'selesai')
-                ->whereYear('completed_at', $monthDate->year)
-                ->whereMonth('completed_at', $monthDate->month)
-                ->count();
+            $ymKey = "{$monthDate->year}-{$monthDate->month}";
+            $masuk = $masukByMonth[$ymKey] ?? 0;
+            $selesai = $selesaiByMonth[$ymKey] ?? 0;
 
             $chartSeries[] = [
                 'label' => $monthNames[$monthDate->month - 1],
@@ -127,16 +152,11 @@ class DashboardController extends Controller
             ];
         })->all();
 
-        $rooms = Room::query()
-            ->where('is_active', true)
-            ->with('building')
-            ->withCount('assets')
-            ->orderBy('name')
-            ->get();
-        $categories = Category::query()->where('is_active', true)->orderBy('name')->get();
-        $allAssets = Asset::query()->with('room')->orderBy('inventory_code')->get();
-        $users = User::query()->where('is_active', true)->orderBy('name')->get();
-        $technicians = User::role('teknisi')->where('is_active', true)->orderBy('name')->get();
+        $rooms = SimasLookup::activeRooms(withBuilding: true, withAssetCount: true);
+        $categories = SimasLookup::activeCategories();
+        $allAssets = SimasLookup::assetOptions();
+        $users = SimasLookup::activeUsers();
+        $technicians = SimasLookup::activeTechnicians();
 
         return view('pages.dashboard.admin', [
             'selectedYear' => $selectedYear,
@@ -243,12 +263,15 @@ class DashboardController extends Controller
             'cost_item' => ['nullable', 'string', 'max:255'],
             'total_cost' => ['nullable', 'numeric', 'min:0'],
             'action_notes' => ['nullable', 'string', 'max:2000'],
-            'after_photo' => ['nullable', 'image', 'max:4096'],
+            'after_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         DB::transaction(function () use ($request, $task, $validated, $user): void {
             $photoPath = $task->after_photo_path;
             if ($request->hasFile('after_photo')) {
+                if ($photoPath) {
+                    Storage::disk('public')->delete($photoPath);
+                }
                 $photoPath = $request->file('after_photo')->store('maintenance-photos', 'public');
             }
 
@@ -326,16 +349,22 @@ class DashboardController extends Controller
 
     public function pimpinan(): View
     {
-        $totalAssetValue = (float) Asset::query()->where('status', '!=', 'afkir')->sum('acquisition_cost');
-        $totalAssets = Asset::query()->count();
-        $baikAssets = Asset::query()->where('current_condition', 'baik')->count();
+        $assetStats = Asset::query()
+            ->selectRaw("COUNT(*) as total_count, COALESCE(SUM(CASE WHEN status != 'afkir' THEN acquisition_cost ELSE 0 END), 0) as total_val, SUM(CASE WHEN current_condition = 'baik' THEN 1 ELSE 0 END) as baik_count")
+            ->first();
+
+        $totalAssetValue = (float) ($assetStats?->total_val ?? 0);
+        $totalAssets = (int) ($assetStats?->total_count ?? 0);
+        $baikAssets = (int) ($assetStats?->baik_count ?? 0);
         $baikPercent = $totalAssets > 0 ? round(($baikAssets / $totalAssets) * 100, 1) : 100;
 
-        $totalRooms = Room::query()->where('is_active', true)->count();
-        $rehabRoomsCount = Room::query()
+        $roomStats = Room::query()
             ->where('is_active', true)
-            ->whereIn('last_feasibility_status', ['perlu_perhatian', 'rusak_berat'])
-            ->count();
+            ->selectRaw("COUNT(*) as total_count, SUM(CASE WHEN last_feasibility_status IN ('perlu_perhatian', 'rusak_berat') THEN 1 ELSE 0 END) as rehab_count")
+            ->first();
+
+        $totalRooms = (int) ($roomStats?->total_count ?? 0);
+        $rehabRoomsCount = (int) ($roomStats?->rehab_count ?? 0);
         $rehabPercent = $totalRooms > 0 ? round(($rehabRoomsCount / $totalRooms) * 100) : 0;
 
         $pendingProposals = BudgetProposal::query()

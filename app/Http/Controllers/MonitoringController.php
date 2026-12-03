@@ -7,6 +7,7 @@ use App\Models\AssetCheck;
 use App\Models\MonitoringPeriod;
 use App\Models\Room;
 use App\Models\RoomCheck;
+use App\Support\SimasLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,7 +48,7 @@ class MonitoringController extends Controller
             $q->where('current_condition', 'hilang')->orWhere('status', 'afkir');
         })->count();
 
-        $assets = Asset::query()->with('room')->orderBy('inventory_code')->get();
+        $assets = SimasLookup::assetOptions();
 
         return view('pages.inventaris.monitoring', compact(
             'activePeriod',
@@ -78,7 +79,7 @@ class MonitoringController extends Controller
             'ventilation_condition' => ['nullable', 'in:baik,rusak_ringan,rusak_berat'],
             'furniture_condition' => ['nullable', 'in:baik,rusak_ringan,rusak_berat'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'image', 'max:4096'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         $period = MonitoringPeriod::query()->where('status', 'aktif')->latest('start_date')->first();

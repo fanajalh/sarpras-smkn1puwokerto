@@ -23,7 +23,13 @@ class ReportController extends Controller
     {
         $periods = MonitoringPeriod::query()->latest('start_date')->get();
 
-        $totalValue = (float) Asset::query()->where('status', '!=', 'afkir')->sum('acquisition_cost');
+        $fundingTotals = Asset::query()
+            ->where('status', '!=', 'afkir')
+            ->selectRaw('funding_source, SUM(acquisition_cost) as total_val')
+            ->groupBy('funding_source')
+            ->pluck('total_val', 'funding_source');
+
+        $totalValue = (float) $fundingTotals->sum();
         $sourcesMeta = [
             'bos' => ['label' => 'Dana BOS', 'color' => 'bg-[#F05A28]'],
             'apbd' => ['label' => 'APBD / Dinas', 'color' => 'bg-[#1A1A1A]'],
@@ -33,10 +39,7 @@ class ReportController extends Controller
 
         $fundingBreakdown = [];
         foreach ($sourcesMeta as $key => $meta) {
-            $sum = (float) Asset::query()
-                ->where('status', '!=', 'afkir')
-                ->where('funding_source', $key)
-                ->sum('acquisition_cost');
+            $sum = (float) ($fundingTotals[$key] ?? 0);
             $pct = $totalValue > 0 ? (int) round(($sum / $totalValue) * 100) : 0;
 
             $fundingBreakdown[] = [
@@ -48,28 +51,26 @@ class ReportController extends Controller
         }
 
         $topDamagedRooms = Room::query()
-            ->withCount('damageTickets')
-            ->with(['damageTickets.maintenanceTask'])
-            ->having('damage_tickets_count', '>', 0)
-            ->orderByDesc('damage_tickets_count')
+            ->join('damage_tickets', 'damage_tickets.room_id', '=', 'rooms.id')
+            ->leftJoin('maintenance_tasks', 'maintenance_tasks.damage_ticket_id', '=', 'damage_tickets.id')
+            ->whereNull('damage_tickets.deleted_at')
+            ->groupBy('rooms.id', 'rooms.name')
+            ->selectRaw('rooms.name as room_name, COUNT(damage_tickets.id) as tickets_count, COALESCE(SUM(maintenance_tasks.total_cost), 0) as total_cost')
+            ->orderByDesc('tickets_count')
             ->limit(4)
             ->get()
-            ->map(function (Room $room): array {
-                $totalCost = $room->damageTickets->sum(fn (DamageTicket $t) => (float) ($t->maintenanceTask?->total_cost ?? 0));
-
-                return [
-                    'room' => $room->name,
-                    'tickets' => $room->damage_tickets_count.' Tiket',
-                    'cost' => SimasFormat::rupiah($totalCost),
-                ];
-            });
+            ->map(fn ($row): array => [
+                'room' => $row->room_name,
+                'tickets' => $row->tickets_count.' Tiket',
+                'cost' => SimasFormat::rupiah($row->total_cost),
+            ]);
 
         return view('pages.keuangan.laporan', compact('periods', 'fundingBreakdown', 'topDamagedRooms'));
     }
 
     public function exportPdf(Request $request): Response
     {
-        $reportData = $this->buildReportData($request);
+        $reportData = $this->buildReportData($request, pdfLimit: 800);
 
         $pdf = Pdf::loadView('exports.report-pdf', [
             'title' => $reportData['title'],
@@ -97,13 +98,17 @@ class ReportController extends Controller
     /**
      * @return array{title: string, subtitle: string, filename: string, headings: list<string>, rows: Collection<int, array<int, string|int|float>>}
      */
-    private function buildReportData(Request $request): array
+    private function buildReportData(Request $request, ?int $pdfLimit = null): array
     {
         $type = (string) $request->query('type', 'kib');
         $funding = (string) $request->query('funding_source', '');
 
         if ($type === 'dir') {
-            $rooms = Room::query()->with(['building', 'picUser'])->withCount('assets')->orderBy('code')->get();
+            $roomsQuery = Room::query()->with(['building:id,name', 'picUser:id,name'])->withCount('assets')->orderBy('code');
+            if ($pdfLimit !== null) {
+                $roomsQuery->limit($pdfLimit);
+            }
+            $rooms = $roomsQuery->get();
             $rows = $rooms->map(fn (Room $r): array => [
                 $r->code,
                 $r->name,
@@ -124,7 +129,11 @@ class ReportController extends Controller
         }
 
         if ($type === 'biaya') {
-            $tickets = DamageTicket::query()->with(['room', 'reporter', 'maintenanceTask'])->latest('reported_at')->get();
+            $ticketsQuery = DamageTicket::query()->with(['room:id,name', 'reporter:id,name', 'maintenanceTask:damage_ticket_id,assignee_type,technician_id,vendor_name,total_cost'])->latest('reported_at');
+            if ($pdfLimit !== null) {
+                $ticketsQuery->limit($pdfLimit);
+            }
+            $tickets = $ticketsQuery->get();
             $rows = $tickets->map(fn (DamageTicket $t): array => [
                 $t->ticket_number,
                 $t->title,
@@ -145,9 +154,12 @@ class ReportController extends Controller
             ];
         }
 
-        $assetsQuery = Asset::query()->with(['category', 'room.building'])->orderBy('inventory_code');
+        $assetsQuery = Asset::query()->with(['category:id,name', 'room:id,name'])->orderBy('inventory_code');
         if ($funding !== '') {
             $assetsQuery->where('funding_source', $funding);
+        }
+        if ($pdfLimit !== null) {
+            $assetsQuery->limit($pdfLimit);
         }
 
         $assets = $assetsQuery->get();

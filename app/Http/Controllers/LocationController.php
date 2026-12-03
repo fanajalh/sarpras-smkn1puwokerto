@@ -6,6 +6,7 @@ use App\Models\Building;
 use App\Models\Department;
 use App\Models\Room;
 use App\Models\User;
+use App\Support\SimasLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -43,15 +44,21 @@ class LocationController extends Controller
         $rooms = $roomsQuery->paginate(15)->withQueryString();
 
         $totalBuildings = $buildings->count();
-        $totalRooms = Room::query()->where('is_active', true)->count();
-        $layakRooms = Room::query()->where('is_active', true)->where('last_feasibility_status', 'layak')->count();
-        $attentionRooms = Room::query()
+        $roomStats = Room::query()
             ->where('is_active', true)
-            ->whereIn('last_feasibility_status', ['perlu_perhatian', 'rusak_berat'])
-            ->count();
+            ->selectRaw("
+                COUNT(*) as total_rooms,
+                SUM(CASE WHEN last_feasibility_status = 'layak' THEN 1 ELSE 0 END) as layak_rooms,
+                SUM(CASE WHEN last_feasibility_status IN ('perlu_perhatian', 'rusak_berat') THEN 1 ELSE 0 END) as attention_rooms
+            ")
+            ->first();
 
-        $departments = Department::query()->where('is_active', true)->orderBy('name')->get();
-        $users = User::query()->where('is_active', true)->orderBy('name')->get();
+        $totalRooms = (int) ($roomStats?->total_rooms ?? 0);
+        $layakRooms = (int) ($roomStats?->layak_rooms ?? 0);
+        $attentionRooms = (int) ($roomStats?->attention_rooms ?? 0);
+
+        $departments = SimasLookup::activeDepartments();
+        $users = SimasLookup::activeUsers();
 
         return view('pages.inventaris.lokasi', compact(
             'buildings',
@@ -79,6 +86,7 @@ class LocationController extends Controller
         ]);
 
         Building::query()->create($validated + ['is_active' => true]);
+        SimasLookup::flush();
 
         return redirect()->route('lokasi.index')->with('success', 'Gedung baru berhasil ditambahkan.');
     }
@@ -104,6 +112,7 @@ class LocationController extends Controller
             'last_feasibility_score' => 100,
             'is_active' => true,
         ]);
+        SimasLookup::flush();
 
         return redirect()->route('lokasi.index')->with('success', 'Ruangan baru dan QR Code berhasil dibuat.');
     }

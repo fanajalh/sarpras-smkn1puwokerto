@@ -10,6 +10,7 @@ use App\Models\MaintenanceTask;
 use App\Models\Room;
 use App\Models\User;
 use App\Support\SimasFormat;
+use App\Support\SimasLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,23 +55,29 @@ class MaintenanceController extends Controller
 
         $tickets = $ticketsQuery->paginate(12)->withQueryString();
 
-        $urgentOpenCount = DamageTicket::query()
-            ->where('urgency', 'darurat')
-            ->whereNotIn('status', ['selesai', 'ditolak'])
-            ->count();
+        $ticketStats = DamageTicket::query()
+            ->selectRaw("
+                COUNT(*) as total_all,
+                SUM(CASE WHEN urgency = 'darurat' AND status NOT IN ('selesai', 'ditolak') THEN 1 ELSE 0 END) as urgent_open,
+                SUM(CASE WHEN status = 'dilaporkan' THEN 1 ELSE 0 END) as waiting_verify,
+                SUM(CASE WHEN status = 'dalam_perbaikan' THEN 1 ELSE 0 END) as in_progress,
+                SUM(CASE WHEN status IN ('diverifikasi', 'dalam_perbaikan') THEN 1 ELSE 0 END) as active_tickets
+            ")
+            ->first();
 
-        $waitingVerifyCount = DamageTicket::query()->where('status', 'dilaporkan')->count();
-        $inProgressCount = DamageTicket::query()->where('status', 'dalam_perbaikan')->count();
-        $activeTicketCount = DamageTicket::query()->whereIn('status', ['diverifikasi', 'dalam_perbaikan'])->count();
-        $allTicketsCount = DamageTicket::query()->count();
+        $urgentOpenCount = (int) ($ticketStats?->urgent_open ?? 0);
+        $waitingVerifyCount = (int) ($ticketStats?->waiting_verify ?? 0);
+        $inProgressCount = (int) ($ticketStats?->in_progress ?? 0);
+        $activeTicketCount = (int) ($ticketStats?->active_tickets ?? 0);
+        $allTicketsCount = (int) ($ticketStats?->total_all ?? 0);
         $monthlyCost = (float) MaintenanceTask::query()
             ->whereMonth('updated_at', now()->month)
             ->whereYear('updated_at', now()->year)
             ->sum('total_cost');
 
-        $rooms = Room::query()->where('is_active', true)->orderBy('name')->get();
-        $assets = Asset::query()->with('room')->orderBy('inventory_code')->get();
-        $technicians = User::role('teknisi')->where('is_active', true)->orderBy('name')->get();
+        $rooms = SimasLookup::activeRooms();
+        $assets = SimasLookup::assetOptions();
+        $technicians = SimasLookup::activeTechnicians();
 
         return view('pages.perbaikan.index', [
             'tickets' => $tickets,
@@ -104,7 +111,7 @@ class MaintenanceController extends Controller
             'maintenanceTask.costs',
         ]);
 
-        $technicians = User::role('teknisi')->where('is_active', true)->orderBy('name')->get();
+        $technicians = SimasLookup::activeTechnicians();
 
         return view('pages.perbaikan.detail', compact('ticket', 'technicians'));
     }
@@ -114,8 +121,8 @@ class MaintenanceController extends Controller
         $selectedRoomId = $request->query('room_id');
         $selectedAssetId = $request->query('asset_id');
 
-        $rooms = Room::query()->where('is_active', true)->with('building')->orderBy('name')->get();
-        $assets = Asset::query()->with('room')->orderBy('inventory_code')->get();
+        $rooms = SimasLookup::activeRooms(withBuilding: true);
+        $assets = SimasLookup::assetOptions();
 
         return view('pages.perbaikan.create', compact(
             'rooms',
@@ -132,8 +139,8 @@ class MaintenanceController extends Controller
         $selectedAssetId = $request->query('asset_id');
         $lookupCode = trim((string) $request->query('kode', ''));
 
-        $rooms = Room::query()->where('is_active', true)->with('building')->orderBy('name')->get();
-        $assets = Asset::query()->with('room')->orderBy('inventory_code')->get();
+        $rooms = SimasLookup::activeRooms(withBuilding: true);
+        $assets = SimasLookup::assetOptions();
 
         if ($user) {
             $myTickets = DamageTicket::query()
@@ -186,7 +193,7 @@ class MaintenanceController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:3000'],
             'photos' => ['nullable', 'array', 'max:3'],
-            'photos.*' => ['image', 'max:4096'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         $roomId = $validated['room_id'] ?? null;
@@ -258,7 +265,11 @@ class MaintenanceController extends Controller
         });
 
         if (! $user) {
-            $request->session()->push('public_ticket_ids', $ticket->id);
+            $recentIds = array_values(array_slice(array_unique(array_merge(
+                array_map('intval', (array) $request->session()->get('public_ticket_ids', [])),
+                [$ticket->id],
+            )), -20));
+            $request->session()->put('public_ticket_ids', $recentIds);
         }
 
         if ($request->input('redirect_to') === 'perbaikan.index') {
@@ -304,7 +315,11 @@ class MaintenanceController extends Controller
             $vendorName = null;
 
             if (str_starts_with($validated['assignee'], 'tech:')) {
-                $technicianId = (int) substr($validated['assignee'], 5);
+                $candidateId = (int) substr($validated['assignee'], 5);
+                $technicianId = User::query()->whereKey($candidateId)->value('id');
+                if (! $technicianId) {
+                    abort(422, 'Teknisi yang dipilih tidak ditemukan.');
+                }
             } elseif (str_starts_with($validated['assignee'], 'vendor:')) {
                 $assigneeType = 'vendor';
                 $vendorName = substr($validated['assignee'], 7);

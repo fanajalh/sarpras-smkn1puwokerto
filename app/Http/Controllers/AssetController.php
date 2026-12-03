@@ -9,6 +9,7 @@ use App\Models\Department;
 use App\Models\Room;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\SimasLookup;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -61,22 +62,82 @@ class AssetController extends Controller
             });
         }
 
-        $assets = $assetsQuery->paginate(12)->withQueryString();
-        $batchCounts = Asset::query()
-            ->whereNotNull('batch_code')
-            ->selectRaw('batch_code, COUNT(*) as total')
-            ->groupBy('batch_code')
-            ->pluck('total', 'batch_code');
+        $isGroupedMode = $batch === '' && $search === '';
+        if ($isGroupedMode) {
+            $representativeIds = (clone $assetsQuery)
+                ->reorder()
+                ->selectRaw('MIN(id) as rep_id')
+                ->groupByRaw("COALESCE(NULLIF(batch_code, ''), CONCAT('__SINGLE_', id))")
+                ->pluck('rep_id');
 
-        $rooms = Room::query()->where('is_active', true)->with('building')->orderBy('name')->get();
-        $categories = Category::query()->where('is_active', true)->orderBy('name')->get();
-        $departments = Department::query()->where('is_active', true)->orderBy('name')->get();
-        $users = User::query()->where('is_active', true)->orderBy('name')->get();
-        $allAssets = Asset::query()->with('room')->orderBy('inventory_code')->get();
+            $assetsQuery->whereIn('id', $representativeIds);
+        } elseif ($batch !== '') {
+            $assetsQuery->reorder()->orderBy('inventory_code');
+        }
+
+        $assets = $assetsQuery->paginate($batch !== '' ? 50 : 12)->withQueryString();
+
+        $visibleBatchCodes = $assets->getCollection()
+            ->pluck('batch_code')
+            ->filter()
+            ->unique()
+            ->values();
+
+        $batchSummaries = [];
+        if ($visibleBatchCodes->isNotEmpty()) {
+            $batchItemsQuery = Asset::query()
+                ->whereIn('batch_code', $visibleBatchCodes)
+                ->with('room')
+                ->orderBy('inventory_code');
+
+            if (! empty($roomId)) {
+                $batchItemsQuery->where('room_id', $roomId);
+            }
+            if (! empty($fundingSource)) {
+                $batchItemsQuery->where('funding_source', $fundingSource);
+            }
+            if (! empty($condition)) {
+                $batchItemsQuery->where('current_condition', $condition);
+            }
+
+            foreach ($batchItemsQuery->get()->groupBy('batch_code') as $code => $items) {
+                $firstItem = $items->first();
+                $lastItem = $items->last();
+                $baseName = trim((string) preg_replace('/\s*\(#\d+\/\d+\)\s*$/', '', $firstItem->name)) ?: $firstItem->name;
+
+                $batchSummaries[$code] = [
+                    'total' => $items->count(),
+                    'first_code' => $firstItem->inventory_code,
+                    'last_code' => $lastItem->inventory_code,
+                    'base_name' => $baseName,
+                    'room_name' => $firstItem->room?->name ?? '-',
+                    'unit_cost' => (float) $firstItem->acquisition_cost,
+                    'total_cost' => (float) $items->sum('acquisition_cost'),
+                    'conditions' => [
+                        'baik' => $items->where('current_condition', 'baik')->count(),
+                        'rusak_ringan' => $items->where('current_condition', 'rusak_ringan')->count(),
+                        'rusak_berat' => $items->where('current_condition', 'rusak_berat')->count(),
+                        'hilang' => $items->where('current_condition', 'hilang')->count(),
+                    ],
+                ];
+            }
+        }
+
+        $activeBatchInfo = $batch !== '' ? ($batchSummaries[$batch] ?? null) : null;
+        $batchCounts = collect($batchSummaries)->map(fn (array $item): int => $item['total']);
+
+        $rooms = SimasLookup::activeRooms(withBuilding: true);
+        $categories = SimasLookup::activeCategories();
+        $departments = SimasLookup::activeDepartments();
+        $users = SimasLookup::activeUsers();
+        $allAssets = SimasLookup::assetOptions();
 
         return view('pages.inventaris.aset', compact(
             'assets',
             'batchCounts',
+            'batchSummaries',
+            'activeBatchInfo',
+            'isGroupedMode',
             'rooms',
             'categories',
             'departments',
@@ -93,15 +154,48 @@ class AssetController extends Controller
     public function create(Request $request): View
     {
         $selectedRoomId = $request->query('room_id');
+        ['rooms' => $rooms, 'categories' => $categories] = $this->assetFormOptions();
+
+        return view('pages.inventaris.aset-create', compact('rooms', 'categories', 'selectedRoomId'));
+    }
+
+    public function edit(Request $request, Asset $asset): View
+    {
+        ['rooms' => $rooms, 'categories' => $categories] = $this->assetFormOptions($asset);
+        $from = $request->query('from') === 'detail' ? 'detail' : 'index';
+        $backUrl = $from === 'detail' ? route('aset.show', $asset) : route('aset.index');
+
+        return view('pages.inventaris.aset-edit', compact('asset', 'rooms', 'categories', 'from', 'backUrl'));
+    }
+
+    /**
+     * Load shared room and category dropdown options for asset create/edit forms.
+     */
+    private function assetFormOptions(?Asset $asset = null): array
+    {
         $rooms = Room::query()
-            ->where('is_active', true)
+            ->where(function ($query) use ($asset): void {
+                $query->where('is_active', true);
+                if ($asset?->room_id) {
+                    $query->orWhere('id', $asset->room_id);
+                }
+            })
             ->with('building')
             ->withCount('assets')
             ->orderBy('name')
             ->get();
-        $categories = Category::query()->where('is_active', true)->orderBy('name')->get();
 
-        return view('pages.inventaris.aset-create', compact('rooms', 'categories', 'selectedRoomId'));
+        $categories = Category::query()
+            ->where(function ($query) use ($asset): void {
+                $query->where('is_active', true);
+                if ($asset?->category_id) {
+                    $query->orWhere('id', $asset->category_id);
+                }
+            })
+            ->orderBy('name')
+            ->get();
+
+        return compact('rooms', 'categories');
     }
 
     public function store(Request $request): RedirectResponse
@@ -119,7 +213,7 @@ class AssetController extends Controller
             'acquisition_cost' => ['required', 'numeric', 'min:0'],
             'brand' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
-            'photo' => ['nullable', 'image', 'max:4096'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ], [
             'inventory_code.unique' => 'Kode inventaris sudah digunakan.',
         ]);
@@ -215,7 +309,7 @@ class AssetController extends Controller
             'brand' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'image', 'max:4096'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'remove_photo' => ['nullable', 'boolean'],
         ], [
             'inventory_code.unique' => 'Kode inventaris sudah digunakan aset lain.',
@@ -252,7 +346,11 @@ class AssetController extends Controller
             'photo_path' => $photoPath,
         ]);
 
-        return back()->with('success', 'Data aset '.$asset->inventory_code.' berhasil diperbarui.');
+        $redirectTarget = $request->input('from') === 'index'
+            ? route('aset.index')
+            : route('aset.show', $asset);
+
+        return redirect($redirectTarget)->with('success', 'Data aset '.$asset->inventory_code.' berhasil diperbarui.');
     }
 
     public function destroy(Asset $asset): RedirectResponse
@@ -474,7 +572,10 @@ class AssetController extends Controller
             ->orderByDesc('batch_code')
             ->get();
 
-        $assetsQuery = Asset::query()->with('room')->orderBy('inventory_code');
+        $assetsQuery = Asset::query()
+            ->select(['id', 'inventory_code', 'name', 'room_id'])
+            ->with('room:id,name')
+            ->orderBy('inventory_code');
         if (! empty($roomId)) {
             $assetsQuery->where('room_id', $roomId);
         }
@@ -483,6 +584,10 @@ class AssetController extends Controller
         }
         if (! empty($assetId)) {
             $assetsQuery->where('id', $assetId);
+        }
+
+        if ($request->query('download') === 'pdf') {
+            $assetsQuery->limit(200);
         }
 
         $assets = $assetsQuery->get()->map(function (Asset $asset): Asset {
@@ -498,7 +603,7 @@ class AssetController extends Controller
             $schoolName = Setting::getValue('school_name', 'SMK Negeri 1 Purwokerto');
             $pdf = Pdf::loadView('exports.qr-pdf', compact('assets', 'schoolName'));
 
-            return $pdf->download('stiker-qr-simas.pdf');
+            return $pdf->download('stiker-qr-esarpras.pdf');
         }
 
         return view('pages.inventaris.cetak-qr', compact('assets', 'rooms', 'batches', 'roomId', 'batchCode', 'assetId', 'selectedRoom', 'roomDoorQrSvg'));

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\MonitoringPeriod;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\SimasLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -86,6 +87,7 @@ class SettingController extends Controller
         ]);
 
         $user->assignRole($validated['role']);
+        SimasLookup::flush();
 
         return back()->with('success', 'Pengguna '.$user->name.' berhasil ditambahkan.');
     }
@@ -123,6 +125,7 @@ class SettingController extends Controller
 
         $user->update($updates);
         $user->syncRoles([$validated['role']]);
+        SimasLookup::flush();
 
         return back()->with('success', 'Data pengguna '.$user->name.' berhasil diperbarui.');
     }
@@ -135,6 +138,7 @@ class SettingController extends Controller
 
         $name = $user->name;
         $user->delete();
+        SimasLookup::flush();
 
         return back()->with('success', 'Pengguna '.$name.' berhasil dihapus.');
     }

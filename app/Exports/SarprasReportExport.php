@@ -17,7 +17,7 @@ class SarprasReportExport implements FromCollection, ShouldAutoSize, WithHeading
     public function __construct(
         private readonly Collection $rows,
         private readonly array $headings,
-        private readonly string $sheetTitle = 'Laporan SIMAS',
+        private readonly string $sheetTitle = 'Laporan E-Sarpras',
     ) {}
 
     public function collection(): Collection
