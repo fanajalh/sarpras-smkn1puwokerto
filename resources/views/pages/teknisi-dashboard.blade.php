@@ -20,6 +20,41 @@
         <x-simas.kpi-card title="Selesai Bulan Ini" :value="(string) $completedMonthCount" trend="Tuntas" :trend-up="true" subtitle="Terselesaikan" />
     </div>
 
+    <!-- Lokasi Spesifik Titik Kerusakan untuk Teknisi -->
+    <section class="card-soft p-5 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+            <div>
+                <h2 class="text-[15px] font-semibold text-[#111827]">Lokasi Kerusakan Aktif (Menunggu &amp; Dikerjakan)</h2>
+                <p class="text-[12px] text-gray-500 mt-0.5">Klik lokasi untuk langsung membuka posisi ruangan spesifik pada Denah Sekolah.</p>
+            </div>
+            <a href="{{ route('denah.index') }}" class="inline-flex items-center gap-1.5 h-8 rounded-full border border-gray-200 bg-white px-3.5 text-[12px] font-medium text-gray-700 hover:bg-gray-50 transition">
+                Buka Denah Penuh
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            @forelse ($activeLocations as $loc)
+                <a href="{{ route('denah.index', ['room_id' => $loc['room_id']]) }}" class="rounded-2xl bg-[#F8F9FB] p-3.5 border {{ $loc['has_urgent'] ? 'border-rose-200' : 'border-gray-100' }} hover:border-[#1A1A1A] transition flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="h-2 w-2 rounded-full {{ $loc['has_urgent'] ? 'bg-rose-500' : 'bg-amber-500' }} shrink-0"></span>
+                            <span class="text-[13.5px] font-semibold text-gray-900 truncate">{{ $loc['room_name'] }}</span>
+                        </div>
+                        <div class="text-[11.5px] text-gray-500 mt-0.5">{{ $loc['building_name'] }} • Lt. {{ $loc['floor'] }}</div>
+                        <div class="text-[11px] text-gray-600 mt-1 truncate">{{ $loc['sample_issue'] }}</div>
+                    </div>
+                    <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold {{ $loc['has_urgent'] ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700' }}">
+                        {{ $loc['tasks_count'] }} Tugas
+                    </span>
+                </a>
+            @empty
+                <div class="col-span-full rounded-2xl bg-[#F8F9FB] p-4 border border-gray-100 text-center text-[12.5px] text-gray-400">
+                    Tidak ada titik kerusakan aktif saat ini.
+                </div>
+            @endforelse
+        </div>
+    </section>
+
     <section class="card-soft p-5">
         <h2 class="text-[15px] font-semibold text-[#111827] mb-4">Antrean Tugas Saya</h2>
         <div class="overflow-x-auto">
@@ -52,7 +87,10 @@
                             <td class="py-3.5 px-3"><span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $urg }}">{{ $ticket->urgencyLabel() }}</span></td>
                             <td class="py-3.5 px-3 text-gray-600 tabular-nums">{{ $task->due_date?->translatedFormat('d M Y') ?? '-' }}</td>
                             <td class="py-3.5 px-3 font-medium text-gray-800">{{ $task->statusLabel() }}</td>
-                            <td class="py-3.5 pr-4 text-right space-x-1">
+                            <td class="py-3.5 pr-4 text-right space-x-1 whitespace-nowrap">
+                                @if ($ticket->room_id)
+                                    <a href="{{ route('denah.index', ['room_id' => $ticket->room_id]) }}" class="inline-block rounded-full border border-gray-200 bg-white px-3 py-1.5 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Lihat di Denah</a>
+                                @endif
                                 <a href="{{ route('perbaikan.show', $ticket) }}" class="inline-block rounded-full border border-gray-200 bg-white px-3 py-1.5 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Detail</a>
                                 <button
                                     type="button"

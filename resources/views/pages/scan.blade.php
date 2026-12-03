@@ -70,6 +70,17 @@
                         </a>
                     </div>
                 </div>
+
+                <!-- Jalur Alternatif Tanpa QR -->
+                <div class="mt-4 rounded-2xl border border-dashed border-gray-300 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-[12.5px] font-semibold text-gray-900">Barang belum punya stiker QR atau stiker rusak?</div>
+                        <p class="text-[11.5px] text-gray-500 mt-0.5">Tetap bisa melapor secara manual dengan memilih ruangan &amp; nama barang/fasilitasnya.</p>
+                    </div>
+                    <a href="{{ auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ? route('perbaikan.create') : route('pelaporan') }}" class="shrink-0 rounded-full bg-[#1A1A1A] px-4 py-2 text-[12px] font-medium text-white hover:bg-black transition">
+                        Lapor Tanpa QR →
+                    </a>
+                </div>
             </div>
         </section>
     </div>

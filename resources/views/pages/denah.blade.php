@@ -202,6 +202,7 @@
                 <div class="flex justify-between"><span class="text-gray-500">Lantai</span><span id="detailRoomFloor" class="font-semibold text-gray-900">Lantai 1</span></div>
                 <div class="flex justify-between"><span class="text-gray-500">Penanggung Jawab</span><span id="detailRoomPj" class="font-semibold text-gray-900">Budi Santoso, S.Kom</span></div>
                 <div class="flex justify-between"><span class="text-gray-500">Total Aset</span><span id="detailRoomAssets" class="font-semibold text-gray-900 tabular-nums">142 Unit</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">Tiket Aktif</span><span id="detailRoomTickets" class="font-semibold text-[#F05A28] tabular-nums">0 Tiket</span></div>
             </div>
 
             <div class="flex flex-col gap-2">
@@ -231,6 +232,7 @@
             const floorEl = document.getElementById('detailRoomFloor');
             const pjEl = document.getElementById('detailRoomPj');
             const assetsEl = document.getElementById('detailRoomAssets');
+            const ticketsEl = document.getElementById('detailRoomTickets');
             const asetLink = document.getElementById('detailRoomAsetLink');
             const monitoringLink = document.getElementById('detailRoomMonitoringLink');
             const reportLink = document.getElementById('detailRoomReportLink');
@@ -247,6 +249,7 @@
                     btn.dataset.roomId = dbRoom.id;
                     btn.dataset.status = dbRoom.status;
                     btn.dataset.assets = dbRoom.assets;
+                    btn.dataset.openTickets = dbRoom.open_tickets || 0;
                     btn.dataset.pj = dbRoom.pj;
                     btn.dataset.floor = dbRoom.floor;
 
@@ -272,6 +275,11 @@
                 floorEl.textContent = 'Lantai ' + btn.dataset.floor;
                 pjEl.textContent = btn.dataset.pj;
                 assetsEl.textContent = btn.dataset.assets + ' Unit';
+                if (ticketsEl) {
+                    const openCnt = parseInt(btn.dataset.openTickets || '0', 10);
+                    ticketsEl.textContent = openCnt > 0 ? `${openCnt} Tiket Aktif` : 'Tidak ada';
+                    ticketsEl.className = 'font-semibold tabular-nums ' + (openCnt > 0 ? 'text-[#F05A28]' : 'text-emerald-600');
+                }
 
                 statusEl.textContent = status;
                 statusEl.className = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold ' + (
@@ -288,8 +296,17 @@
 
             rooms.forEach(btn => btn.addEventListener('click', () => selectRoom(btn)));
 
-            const defaultBtn = document.querySelector('.map-room[data-room="RPL1"]');
-            if (defaultBtn) selectRoom(defaultBtn);
+            const requestedRoomId = new URLSearchParams(window.location.search).get('room_id');
+            const targetBtn = requestedRoomId
+                ? document.querySelector(`.map-room[data-room-id="${requestedRoomId}"]`)
+                : null;
+            const defaultBtn = targetBtn || document.querySelector('.map-room[data-room="RPL1"]');
+            if (defaultBtn) {
+                selectRoom(defaultBtn);
+                if (targetBtn) {
+                    defaultBtn.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                }
+            }
 
             document.getElementById('floorFilter').addEventListener('change', (e) => {
                 const val = e.target.value;

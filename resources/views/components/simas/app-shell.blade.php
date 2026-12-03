@@ -7,30 +7,41 @@
 
 @php
     $authUser = auth()->user();
+    $isWakaOrOperator = $authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ?? false;
+    $isTeknisiOnly = ($authUser?->hasRole('teknisi') ?? false) && ! $isWakaOrOperator;
+    $isKepsekOnly = ($authUser?->hasRole('kepala_sekolah') ?? false) && ! $isWakaOrOperator;
+    $isPelaporOnly = ($authUser?->hasRole('pelapor') ?? false) && ! $isWakaOrOperator;
+
     $homeRoute = match (true) {
-        $authUser?->hasRole('teknisi') => route('teknisi.dashboard'),
-        $authUser?->hasRole('kepala_sekolah') => route('pimpinan.dashboard'),
-        $authUser?->hasRole('pelapor') => route('pelaporan'),
+        $isTeknisiOnly => route('teknisi.dashboard'),
+        $isKepsekOnly => route('pimpinan.dashboard'),
+        $isPelaporOnly => route('pelaporan'),
         default => route('dashboard'),
     };
 
+    $readAtRaw = session('notifications_read_at');
+    $unreadNotifCount = \App\Http\Controllers\NotificationController::buildNotificationsFor(
+        $authUser,
+        $readAtRaw ? \Illuminate\Support\Carbon::parse($readAtRaw) : null,
+    )->where('is_unread', true)->count();
+
     $allNavItems = [
         'overview' => [
-            'label' => 'Beranda',
-            'route' => $authUser?->hasRole('teknisi') ? route('teknisi.dashboard') : ($authUser?->hasRole('kepala_sekolah') ? route('pimpinan.dashboard') : ($authUser?->hasRole('pelapor') ? route('pelaporan') : route('dashboard'))),
+            'label' => $isTeknisiOnly ? 'Tugas Saya' : ($isKepsekOnly ? 'Ringkasan' : 'Beranda'),
+            'route' => $homeRoute,
             'visible' => true,
         ],
-        'lokasi' => ['label' => 'Ruangan', 'route' => route('lokasi.index'), 'visible' => $authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras'])],
-        'denah' => ['label' => 'Denah', 'route' => route('denah.index'), 'visible' => true],
-        'aset' => ['label' => 'Aset', 'route' => route('aset.index'), 'visible' => $authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras'])],
-        'monitoring' => ['label' => 'Cek Kondisi', 'route' => route('monitoring.index'), 'visible' => $authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi'])],
+        'lokasi' => ['label' => 'Ruangan', 'route' => route('lokasi.index'), 'visible' => $isWakaOrOperator],
+        'denah' => ['label' => $isTeknisiOnly ? 'Denah Lokasi' : 'Denah', 'route' => route('denah.index'), 'visible' => true],
+        'aset' => ['label' => 'Aset', 'route' => route('aset.index'), 'visible' => $isWakaOrOperator],
+        'monitoring' => ['label' => 'Cek Kondisi', 'route' => route('monitoring.index'), 'visible' => $isWakaOrOperator],
         'perbaikan' => [
-            'label' => $authUser?->hasRole('pelapor') ? 'Lapor Rusak' : 'Perbaikan',
-            'route' => $authUser?->hasRole('pelapor') ? route('pelaporan') : route('perbaikan.index'),
-            'visible' => true,
+            'label' => $isPelaporOnly ? 'Lapor Rusak' : 'Perbaikan',
+            'route' => $isPelaporOnly ? route('pelaporan') : route('perbaikan.index'),
+            'visible' => $isWakaOrOperator || $isPelaporOnly,
         ],
-        'anggaran' => ['label' => 'Anggaran', 'route' => route('anggaran.index'), 'visible' => $authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'kepala_sekolah'])],
-        'laporan' => ['label' => 'Laporan', 'route' => route('laporan.index'), 'visible' => $authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'kepala_sekolah'])],
+        'anggaran' => ['label' => $isKepsekOnly ? 'ACC Anggaran' : 'Anggaran', 'route' => route('anggaran.index'), 'visible' => $isWakaOrOperator || $isKepsekOnly],
+        'laporan' => ['label' => 'Laporan', 'route' => route('laporan.index'), 'visible' => $isWakaOrOperator || $isKepsekOnly],
     ];
 
     $navItems = array_filter($allNavItems, fn ($item) => ! empty($item['visible']));
@@ -74,9 +85,11 @@
                     <a href="{{ route('scan') }}" class="flex h-8 w-8 items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 transition" title="Scan QR Aset & Ruang">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="10" x="7" y="7" rx="1"/></svg>
                     </a>
-                    <a href="{{ route('pelaporan') }}" class="relative flex h-8 w-8 items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 transition" title="Portal Pelaporan Kerusakan">
+                    <a href="{{ route('notifikasi.index') }}" class="relative flex h-8 w-8 items-center justify-center rounded-full {{ request()->routeIs('notifikasi.*') ? 'bg-[#1A1A1A] text-white' : 'text-gray-600 hover:bg-gray-100' }} transition" title="Pusat Notifikasi">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-                        <span class="absolute top-1.5 right-2 h-1.5 w-1.5 rounded-full bg-[#F05A28]"></span>
+                        @if ($unreadNotifCount > 0)
+                            <span class="absolute top-1.5 right-2 h-1.5 w-1.5 rounded-full bg-[#F05A28]"></span>
+                        @endif
                     </a>
                     @if ($authUser?->hasRole('waka_sarpras'))
                         <a href="{{ route('pengaturan.index') }}" class="flex h-8 w-8 items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 transition" title="Pengaturan Sistem">
@@ -127,54 +140,64 @@
                         <nav class="flex flex-col gap-1" aria-label="Menu Samping">
                             @php
                                 $isScanRoute = request()->routeIs('scan');
+                                $isNotifRoute = request()->routeIs('notifikasi.*');
                             @endphp
 
-                            <a href="{{ $homeRoute }}" class="sidebar-item flex items-center h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'overview' && ! $isScanRoute ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Beranda">
+                            <a href="{{ $homeRoute }}" class="sidebar-item flex items-center h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'overview' && ! $isScanRoute && ! $isNotifRoute ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="{{ $isTeknisiOnly ? 'Tugas Saya' : ($isKepsekOnly ? 'Ringkasan' : 'Beranda') }}">
                                 <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/></svg>
-                                <span class="sidebar-label ml-3 whitespace-nowrap">Beranda</span>
+                                <span class="sidebar-label ml-3 whitespace-nowrap">{{ $isTeknisiOnly ? 'Tugas Saya' : ($isKepsekOnly ? 'Ringkasan' : 'Beranda') }}</span>
                             </a>
 
-                            @if ($authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
+                            @if ($isWakaOrOperator)
                                 <a href="{{ route('lokasi.index') }}" class="sidebar-item flex items-center h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'lokasi' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Ruangan">
                                     <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
                                     <span class="sidebar-label ml-3 whitespace-nowrap">Ruangan</span>
                                 </a>
                             @endif
 
-                            <a href="{{ route('denah.index') }}" class="sidebar-item flex items-center h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'denah' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Denah">
+                            <a href="{{ route('denah.index') }}" class="sidebar-item flex items-center h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'denah' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="{{ $isTeknisiOnly ? 'Denah Lokasi' : 'Denah' }}">
                                 <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
-                                <span class="sidebar-label ml-3 whitespace-nowrap">Denah</span>
+                                <span class="sidebar-label ml-3 whitespace-nowrap">{{ $isTeknisiOnly ? 'Denah Lokasi' : 'Denah' }}</span>
                             </a>
 
-                            @if ($authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
+                            @if ($isWakaOrOperator)
                                 <a href="{{ route('aset.index') }}" class="sidebar-item flex items-center h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'aset' && ! $isScanRoute ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Aset">
                                     <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 7h.01M17 7h.01M7 17h.01M17 17h.01"/></svg>
                                     <span class="sidebar-label ml-3 whitespace-nowrap">Aset</span>
                                 </a>
-                            @endif
-
-                            @if ($authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi']))
                                 <a href="{{ route('monitoring.index') }}" class="sidebar-item flex items-center h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'monitoring' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Cek Kondisi">
                                     <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                                     <span class="sidebar-label ml-3 whitespace-nowrap">Cek Kondisi</span>
                                 </a>
                             @endif
 
-                            <a href="{{ $authUser?->hasRole('pelapor') ? route('pelaporan') : route('perbaikan.index') }}" class="sidebar-item flex items-center h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'perbaikan' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="{{ $authUser?->hasRole('pelapor') ? 'Lapor Rusak' : 'Perbaikan' }}">
-                                <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
-                                <span class="sidebar-label ml-3 whitespace-nowrap">{{ $authUser?->hasRole('pelapor') ? 'Lapor Rusak' : 'Perbaikan' }}</span>
-                            </a>
+                            @if ($isWakaOrOperator || $isPelaporOnly)
+                                <a href="{{ $isPelaporOnly ? route('pelaporan') : route('perbaikan.index') }}" class="sidebar-item flex items-center h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'perbaikan' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="{{ $isPelaporOnly ? 'Lapor Rusak' : 'Perbaikan' }}">
+                                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
+                                    <span class="sidebar-label ml-3 whitespace-nowrap">{{ $isPelaporOnly ? 'Lapor Rusak' : 'Perbaikan' }}</span>
+                                </a>
+                            @endif
 
-                            @if ($authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'kepala_sekolah']))
+                            @if ($isWakaOrOperator || $isKepsekOnly)
                                 <a href="{{ route('anggaran.index') }}" class="sidebar-item flex items-center h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'anggaran' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Anggaran">
                                     <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-                                    <span class="sidebar-label ml-3 whitespace-nowrap">Anggaran</span>
+                                    <span class="sidebar-label ml-3 whitespace-nowrap">{{ $isKepsekOnly ? 'ACC Anggaran' : 'Anggaran' }}</span>
                                 </a>
                                 <a href="{{ route('laporan.index') }}" class="sidebar-item flex items-center h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'laporan' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Laporan">
                                     <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8M16 13H8M16 17H8"/></svg>
                                     <span class="sidebar-label ml-3 whitespace-nowrap">Laporan</span>
                                 </a>
                             @endif
+
+                            <a href="{{ route('notifikasi.index') }}" class="sidebar-item flex items-center justify-between h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $isNotifRoute ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Notifikasi">
+                                <span class="flex items-center">
+                                    <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                                    <span class="sidebar-label ml-3 whitespace-nowrap">Notifikasi</span>
+                                </span>
+                                @if ($unreadNotifCount > 0)
+                                    <span class="sidebar-label rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $isNotifRoute ? 'bg-[#F05A28] text-white' : 'bg-rose-50 text-rose-600' }}">{{ $unreadNotifCount }}</span>
+                                @endif
+                            </a>
 
                             <a href="{{ route('scan') }}" class="sidebar-item flex items-center h-10 px-3 rounded-xl text-[13px] font-medium transition {{ $isScanRoute ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Scan QR">
                                 <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="10" x="7" y="7" rx="1"/></svg>

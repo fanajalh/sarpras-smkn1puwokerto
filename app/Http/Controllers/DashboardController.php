@@ -199,12 +199,34 @@ class DashboardController extends Controller
 
         $tasks = $baseQuery->latest('assigned_at')->get();
 
+        $activeLocations = $tasks
+            ->filter(fn ($task) => $task->status !== 'selesai' && $task->damageTicket?->room)
+            ->groupBy(fn ($task) => $task->damageTicket->room_id)
+            ->map(function ($group) {
+                $firstTicket = $group->first()->damageTicket;
+                $room = $firstTicket->room;
+                $hasUrgent = $group->contains(fn ($t) => in_array($t->damageTicket?->urgency, ['darurat', 'tinggi'], true));
+
+                return [
+                    'room_id' => $room->id,
+                    'room_code' => $room->code,
+                    'room_name' => $room->name,
+                    'building_name' => $room->building?->name ?? '-',
+                    'floor' => $room->floor,
+                    'tasks_count' => $group->count(),
+                    'has_urgent' => $hasUrgent,
+                    'sample_issue' => $firstTicket->title,
+                ];
+            })
+            ->values();
+
         return view('pages.teknisi-dashboard', compact(
             'tasks',
             'statusFilter',
             'urgentCount',
             'activeCount',
             'completedMonthCount',
+            'activeLocations',
         ));
     }
 

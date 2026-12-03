@@ -146,8 +146,8 @@
                     assetSelect.disabled = false;
                     const matched = allAssetOptions.filter(opt => opt.dataset.roomId === roomId);
                     const defaultLabel = matched.length > 0
-                        ? `-- Pilih Aset (${matched.length} tersedia) / Fisik Ruang --`
-                        : '-- Tidak ada aset (Lapor Fisik Ruangan) --';
+                        ? `-- Barang Tanpa QR / Pilih dari ${matched.length} Aset --`
+                        : '-- Barang Tanpa QR / Kerusakan Fisik Ruangan --';
                     assetSelect.add(new Option(defaultLabel, ''));
 
                     matched.forEach(opt => {

@@ -79,31 +79,77 @@
                         'perlu_perhatian' => 'bg-amber-50 text-amber-700',
                         default => 'bg-rose-50 text-rose-700',
                     };
+
+                    $componentLabels = [
+                        'roof_condition' => 'Atap',
+                        'wall_condition' => 'Dinding',
+                        'floor_condition' => 'Lantai',
+                        'door_window_condition' => 'Pintu/Jendela',
+                        'electrical_condition' => 'Kelistrikan',
+                        'ventilation_condition' => 'Ventilasi/AC',
+                        'furniture_condition' => 'Mebeler',
+                    ];
+                    $issues = [];
+                    if ($latestCheck) {
+                        foreach ($componentLabels as $field => $label) {
+                            $cond = $latestCheck->{$field} ?? 'baik';
+                            if ($cond !== 'baik') {
+                                $issues[] = [
+                                    'label' => $label,
+                                    'cond' => $cond === 'rusak_berat' ? 'Rusak Berat' : 'Rusak Ringan',
+                                    'severe' => $cond === 'rusak_berat',
+                                ];
+                            }
+                        }
+                    }
                 @endphp
-                <div class="rounded-2xl bg-[#F8F9FB] p-4 border border-gray-100">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-[14px] font-semibold text-gray-900">{{ $rm->name }}</span>
-                        <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $pill }}">{{ $statusText }}</span>
+                <div class="rounded-2xl bg-[#F8F9FB] p-4 border border-gray-100 flex flex-col justify-between gap-2.5">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[14px] font-semibold text-gray-900">{{ $rm->name }}</span>
+                            <span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $pill }}">{{ $statusText }}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-[12px] text-gray-500 mb-2">
+                            <span class="truncate pr-2">{{ $latestCheck?->notes ?: ($rm->building?->name ?? 'Belum diperiksa periode ini') }}</span>
+                            <span class="font-bold text-gray-900 tabular-nums">{{ $score }}%</span>
+                        </div>
+                        <div class="h-2 w-full rounded-full bg-gray-200 overflow-hidden mb-2.5">
+                            <div class="h-full rounded-full {{ $bar }}" style="width: {{ max(0, min(100, $score)) }}%;"></div>
+                        </div>
+
+                        @if (count($issues) > 0)
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach ($issues as $iss)
+                                    <span class="rounded-full px-2 py-0.5 text-[10.5px] font-medium {{ $iss['severe'] ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
+                                        {{ $iss['label'] }}: {{ $iss['cond'] }}
+                                    </span>
+                                @endforeach
+                            </div>
+                        @elseif ($latestCheck)
+                            <div class="text-[11px] text-emerald-700 font-medium">Semua 7 komponen fisik kondisi baik</div>
+                        @else
+                            <div class="text-[11px] text-gray-400">Belum ada pemeriksaan pada periode ini</div>
+                        @endif
                     </div>
-                    <div class="flex items-center justify-between text-[12px] text-gray-500 mb-2">
-                        <span class="truncate pr-2">{{ $latestCheck?->notes ?: ($rm->building?->name ?? 'Siap dicek') }}</span>
-                        <span class="font-bold text-gray-900 tabular-nums">{{ $score }}%</span>
-                    </div>
-                    <div class="h-2 w-full rounded-full bg-gray-200 overflow-hidden">
-                        <div class="h-full rounded-full {{ $bar }}" style="width: {{ max(0, min(100, $score)) }}%;"></div>
+
+                    <div class="flex items-center justify-between pt-2 border-t border-gray-200/60 text-[11px]">
+                        <a href="{{ route('denah.index', ['room_id' => $rm->id]) }}" class="font-medium text-gray-500 hover:text-gray-900">Lihat di Denah</a>
+                        <button type="button" data-modal-open="modalInputPemeriksaan" data-prefill-room="{{ $rm->id }}" class="prefill-monitoring-btn font-semibold text-[#111827] hover:text-[#F05A28]">
+                            {{ $latestCheck ? 'Perbarui Cek →' : 'Cek Sekarang →' }}
+                        </button>
                     </div>
                 </div>
             @endforeach
         </div>
     </section>
 
-    <x-simas.modal id="modalInputPemeriksaan" title="Input Pemeriksaan Kondisi Berkala" subtitle="Periode: {{ $activePeriod?->name ?? 'Aktif' }}">
+    <x-simas.modal id="modalInputPemeriksaan" title="Input Pemeriksaan Kondisi Berkala" subtitle="Periode: {{ $activePeriod?->name ?? 'Aktif' }}" max-width="max-w-2xl">
         <form action="{{ route('monitoring.store') }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
             @csrf
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Ruangan</label>
-                    <select name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                    <select id="monitoringRoomSelect" name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
                         @foreach ($rooms as $rm)
                             <option value="{{ $rm->id }}" @selected((string) request('room_id') === (string) $rm->id)>{{ $rm->name }}</option>
                         @endforeach
@@ -112,7 +158,7 @@
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Objek Pemeriksaan</label>
                     <select id="checkTargetSelect" name="check_target" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option value="room">Kondisi Fisik Ruangan</option>
+                        <option value="room">Kondisi Fisik Ruangan (7 Komponen)</option>
                         <option value="asset">Aset di Dalam Ruangan</option>
                     </select>
                 </div>
@@ -126,10 +172,36 @@
                     @endforeach
                 </select>
             </div>
+
+            <!-- 7 Komponen Fisik Ruangan -->
+            <div id="roomComponentsWrapper" class="rounded-2xl bg-[#F8F9FB] p-3.5 border border-gray-200/80">
+                <div class="text-[12px] font-semibold text-gray-800 mb-2.5">Detail Kondisi Komponen Ruangan</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    @foreach ([
+                        'roof_condition' => 'Atap & Plafon',
+                        'wall_condition' => 'Dinding',
+                        'floor_condition' => 'Lantai',
+                        'door_window_condition' => 'Pintu & Jendela',
+                        'electrical_condition' => 'Kelistrikan & Lampu',
+                        'ventilation_condition' => 'Ventilasi & AC',
+                        'furniture_condition' => 'Mebeler (Meja/Kursi)',
+                    ] as $field => $label)
+                        <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-3 py-1.5 border border-gray-100">
+                            <span class="text-[11.5px] font-medium text-gray-700">{{ $label }}</span>
+                            <select name="{{ $field }}" class="room-comp-select simas-select rounded-lg px-2.5 py-1 text-[11.5px]">
+                                <option value="baik">Baik</option>
+                                <option value="rusak_ringan">Rusak Ringan</option>
+                                <option value="rusak_berat">Rusak Berat</option>
+                            </select>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Status Hasil Cek</label>
-                    <select name="result_status" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                    <select id="monitoringResultStatus" name="result_status" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
                         <option value="layak">Layak / Baik</option>
                         <option value="perhatian">Perhatian / Rusak Ringan</option>
                         <option value="rusak_berat">Rusak Berat</option>
@@ -137,12 +209,12 @@
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Skor Kelayakan (%)</label>
-                    <input type="number" name="feasibility_score" min="0" max="100" value="90" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input id="monitoringScoreInput" type="number" name="feasibility_score" min="0" max="100" value="100" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
             </div>
             <div>
-                <label class="block text-[12px] font-medium text-gray-600 mb-1">Catatan Temuan</label>
-                <textarea rows="2" name="notes" placeholder="Contoh: Lampu depan berkedip, plafon aman..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Catatan Temuan Spesifik</label>
+                <textarea rows="2" name="notes" placeholder="Contoh: Atap sudut barat bocor saat hujan, 2 lampu mati..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
             </div>
             <x-simas.photo-uploader name="photo" label="Foto Dokumentasi (Opsional)" :max="1" :max-mb="4" :compact="true" />
             <div class="flex justify-end gap-2 pt-2">
@@ -156,13 +228,46 @@
         (function () {
             const targetSelect = document.getElementById('checkTargetSelect');
             const assetWrap = document.getElementById('assetSelectWrapper');
-            if (!targetSelect || !assetWrap) return;
+            const compWrap = document.getElementById('roomComponentsWrapper');
+            const roomSelect = document.getElementById('monitoringRoomSelect');
+            const compSelects = document.querySelectorAll('.room-comp-select');
+            const scoreInput = document.getElementById('monitoringScoreInput');
+            const statusSelect = document.getElementById('monitoringResultStatus');
 
-            const sync = () => {
-                assetWrap.classList.toggle('hidden', targetSelect.value !== 'asset');
+            if (targetSelect && assetWrap && compWrap) {
+                const syncTarget = () => {
+                    const isAsset = targetSelect.value === 'asset';
+                    assetWrap.classList.toggle('hidden', !isAsset);
+                    compWrap.classList.toggle('hidden', isAsset);
+                };
+                targetSelect.addEventListener('change', syncTarget);
+                syncTarget();
+            }
+
+            const recalcScore = () => {
+                if (!compSelects.length || !scoreInput || !statusSelect) return;
+                let total = 0;
+                let hasBerat = false;
+                let hasRingan = false;
+                compSelects.forEach(s => {
+                    if (s.value === 'baik') total += 100;
+                    else if (s.value === 'rusak_ringan') { total += 65; hasRingan = true; }
+                    else { total += 25; hasBerat = true; }
+                });
+                const avg = Math.round(total / compSelects.length);
+                scoreInput.value = avg;
+                statusSelect.value = hasBerat || avg < 60 ? 'rusak_berat' : (hasRingan || avg < 85 ? 'perhatian' : 'layak');
             };
-            targetSelect.addEventListener('change', sync);
-            sync();
+
+            compSelects.forEach(s => s.addEventListener('change', recalcScore));
+
+            document.querySelectorAll('.prefill-monitoring-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (roomSelect && btn.dataset.prefillRoom) {
+                        roomSelect.value = btn.dataset.prefillRoom;
+                    }
+                });
+            });
         })();
     </script>
 </x-simas.app-shell>

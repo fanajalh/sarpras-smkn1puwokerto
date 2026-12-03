@@ -31,11 +31,12 @@
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">2. Aset Spesifik di Ruangan (Opsional)</label>
                     <select id="pelaporanAssetSelect" name="asset_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px]" data-selected="{{ old('asset_id', $selectedAssetId) }}">
-                        <option value="">-- Kerusakan Fisik Ruangan (Tanpa Aset) --</option>
+                        <option value="">-- Barang Tanpa Stiker QR / Kerusakan Fisik Ruangan --</option>
                         @foreach ($assets as $a)
                             <option value="{{ $a->id }}" data-room-id="{{ $a->room_id }}" @selected((string) old('asset_id', $selectedAssetId) === (string) $a->id)>{{ $a->inventory_code }} — {{ $a->name }}</option>
                         @endforeach
                     </select>
+                    <p class="text-[11px] text-gray-400 mt-1">Jika barang belum ada stiker QR (atau rusak fisik bangunan seperti atap/lampu), biarkan opsi di atas dan tulis nama barangnya di judul keluhan.</p>
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Tingkat Urgensi</label>
@@ -120,8 +121,8 @@
                 assetSelect.disabled = false;
                 const matched = allAssetOptions.filter(opt => opt.dataset.roomId === roomId);
                 const defaultLabel = matched.length > 0
-                    ? `-- Pilih Aset (${matched.length} tersedia) / Fisik Ruang --`
-                    : '-- Tidak ada aset (Lapor Fisik Ruangan) --';
+                    ? `-- Barang Tanpa QR / Pilih dari ${matched.length} Aset --`
+                    : '-- Barang Tanpa QR / Kerusakan Fisik Ruangan --';
                 assetSelect.add(new Option(defaultLabel, ''));
 
                 matched.forEach(opt => {
