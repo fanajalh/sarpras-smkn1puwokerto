@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Department;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,42 +53,6 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended($this->homeRouteFor($user));
-    }
-
-    public function showRegister(): View
-    {
-        $departments = Department::query()->where('is_active', true)->orderBy('name')->get();
-
-        return view('pages.register', compact('departments'));
-    }
-
-    public function register(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'department_id' => ['nullable', 'exists:departments,id'],
-            'password' => ['required', 'confirmed', PasswordRule::min(8)],
-        ], [
-            'email.unique' => 'Email sudah terdaftar.',
-            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
-        ]);
-
-        $user = User::query()->create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'username' => Str::before($validated['email'], '@').'-'.Str::lower(Str::random(4)),
-            'department_id' => $validated['department_id'] ?? null,
-            'password' => $validated['password'],
-            'is_active' => true,
-        ]);
-
-        $user->assignRole('pelapor');
-
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return redirect()->route('pelaporan')->with('success', 'Akun berhasil dibuat. Selamat datang di SIMAS Sekolah.');
     }
 
     public function logout(Request $request): RedirectResponse

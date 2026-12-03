@@ -58,8 +58,8 @@
             </button>
         </form>
 
-        <div class="mt-5 pt-5 border-t border-gray-100 text-center text-[12.5px] text-gray-500">
-            Belum punya akun? <a href="{{ route('register') }}" class="font-semibold text-[#111827] hover:underline">Daftar di sini</a>
+        <div class="mt-5 pt-5 border-t border-gray-100 text-center text-[12px] text-gray-400">
+            Akun dikelola oleh Waka Sarpras / Admin Sekolah.
         </div>
     </div>
 </body>
