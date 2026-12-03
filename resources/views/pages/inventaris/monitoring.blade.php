@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Monitoring & Pemetaan Ruang — SIMAS Sekolah" active-nav="monitoring">
+<x-simas.app-shell title="Monitoring & Pemetaan Ruang — E-Sarpras" active-nav="monitoring">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Monitoring &amp; Pemetaan Ruangan</h1>
@@ -167,7 +167,7 @@
             <div id="assetSelectWrapper" class="hidden">
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Pilih Aset yang Diperiksa</label>
                 <select name="asset_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                    <option value="">-- Pilih Aset --</option>
+                    <option value="">Pilih Aset</option>
                     @foreach ($assets as $a)
                         <option value="{{ $a->id }}" @selected((string) request('asset_id') === (string) $a->id)>{{ $a->inventory_code }} — {{ $a->name }}</option>
                     @endforeach

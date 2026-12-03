@@ -1,6 +1,6 @@
 @props([
     'activeNav' => 'pelaporan',
-    'title' => 'SIMAS Sekolah — Portal Layanan & QR',
+    'title' => 'E-Sarpras — Portal Layanan & QR',
 ])
 
 <!DOCTYPE html>
@@ -23,7 +23,7 @@
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M17 7H8M17 7V16"/></svg>
                 </span>
                 <div>
-                    <div class="text-[15px] font-bold tracking-tight text-[#111827] leading-none">SIMAS SEKOLAH</div>
+                    <div class="text-[15px] font-bold tracking-tight text-[#111827] leading-none">E-SARPRAS</div>
                     <div class="text-[11px] text-gray-400 mt-0.5">Portal Pelaporan &amp; QR • SMKN 1 Purwokerto</div>
                 </div>
             </a>

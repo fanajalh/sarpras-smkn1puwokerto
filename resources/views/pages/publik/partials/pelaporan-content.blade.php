@@ -37,7 +37,7 @@
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">1. Ruangan / Lokasi</label>
                 <select id="pelaporanRoomSelect" name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px]" required>
-                    <option value="">-- Pilih Ruangan --</option>
+                    <option value="">Pilih Ruangan</option>
                     @foreach ($rooms as $r)
                         @php $cnt = $assetCountByRoom[$r->id] ?? 0; @endphp
                         <option value="{{ $r->id }}" @selected((string) old('room_id', $selectedRoomId) === (string) $r->id)>{{ $r->name }} — {{ $r->building?->name ?? '-' }}{{ $cnt > 0 ? " ({$cnt} aset)" : '' }}</option>
@@ -47,7 +47,7 @@
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">2. Aset Spesifik di Ruangan (Opsional)</label>
                 <select id="pelaporanAssetSelect" name="asset_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px]" data-selected="{{ old('asset_id', $selectedAssetId) }}">
-                    <option value="">-- Barang Tanpa Stiker QR / Kerusakan Fisik Ruangan --</option>
+                    <option value="">Barang Tanpa Stiker QR / Kerusakan Fisik Ruangan</option>
                     @foreach ($assets as $a)
                         <option value="{{ $a->id }}" data-room-id="{{ $a->room_id }}" @selected((string) old('asset_id', $selectedAssetId) === (string) $a->id)>{{ $a->inventory_code }} — {{ $a->name }}</option>
                     @endforeach
@@ -165,15 +165,15 @@
 
             if (!roomId) {
                 assetSelect.disabled = true;
-                assetSelect.add(new Option('-- Pilih ruangan terlebih dahulu --', ''));
+                assetSelect.add(new Option('Pilih ruangan terlebih dahulu', ''));
                 return;
             }
 
             assetSelect.disabled = false;
             const matched = allAssetOptions.filter(opt => opt.dataset.roomId === roomId);
             const defaultLabel = matched.length > 0
-                ? `-- Barang Tanpa QR / Pilih dari ${matched.length} Aset --`
-                : '-- Barang Tanpa QR / Kerusakan Fisik Ruangan --';
+                ? `Barang Tanpa QR / Pilih dari ${matched.length} Aset`
+                : 'Barang Tanpa QR / Kerusakan Fisik Ruangan';
             assetSelect.add(new Option(defaultLabel, ''));
 
             matched.forEach(opt => {

@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Detail Aset — SIMAS Sekolah" active-nav="aset">
+<x-simas.app-shell title="Detail Aset — E-Sarpras" active-nav="aset">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <a href="{{ route('aset.index') }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900">
@@ -10,10 +10,11 @@
         <div class="flex flex-wrap items-center gap-2.5">
             <a href="{{ route('pelaporan', ['room_id' => $asset->room_id, 'asset_id' => $asset->id]) }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50">Lapor Rusak</a>
             @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
-                <button type="button" data-modal-open="modalEditDetailAset" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50">Edit</button>
+                <a href="{{ route('aset.edit', ['asset' => $asset, 'from' => 'detail']) }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50">Edit</a>
                 <button type="button" data-modal-open="modalHapusDetailAset" class="rounded-full bg-rose-50 px-4 py-2 text-[12.5px] font-medium text-rose-600 hover:bg-rose-100">Hapus</button>
                 <button type="button" data-modal-open="modalMutasiDetail" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50">Mutasi Ruang</button>
                 @if (! empty($asset->batch_code) && ($batchCount ?? 1) > 1)
+                    <a href="{{ route('aset.index', ['batch' => $asset->batch_code]) }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50">Lihat {{ $batchCount }} Unit Set</a>
                     <a href="{{ route('aset.cetak-qr', ['batch' => $asset->batch_code]) }}" class="rounded-full bg-[#1A1A1A] px-4 py-2 text-[12.5px] font-medium text-white hover:bg-black">Cetak QR Set ({{ $batchCount }} Unit)</a>
                 @else
                     <button type="button" data-modal-open="modalPecahSet" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50">Pecah Jadi Set</button>
@@ -167,89 +168,6 @@
                 </form>
             </x-simas.modal>
         @endif
-
-        <x-simas.modal id="modalEditDetailAset" title="Edit Aset {{ $asset->inventory_code }}" subtitle="Perbarui informasi atau foto barang" max-width="max-w-2xl">
-            <form action="{{ route('aset.update', $asset) }}" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
-                @csrf
-                @method('PUT')
-                <input type="hidden" name="category_id" value="{{ $asset->category_id }}" />
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Inventaris</label>
-                        <input type="text" name="inventory_code" value="{{ $asset->inventory_code }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" required />
-                    </div>
-                    <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Barang</label>
-                        <input type="text" name="name" value="{{ $asset->name }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" required />
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Ruangan</label>
-                        <select name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                            @foreach ($rooms as $r)
-                                <option value="{{ $r->id }}" @selected($r->id === $asset->room_id)>{{ $r->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Kondisi</label>
-                        <select name="current_condition" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                            <option value="baik" @selected($asset->current_condition === 'baik')>Baik</option>
-                            <option value="rusak_ringan" @selected($asset->current_condition === 'rusak_ringan')>Rusak Ringan</option>
-                            <option value="rusak_berat" @selected($asset->current_condition === 'rusak_berat')>Rusak Berat</option>
-                            <option value="hilang" @selected($asset->current_condition === 'hilang')>Hilang</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Status</label>
-                        <select name="status" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                            <option value="aktif" @selected($asset->status === 'aktif')>Aktif</option>
-                            <option value="dalam_perbaikan" @selected($asset->status === 'dalam_perbaikan')>Dalam Perbaikan</option>
-                            <option value="afkir" @selected($asset->status === 'afkir')>Afkir</option>
-                            <option value="hilang" @selected($asset->status === 'hilang')>Hilang</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Sumber Dana</label>
-                        <select name="funding_source" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                            <option value="bos" @selected($asset->funding_source === 'bos')>BOS</option>
-                            <option value="apbd" @selected($asset->funding_source === 'apbd')>APBD</option>
-                            <option value="komite" @selected($asset->funding_source === 'komite')>Komite</option>
-                            <option value="hibah" @selected($asset->funding_source === 'hibah')>Hibah</option>
-                            <option value="lainnya" @selected($asset->funding_source === 'lainnya')>Lainnya</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Tahun</label>
-                        <input type="number" name="procurement_year" value="{{ $asset->procurement_year }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" required />
-                    </div>
-                    <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Nilai Perolehan (Rp)</label>
-                        <input type="number" name="acquisition_cost" value="{{ (float) $asset->acquisition_cost }}" min="0" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" required />
-                    </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Merek</label>
-                        <input type="text" name="brand" value="{{ $asset->brand }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" />
-                    </div>
-                    <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Nomor Seri</label>
-                        <input type="text" name="serial_number" value="{{ $asset->serial_number }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" />
-                    </div>
-                </div>
-                <div>
-                    <x-simas.photo-uploader name="photo" label="Upload / Ganti Foto Barang" :max="1" :max-mb="4" :compact="true" />
-                </div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
-                    <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Perubahan</button>
-                </div>
-            </form>
-        </x-simas.modal>
 
         <x-simas.modal id="modalHapusDetailAset" title="Hapus Aset" subtitle="Aset yang dihapus akan diarsipkan dari daftar aktif">
             <form action="{{ route('aset.destroy', $asset) }}" method="POST" class="flex flex-col gap-4">

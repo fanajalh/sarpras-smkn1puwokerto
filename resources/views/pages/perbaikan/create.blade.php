@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Buat Laporan Kerusakan — SIMAS Sekolah" active-nav="perbaikan">
+<x-simas.app-shell title="Buat Laporan Kerusakan — E-Sarpras" active-nav="perbaikan">
     @php
         $assetCountByRoom = $assets->groupBy('room_id')->map->count();
     @endphp
@@ -30,7 +30,7 @@
                     <div>
                         <label class="block text-[12.5px] font-medium text-gray-700 mb-1.5">1. Ruangan / Lokasi <span class="text-[#F05A28]">*</span></label>
                         <select id="createRoomSelect" name="room_id" data-searchable="true" data-search-placeholder="Cari nama ruangan..." class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[13px]" required>
-                            <option value="">-- Pilih Ruangan --</option>
+                            <option value="">Pilih Ruangan</option>
                             @foreach ($rooms as $r)
                                 @php $cnt = $assetCountByRoom[$r->id] ?? 0; @endphp
                                 <option value="{{ $r->id }}" @selected((string) old('room_id', $selectedRoomId) === (string) $r->id)>
@@ -46,7 +46,7 @@
                     <div>
                         <label class="block text-[12.5px] font-medium text-gray-700 mb-1.5">2. Aset di Ruangan (Opsional)</label>
                         <select id="createAssetSelect" name="asset_id" data-searchable="true" data-search-placeholder="Cari kode atau nama aset..." data-selected="{{ old('asset_id', $selectedAssetId) }}" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[13px]" disabled>
-                            <option value="">-- Pilih ruangan terlebih dahulu --</option>
+                            <option value="">Pilih ruangan terlebih dahulu</option>
                             @foreach ($assets as $a)
                                 <option value="{{ $a->id }}" data-room-id="{{ $a->room_id }}">
                                     {{ $a->inventory_code }} — {{ $a->name }}
@@ -138,7 +138,7 @@
 
                     if (!roomId) {
                         assetSelect.disabled = true;
-                        assetSelect.add(new Option('-- Pilih ruangan terlebih dahulu --', ''));
+                        assetSelect.add(new Option('Pilih ruangan terlebih dahulu', ''));
                         assetSelect.dispatchEvent(new Event('change'));
                         return;
                     }
@@ -146,8 +146,8 @@
                     assetSelect.disabled = false;
                     const matched = allAssetOptions.filter(opt => opt.dataset.roomId === roomId);
                     const defaultLabel = matched.length > 0
-                        ? `-- Barang Tanpa QR / Pilih dari ${matched.length} Aset --`
-                        : '-- Barang Tanpa QR / Kerusakan Fisik Ruangan --';
+                        ? `Barang Tanpa QR / Pilih dari ${matched.length} Aset`
+                        : 'Barang Tanpa QR / Kerusakan Fisik Ruangan';
                     assetSelect.add(new Option(defaultLabel, ''));
 
                     matched.forEach(opt => {

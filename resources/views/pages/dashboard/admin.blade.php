@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Dashboard — SIMAS Sekolah" active-nav="overview">
+<x-simas.app-shell title="Dashboard — E-Sarpras" active-nav="overview">
     <!-- Hero Greeting -->
     <div class="mb-5">
         <h1 class="text-[28px] md:text-[32px] font-semibold tracking-tight text-[#111827] leading-tight">
@@ -197,7 +197,7 @@
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Penerima di Ruangan Tujuan</label>
                     <select name="received_by" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option value="">-- Opsional --</option>
+                        <option value="">Opsional</option>
                         @foreach ($users as $u)
                             <option value="{{ $u->id }}">{{ $u->name }}</option>
                         @endforeach

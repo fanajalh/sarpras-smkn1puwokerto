@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Inventarisasi Aset — SIMAS Sekolah" active-nav="aset">
+<x-simas.app-shell title="Inventarisasi Aset — E-Sarpras" active-nav="aset">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Inventarisasi Aset</h1>
@@ -51,84 +51,136 @@
             </div>
         </form>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+        @if ($batch !== '' && $activeBatchInfo)
+            <div class="mb-4 rounded-2xl border border-[#F05A28]/20 bg-[#FFF8F5] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="rounded-full bg-[#F05A28] px-2.5 py-0.5 text-[10.5px] font-semibold text-white">Set {{ $activeBatchInfo['total'] }} Unit</span>
+                        <span class="text-[14px] font-semibold text-[#111827]">{{ $activeBatchInfo['base_name'] }}</span>
+                    </div>
+                    <p class="text-[12px] text-gray-600 mt-1 tabular-nums">
+                        Kode Unit: {{ $activeBatchInfo['first_code'] }} s.d. {{ $activeBatchInfo['last_code'] }} • {{ $activeBatchInfo['room_name'] }}
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('aset.index', array_filter(['room_id' => $roomId, 'funding_source' => $fundingSource, 'condition' => $condition])) }}" class="rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-[12px] font-medium text-gray-700 hover:bg-gray-50">
+                        Kembali ke Ringkasan
+                    </a>
+                    <a href="{{ route('aset.cetak-qr', ['batch' => $batch]) }}" class="rounded-full bg-[#1A1A1A] px-4 py-1.5 text-[12px] font-medium text-white hover:bg-black">
+                        Cetak Semua QR ({{ $activeBatchInfo['total'] }} Stiker)
+                    </a>
+                </div>
+            </div>
+        @endif
+
+        <div class="w-full overflow-x-auto">
+            <table class="w-full table-auto text-left border-collapse">
                 <thead>
-                    <tr class="bg-[#F8F9FB] text-[11.5px] font-medium text-gray-500">
-                        <th class="py-3 pl-4 pr-3 rounded-l-xl">Kode Aset</th>
-                        <th class="py-3 px-3">Nama Barang</th>
-                        <th class="py-3 px-3">Kategori</th>
-                        <th class="py-3 px-3">Lokasi</th>
-                        <th class="py-3 px-3">Sumber Dana</th>
-                        <th class="py-3 px-3">Tahun</th>
-                        <th class="py-3 px-3">Nilai Perolehan</th>
-                        <th class="py-3 px-3">Kondisi</th>
-                        <th class="py-3 pr-4 rounded-r-xl text-right">Aksi</th>
+                    <tr class="bg-[#F8F9FB] text-[11px] font-medium text-gray-500 whitespace-nowrap">
+                        <th class="py-3 pl-3.5 pr-2 rounded-l-xl">Kode Aset</th>
+                        <th class="py-3 px-2">Nama Barang</th>
+                        <th class="hidden 2xl:table-cell py-3 px-2">Kategori</th>
+                        <th class="py-3 px-2">Lokasi</th>
+                        <th class="hidden xl:table-cell py-3 px-2">Sumber Dana</th>
+                        <th class="hidden xl:table-cell py-3 px-2">Tahun</th>
+                        <th class="py-3 px-2">Nilai Perolehan</th>
+                        <th class="py-3 px-2">Kondisi</th>
+                        <th class="py-3 pl-2 pr-3.5 rounded-r-xl text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100 text-[12.5px]">
+                <tbody class="divide-y divide-gray-100 text-[12px]">
                     @forelse ($assets as $a)
                         @php
+                            $summary = ! empty($a->batch_code) ? ($batchSummaries[$a->batch_code] ?? null) : null;
+                            $isBatchRow = $isGroupedMode && $summary && ($summary['total'] ?? 0) > 1;
                             $dot = match($a->current_condition) {
                                 'baik' => ['text-emerald-600', 'bg-emerald-500'],
                                 'rusak_ringan' => ['text-amber-600', 'bg-amber-500'],
                                 default => ['text-rose-600', 'bg-rose-500'],
                             };
                         @endphp
-                        <tr class="hover:bg-gray-50/70 transition">
-                            <td class="py-3.5 pl-4 pr-3 font-semibold text-gray-900 tabular-nums">{{ $a->inventory_code }}</td>
-                            <td class="py-3.5 px-3 font-medium text-gray-900">
-                                <div>{{ $a->name }}</div>
-                                @if (! empty($a->batch_code) && ($batchCounts[$a->batch_code] ?? 0) > 1)
-                                    <a href="{{ route('aset.cetak-qr', ['batch' => $a->batch_code]) }}" class="inline-flex items-center gap-1 mt-0.5 text-[10.5px] font-semibold text-[#F05A28] hover:underline">
-                                        <span>Set {{ $batchCounts[$a->batch_code] }} Unit • Cetak Semua QR</span>
-                                        <x-simas.icon name="arrow-right" class="w-3 h-3" />
-                                    </a>
-                                @endif
-                            </td>
-                            <td class="py-3.5 px-3 text-gray-500">{{ $a->category?->name ?? '-' }}</td>
-                            <td class="py-3.5 px-3 text-gray-700">{{ $a->room?->name ?? '-' }}</td>
-                            <td class="py-3.5 px-3"><span class="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-medium text-gray-700">{{ $a->fundingSourceLabel() }}</span></td>
-                            <td class="py-3.5 px-3 text-gray-500 tabular-nums">{{ $a->procurement_year }}</td>
-                            <td class="py-3.5 px-3 font-medium text-gray-800 tabular-nums">{{ \App\Support\SimasFormat::rupiah($a->acquisition_cost) }}</td>
-                            <td class="py-3.5 px-3">
-                                <span class="inline-flex items-center gap-1.5 font-medium {{ $dot[0] }}">
-                                    <span class="h-1.5 w-1.5 rounded-full {{ $dot[1] }}"></span>{{ $a->conditionLabel() }}
-                                </span>
-                            </td>
-                            <td class="py-3.5 pr-4 text-right whitespace-nowrap space-x-1">
-                                <a href="{{ route('aset.show', $a) }}" class="inline-block rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Detail &amp; QR</a>
-                                <button
-                                    type="button"
-                                    data-modal-open="modalEditAset"
-                                    data-update-url="{{ route('aset.update', $a) }}"
-                                    data-code="{{ $a->inventory_code }}"
-                                    data-name="{{ $a->name }}"
-                                    data-category="{{ $a->category_id }}"
-                                    data-room="{{ $a->room_id }}"
-                                    data-condition="{{ $a->current_condition }}"
-                                    data-status="{{ $a->status }}"
-                                    data-funding="{{ $a->funding_source }}"
-                                    data-year="{{ $a->procurement_year }}"
-                                    data-cost="{{ (float) $a->acquisition_cost }}"
-                                    data-brand="{{ $a->brand }}"
-                                    data-serial="{{ $a->serial_number }}"
-                                    data-notes="{{ $a->notes }}"
-                                    data-photo-url="{{ $a->photo_path ? asset('storage/'.$a->photo_path) : '' }}"
-                                    class="edit-asset-btn rounded-full bg-[#1A1A1A] px-3 py-1 text-[11px] font-medium text-white hover:bg-black"
-                                >
-                                    Edit
-                                </button>
-                                <button
-                                    type="button"
-                                    data-modal-open="modalHapusAset"
-                                    data-delete-url="{{ route('aset.destroy', $a) }}"
-                                    data-asset-label="{{ $a->inventory_code }} — {{ $a->name }}"
-                                    class="delete-asset-btn rounded-full bg-rose-50 px-3 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-100"
-                                >
-                                    Hapus
-                                </button>
-                            </td>
+                        <tr class="hover:bg-gray-50/70 transition align-middle">
+                            @if ($isBatchRow)
+                                <td class="py-3 pl-3.5 pr-2 font-semibold text-gray-900 tabular-nums whitespace-nowrap">
+                                    <div>{{ $summary['first_code'] }}</div>
+                                    <div class="text-[10.5px] font-normal text-gray-400">s.d. {{ $summary['last_code'] }}</div>
+                                </td>
+                                <td class="py-3 px-2 font-medium text-gray-900">
+                                    <div class="leading-snug">{{ $summary['base_name'] }}</div>
+                                    <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                        <span class="inline-flex items-center rounded-full bg-[#FFF3ED] px-2 py-0.5 text-[10.5px] font-semibold text-[#F05A28] whitespace-nowrap">
+                                            Set {{ $summary['total'] }} Unit
+                                        </span>
+                                        <span class="2xl:hidden text-[10.5px] font-normal text-gray-400">{{ $a->category?->name ?? '-' }}</span>
+                                    </div>
+                                </td>
+                                <td class="hidden 2xl:table-cell py-3 px-2 text-gray-500">{{ $a->category?->name ?? '-' }}</td>
+                                <td class="py-3 px-2 text-gray-700 leading-snug">{{ $a->room?->name ?? '-' }}</td>
+                                <td class="hidden xl:table-cell py-3 px-2 whitespace-nowrap"><span class="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-medium text-gray-700">{{ $a->fundingSourceLabel() }}</span></td>
+                                <td class="hidden xl:table-cell py-3 px-2 text-gray-500 tabular-nums whitespace-nowrap">{{ $a->procurement_year }}</td>
+                                <td class="py-3 px-2 font-medium text-gray-800 tabular-nums whitespace-nowrap">
+                                    <div>{{ \App\Support\SimasFormat::rupiah($summary['unit_cost']) }}<span class="text-[10.5px] font-normal text-gray-400"> / unit</span></div>
+                                    <div class="text-[10.5px] font-normal text-gray-400">Total {{ \App\Support\SimasFormat::rupiah($summary['total_cost']) }}</div>
+                                </td>
+                                <td class="py-3 px-2 whitespace-nowrap">
+                                    <div class="flex flex-col gap-0.5 text-[11px] font-medium tabular-nums">
+                                        @if (($summary['conditions']['baik'] ?? 0) > 0)
+                                            <span class="inline-flex items-center gap-1.5 text-emerald-600 whitespace-nowrap"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"></span>{{ $summary['conditions']['baik'] }} Baik</span>
+                                        @endif
+                                        @if (($summary['conditions']['rusak_ringan'] ?? 0) > 0)
+                                            <span class="inline-flex items-center gap-1.5 text-amber-600 whitespace-nowrap"><span class="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0"></span>{{ $summary['conditions']['rusak_ringan'] }} Rusak Ringan</span>
+                                        @endif
+                                        @if ((($summary['conditions']['rusak_berat'] ?? 0) + ($summary['conditions']['hilang'] ?? 0)) > 0)
+                                            <span class="inline-flex items-center gap-1.5 text-rose-600 whitespace-nowrap"><span class="h-1.5 w-1.5 rounded-full bg-rose-500 shrink-0"></span>{{ ($summary['conditions']['rusak_berat'] ?? 0) + ($summary['conditions']['hilang'] ?? 0) }} Rusak Berat / Hilang</span>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="py-3 pl-2 pr-3.5 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center justify-end gap-1">
+                                        <a href="{{ route('aset.index', array_filter(['batch' => $a->batch_code, 'room_id' => $roomId, 'funding_source' => $fundingSource, 'condition' => $condition])) }}" class="inline-flex items-center rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Detail ({{ $summary['total'] }} Unit)</a>
+                                        <a href="{{ route('aset.cetak-qr', ['batch' => $a->batch_code]) }}" class="inline-flex items-center rounded-full bg-[#1A1A1A] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-black">Cetak QR ({{ $summary['total'] }})</a>
+                                    </div>
+                                </td>
+                            @else
+                                <td class="py-3 pl-3.5 pr-2 font-semibold text-gray-900 tabular-nums whitespace-nowrap">{{ $a->inventory_code }}</td>
+                                <td class="py-3 px-2 font-medium text-gray-900">
+                                    <div class="leading-snug">{{ $a->name }}</div>
+                                    <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                                        <span class="2xl:hidden text-[10.5px] font-normal text-gray-400">{{ $a->category?->name ?? '-' }}</span>
+                                        @if (! empty($a->batch_code) && ($batchCounts[$a->batch_code] ?? 0) > 1 && $batch === '')
+                                            <a href="{{ route('aset.index', ['batch' => $a->batch_code]) }}" class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#F05A28] hover:underline whitespace-nowrap">
+                                                <span>Lihat Set ({{ $batchCounts[$a->batch_code] }} Unit)</span>
+                                                <x-simas.icon name="arrow-right" class="w-3 h-3" />
+                                            </a>
+                                        @endif
+                                    </div>
+                                </td>
+                                <td class="hidden 2xl:table-cell py-3 px-2 text-gray-500">{{ $a->category?->name ?? '-' }}</td>
+                                <td class="py-3 px-2 text-gray-700 leading-snug">{{ $a->room?->name ?? '-' }}</td>
+                                <td class="hidden xl:table-cell py-3 px-2 whitespace-nowrap"><span class="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-medium text-gray-700">{{ $a->fundingSourceLabel() }}</span></td>
+                                <td class="hidden xl:table-cell py-3 px-2 text-gray-500 tabular-nums whitespace-nowrap">{{ $a->procurement_year }}</td>
+                                <td class="py-3 px-2 font-medium text-gray-800 tabular-nums whitespace-nowrap">{{ \App\Support\SimasFormat::rupiah($a->acquisition_cost) }}</td>
+                                <td class="py-3 px-2 whitespace-nowrap">
+                                    <span class="inline-flex items-center gap-1.5 font-medium {{ $dot[0] }} whitespace-nowrap">
+                                        <span class="h-1.5 w-1.5 rounded-full {{ $dot[1] }} shrink-0"></span>{{ $a->conditionLabel() }}
+                                    </span>
+                                </td>
+                                <td class="py-3 pl-2 pr-3.5 text-right whitespace-nowrap">
+                                    <div class="inline-flex items-center justify-end gap-1">
+                                        <a href="{{ route('aset.show', $a) }}" class="inline-flex items-center rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Detail &amp; QR</a>
+                                        <a href="{{ route('aset.edit', ['asset' => $a, 'from' => 'index']) }}" class="inline-flex items-center rounded-full bg-[#1A1A1A] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-black">Edit</a>
+                                        <button
+                                            type="button"
+                                            data-modal-open="modalHapusAset"
+                                            data-delete-url="{{ route('aset.destroy', $a) }}"
+                                            data-asset-label="{{ $a->inventory_code }} — {{ $a->name }}"
+                                            class="delete-asset-btn inline-flex items-center rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-100"
+                                        >
+                                            Hapus
+                                        </button>
+                                    </div>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
@@ -143,109 +195,6 @@
             <div class="mt-4">{{ $assets->links() }}</div>
         @endif
     </section>
-
-    <x-simas.modal id="modalEditAset" title="Edit Data Aset" subtitle="Perbarui informasi inventaris, lokasi, kondisi, atau foto barang" max-width="max-w-2xl">
-        <form id="editAssetForm" action="#" method="POST" enctype="multipart/form-data" class="flex flex-col gap-3.5">
-            @csrf
-            @method('PUT')
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Inventaris</label>
-                    <input id="editAssetCode" type="text" name="inventory_code" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
-                </div>
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Barang</label>
-                    <input id="editAssetName" type="text" name="name" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
-                </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Lokasi Ruangan</label>
-                    <select id="editAssetRoom" name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                        @foreach ($rooms as $r)
-                            <option value="{{ $r->id }}">{{ $r->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kategori</label>
-                    <select id="editAssetCategory" name="category_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                        @foreach ($categories as $cat)
-                            <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kondisi Saat Ini</label>
-                    <select id="editAssetCondition" name="current_condition" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                        <option value="baik">Baik</option>
-                        <option value="rusak_ringan">Rusak Ringan</option>
-                        <option value="rusak_berat">Rusak Berat</option>
-                        <option value="hilang">Hilang</option>
-                    </select>
-                </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Status</label>
-                    <select id="editAssetStatus" name="status" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                        <option value="aktif">Aktif</option>
-                        <option value="dalam_perbaikan">Dalam Perbaikan</option>
-                        <option value="afkir">Afkir</option>
-                        <option value="hilang">Hilang</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Sumber Dana</label>
-                    <select id="editAssetFunding" name="funding_source" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                        <option value="bos">BOS</option>
-                        <option value="apbd">APBD</option>
-                        <option value="komite">Komite</option>
-                        <option value="hibah">Hibah</option>
-                        <option value="lainnya">Lainnya</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Tahun</label>
-                    <input id="editAssetYear" type="number" name="procurement_year" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" required />
-                </div>
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Nilai (Rp)</label>
-                    <input id="editAssetCost" type="number" name="acquisition_cost" min="0" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" required />
-                </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Merek</label>
-                    <input id="editAssetBrand" type="text" name="brand" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" />
-                </div>
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Nomor Seri</label>
-                    <input id="editAssetSerial" type="text" name="serial_number" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" />
-                </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Catatan</label>
-                    <textarea id="editAssetNotes" rows="3" name="notes" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]"></textarea>
-                    <div id="editAssetExistingPhotoWrap" class="hidden mt-2 flex items-center gap-3 rounded-xl bg-[#F8F9FB] p-2 border border-gray-200">
-                        <img id="editAssetExistingPhoto" src="" alt="Foto Saat Ini" class="h-12 w-12 rounded-lg object-cover shrink-0" />
-                        <label class="flex items-center gap-1.5 text-[11.5px] text-rose-600 cursor-pointer">
-                            <input type="checkbox" name="remove_photo" value="1" id="editAssetRemovePhoto" class="rounded border-gray-300 accent-rose-600" />
-                            <span>Hapus foto saat ini</span>
-                        </label>
-                    </div>
-                </div>
-                <div>
-                    <x-simas.photo-uploader name="photo" label="Upload / Ganti Foto Barang" :max="1" :max-mb="4" :compact="true" />
-                </div>
-            </div>
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
-                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Perubahan</button>
-            </div>
-        </form>
-    </x-simas.modal>
 
     <x-simas.modal id="modalHapusAset" title="Hapus Data Aset" subtitle="Aset yang dihapus akan diarsipkan dari daftar aktif">
         <form id="deleteAssetForm" action="#" method="POST" class="flex flex-col gap-4">
@@ -289,7 +238,7 @@
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Penerima di Ruangan Tujuan</label>
                 <select name="received_by" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                    <option value="">-- Opsional --</option>
+                    <option value="">Opsional</option>
                     @foreach ($users as $u)
                         <option value="{{ $u->id }}">{{ $u->name }}</option>
                     @endforeach
@@ -308,37 +257,6 @@
 
     <script>
         (function () {
-            // Edit Asset modal wiring
-            document.querySelectorAll('.edit-asset-btn').forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    document.getElementById('editAssetForm').action = btn.dataset.updateUrl;
-                    document.getElementById('editAssetCode').value = btn.dataset.code || '';
-                    document.getElementById('editAssetName').value = btn.dataset.name || '';
-                    document.getElementById('editAssetRoom').value = btn.dataset.room || '';
-                    document.getElementById('editAssetCategory').value = btn.dataset.category || '';
-                    document.getElementById('editAssetCondition').value = btn.dataset.condition || 'baik';
-                    document.getElementById('editAssetStatus').value = btn.dataset.status || 'aktif';
-                    document.getElementById('editAssetFunding').value = btn.dataset.funding || 'bos';
-                    document.getElementById('editAssetYear').value = btn.dataset.year || '';
-                    document.getElementById('editAssetCost').value = btn.dataset.cost || '0';
-                    document.getElementById('editAssetBrand').value = btn.dataset.brand || '';
-                    document.getElementById('editAssetSerial').value = btn.dataset.serial || '';
-                    document.getElementById('editAssetNotes').value = btn.dataset.notes || '';
-
-                    const photoWrap = document.getElementById('editAssetExistingPhotoWrap');
-                    const photoImg = document.getElementById('editAssetExistingPhoto');
-                    const removeChk = document.getElementById('editAssetRemovePhoto');
-                    if (removeChk) removeChk.checked = false;
-
-                    if (btn.dataset.photoUrl) {
-                        photoImg.src = btn.dataset.photoUrl;
-                        photoWrap.classList.remove('hidden');
-                    } else {
-                        photoWrap.classList.add('hidden');
-                    }
-                });
-            });
-
             // Delete Asset modal wiring
             document.querySelectorAll('.delete-asset-btn').forEach((btn) => {
                 btn.addEventListener('click', () => {

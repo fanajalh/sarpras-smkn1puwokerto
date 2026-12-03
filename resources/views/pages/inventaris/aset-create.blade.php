@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Tambah Aset Baru — SIMAS Sekolah" active-nav="aset">
+<x-simas.app-shell title="Tambah Aset Baru — E-Sarpras" active-nav="aset">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <a href="{{ route('aset.index', ['room_id' => $selectedRoomId]) }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900">
@@ -29,7 +29,7 @@
                     <div>
                         <label class="block text-[12px] font-medium text-gray-600 mb-1.5">Lokasi Ruangan Penempatan</label>
                         <select name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px]" data-searchable="true" data-search-placeholder="Cari ruangan atau gedung..." required>
-                            <option value="">-- Pilih Ruangan Terlebih Dahulu --</option>
+                            <option value="">Pilih Ruangan Terlebih Dahulu</option>
                             @foreach ($rooms as $r)
                                 <option value="{{ $r->id }}" @selected((string) old('room_id', $selectedRoomId) === (string) $r->id)>
                                     {{ $r->name }} ({{ $r->building?->name ?? '-' }} • Lt. {{ $r->floor }} • {{ $r->assets_count }} aset)

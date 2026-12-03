@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Notifikasi — SIMAS Sekolah" active-nav="notifikasi">
+<x-simas.app-shell title="Notifikasi — E-Sarpras" active-nav="notifikasi">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Pusat Notifikasi</h1>

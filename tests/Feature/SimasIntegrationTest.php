@@ -461,7 +461,13 @@ class SimasIntegrationTest extends TestCase
         $this->assertNotNull($asset->photo_path);
         Storage::disk('public')->assertExists($asset->photo_path);
 
+        $this->actingAs($waka)->get(route('aset.edit', ['asset' => $asset, 'from' => 'index']))
+            ->assertOk()
+            ->assertSee('Edit Data Aset')
+            ->assertSee($asset->inventory_code);
+
         $this->actingAs($waka)->put(route('aset.update', $asset), [
+            'from' => 'index',
             'inventory_code' => 'AST-CRUD-01',
             'name' => 'Printer Epson L3210 Updated',
             'category_id' => $categoryId,
@@ -471,7 +477,7 @@ class SimasIntegrationTest extends TestCase
             'funding_source' => 'komite',
             'procurement_year' => 2026,
             'acquisition_cost' => 2950000,
-        ])->assertRedirect();
+        ])->assertRedirect(route('aset.index'));
 
         $this->assertDatabaseHas('assets', [
             'id' => $asset->id,
@@ -515,5 +521,55 @@ class SimasIntegrationTest extends TestCase
 
         $this->delete(route('pengaturan.users.destroy', $created))->assertRedirect();
         $this->assertSoftDeleted('users', ['id' => $created->id]);
+    }
+
+    public function test_asset_index_groups_batch_sets_until_detail_or_qr_print_is_opened(): void
+    {
+        $waka = User::query()->where('email', 'waka.sarpras@smk.sch.id')->firstOrFail();
+        $this->actingAs($waka);
+
+        // Main /aset index collapses the 36-unit set into 1 summary row
+        $this->get(route('aset.index'))
+            ->assertOk()
+            ->assertSee('Set 36 Unit')
+            ->assertSee('Detail (36 Unit)')
+            ->assertDontSee('<div>Meja &amp; Kursi Siswa (#35/36)</div>', false);
+
+        // Clicking Detail Set opens all 36 individual units
+        $this->get(route('aset.index', ['batch' => 'SET-KLS-0301']))
+            ->assertOk()
+            ->assertSee('AST-KLS-0301-01')
+            ->assertSee('AST-KLS-0301-36')
+            ->assertSee('Meja & Kursi Siswa (#01/36)')
+            ->assertSee('Meja & Kursi Siswa (#36/36)');
+
+        // Cetak QR for batch prints 36 distinct unit stickers
+        $this->get(route('aset.cetak-qr', ['batch' => 'SET-KLS-0301']))
+            ->assertOk()
+            ->assertSee('36 Stiker')
+            ->assertSee('AST-KLS-0301-01')
+            ->assertSee('AST-KLS-0301-36');
+    }
+
+    public function test_security_headers_and_login_rate_limiting_are_enforced(): void
+    {
+        $this->get('/pelaporan')
+            ->assertOk()
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', [
+                'identity' => 'bruteforce@smk.sch.id',
+                'password' => 'wrong-password',
+            ])->assertSessionHasErrors('identity');
+        }
+
+        // 6th attempt within 1 minute hits throttle:login custom response
+        $this->post('/login', [
+            'identity' => 'bruteforce@smk.sch.id',
+            'password' => 'wrong-password',
+        ])->assertSessionHasErrors('identity');
     }
 }

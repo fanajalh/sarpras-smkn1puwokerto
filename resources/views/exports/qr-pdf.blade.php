@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Cetak Stiker QR Aset — SIMAS</title>
+    <title>Cetak Stiker QR Aset — E-Sarpras</title>
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #111827; }
         .grid { width: 100%; }
@@ -32,7 +32,7 @@
                     <img src="data:image/svg+xml;base64,{{ base64_encode($asset->qr_svg) }}" width="64" height="64" alt="QR">
                 </div>
                 <div class="info">
-                    <div class="brand">SIMAS • SMKN 1 PWT</div>
+                    <div class="brand">E-Sarpras • SMKN 1 PWT</div>
                     <div class="code">{{ $asset->inventory_code }}</div>
                     <div class="name">{{ $asset->name }}</div>
                     <div class="room">{{ $asset->room?->name ?? '-' }}</div>

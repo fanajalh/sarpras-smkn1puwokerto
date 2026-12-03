@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Profil Saya — SIMAS Sekolah" active-nav="overview">
+<x-simas.app-shell title="Profil Saya — E-Sarpras" active-nav="overview">
     <div class="mb-5">
         <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Profil &amp; Keamanan Akun</h1>
         <p class="text-[13.5px] text-gray-500 mt-1">Perbarui informasi akun dan kata sandi Anda.</p>
@@ -32,7 +32,7 @@
                     <div>
                         <label class="block text-[12px] font-medium text-gray-600 mb-1">Unit Kerja / Jurusan</label>
                         <select name="department_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[13px]">
-                            <option value="">-- Pilih Unit Kerja --</option>
+                            <option value="">Pilih Unit Kerja</option>
                             @foreach ($departments as $dept)
                                 <option value="{{ $dept->id }}" @selected(old('department_id', $user->department_id) == $dept->id)>{{ $dept->name }}</option>
                             @endforeach

@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Cetak Stiker QR Massal — SIMAS Sekolah" active-nav="aset">
+<x-simas.app-shell title="Cetak Stiker QR Massal — E-Sarpras" active-nav="aset">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5 print:hidden">
         <div>
             <a href="{{ route('aset.index') }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900">
@@ -55,7 +55,7 @@
                         {!! $st->qr_svg !!}
                     </div>
                     <div class="min-w-0">
-                        <div class="text-[10px] font-semibold uppercase tracking-wider text-[#F05A28]">SIMAS • SMKN 1 PWT</div>
+                        <div class="text-[10px] font-semibold uppercase tracking-wider text-[#F05A28]">E-Sarpras • SMKN 1 PWT</div>
                         <div class="text-[13px] font-bold text-gray-900 tabular-nums mt-0.5">{{ $st->inventory_code }}</div>
                         <div class="text-[12px] font-medium text-gray-700 truncate">{{ $st->name }}</div>
                         <div class="text-[11px] text-gray-400 mt-0.5">{{ $st->room?->name ?? '-' }}</div>

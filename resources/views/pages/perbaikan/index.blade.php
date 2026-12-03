@@ -1,7 +1,7 @@
 @php
     $isMasukTab = $status === 'dilaporkan';
 @endphp
-<x-simas.app-shell title="{{ $isMasukTab ? 'Laporan Masuk Warga Sekolah' : 'Kerusakan & Perbaikan' }} — SIMAS Sekolah" active-nav="{{ $isMasukTab ? 'laporan_masuk' : 'perbaikan' }}">
+<x-simas.app-shell title="{{ $isMasukTab ? 'Laporan Masuk Warga Sekolah' : 'Kerusakan & Perbaikan' }} — E-Sarpras" active-nav="{{ $isMasukTab ? 'laporan_masuk' : 'perbaikan' }}">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">
@@ -205,15 +205,15 @@
 
                 if (!roomId) {
                     assetSelect.disabled = true;
-                    assetSelect.add(new Option('-- Pilih ruangan terlebih dahulu --', ''));
+                    assetSelect.add(new Option('Pilih ruangan terlebih dahulu', ''));
                     return;
                 }
 
                 assetSelect.disabled = false;
                 const matched = allAssetOptions.filter(opt => opt.dataset.roomId === roomId);
                 const defaultLabel = matched.length > 0
-                    ? `-- Pilih Aset (${matched.length} tersedia) / Fisik Ruang --`
-                    : '-- Tidak ada aset (Lapor Fisik Ruangan) --';
+                    ? `Pilih Aset (${matched.length} tersedia) / Fisik Ruang`
+                    : 'Tidak ada aset (Lapor Fisik Ruangan)';
                 assetSelect.add(new Option(defaultLabel, ''));
                 matched.forEach(opt => assetSelect.add(opt.cloneNode(true)));
                 assetSelect.selectedIndex = 0;

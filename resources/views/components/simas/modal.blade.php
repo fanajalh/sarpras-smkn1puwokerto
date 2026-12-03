@@ -18,7 +18,7 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
             </button>
         </div>
-        <div class="p-6 overflow-y-auto flex-1">
+        <div class="simas-modal-body p-6 overflow-y-auto overscroll-contain flex-1">
             {{ $slot }}
         </div>
     </div>

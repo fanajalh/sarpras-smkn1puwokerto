@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Laporan & Analisis — SIMAS Sekolah" active-nav="laporan">
+<x-simas.app-shell title="Laporan & Analisis — E-Sarpras" active-nav="laporan">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Laporan &amp; Analisis</h1>

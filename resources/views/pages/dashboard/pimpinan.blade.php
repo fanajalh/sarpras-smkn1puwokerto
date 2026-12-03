@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Dashboard Pimpinan — SIMAS Sekolah" active-nav="overview">
+<x-simas.app-shell title="Dashboard Pimpinan — E-Sarpras" active-nav="overview">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Ringkasan Eksekutif Pimpinan</h1>

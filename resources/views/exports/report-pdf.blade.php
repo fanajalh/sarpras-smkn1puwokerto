@@ -51,7 +51,7 @@
     </table>
 
     <div class="footer">
-        SIMAS Sekolah • Dicetak {{ now()->format('d/m/Y H:i') }} WIB
+        E-Sarpras • Dicetak {{ now()->format('d/m/Y H:i') }} WIB
     </div>
 </body>
 </html>

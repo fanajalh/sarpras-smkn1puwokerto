@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Pengaturan Sistem — SIMAS Sekolah" active-nav="pengaturan">
+<x-simas.app-shell title="Pengaturan Sistem — E-Sarpras" active-nav="pengaturan">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Pengaturan Sistem &amp; Hak Akses</h1>

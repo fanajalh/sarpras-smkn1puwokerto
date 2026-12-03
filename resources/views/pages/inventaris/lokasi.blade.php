@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Master Data Lokasi — SIMAS Sekolah" active-nav="lokasi">
+<x-simas.app-shell title="Master Data Lokasi — E-Sarpras" active-nav="lokasi">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Master Data Lokasi</h1>
@@ -178,7 +178,7 @@
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Unit / Jurusan</label>
                     <select name="department_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option value="">-- Umum --</option>
+                        <option value="">Umum</option>
                         @foreach ($departments as $dept)
                             <option value="{{ $dept->id }}">{{ $dept->code }}</option>
                         @endforeach
@@ -188,7 +188,7 @@
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Penanggung Jawab (PJ)</label>
                 <select name="pic_user_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                    <option value="">-- Pilih Penanggung Jawab --</option>
+                    <option value="">Pilih Penanggung Jawab</option>
                     @foreach ($users as $u)
                         <option value="{{ $u->id }}">{{ $u->name }}</option>
                     @endforeach

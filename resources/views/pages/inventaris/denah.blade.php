@@ -1,189 +1,335 @@
-<x-simas.app-shell title="Denah Ruang Interaktif — SIMAS Sekolah" active-nav="denah">
+<x-simas.app-shell title="Denah Ruang Interaktif — E-Sarpras" active-nav="denah">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Denah Ruang SMKN 1 Purwokerto</h1>
-            <p class="text-[13.5px] text-gray-500 mt-1">Klik ruangan mana saja pada denah untuk melihat jumlah aset, kelayakan fisik, dan laporan kerusakan.</p>
+            <p class="text-[13.5px] text-gray-500 mt-1">Tata letak resmi Gedung A–E. Klik ruangan untuk melihat aset, kelayakan fisik, dan laporan kerusakan.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-            <input id="mapSearch" type="text" placeholder="Cari ruang (mis. RPL1, BI01, Masjid)..." class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-[#1A1A1A] w-60" />
+            <input id="mapSearch" type="text" placeholder="Cari ruang (mis. RPL1, BI01, UKS)..." class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-[#1A1A1A] w-56" />
             <select id="floorFilter" class="simas-select rounded-full px-4 py-2 text-[12.5px] font-medium">
                 <option value="all">Semua Lantai</option>
-                <option value="1">Lantai 1 (Kode I)</option>
-                <option value="2">Lantai 2 (Kode II / L2)</option>
+                <option value="1">Lantai 1 (Kode I / Umum)</option>
+                <option value="2">Lantai 2 (Kode II / L.2)</option>
             </select>
+            @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
+                <a href="{{ route('lokasi.index') }}" class="inline-flex items-center gap-1.5 rounded-full bg-[#1A1A1A] px-4 py-2 text-[12.5px] font-medium text-white hover:bg-black transition">
+                    <x-simas.icon name="plus" class="w-3.5 h-3.5" />
+                    <span>Kelola / Tambah Ruang</span>
+                </a>
+            @endif
         </div>
     </div>
 
     <!-- Legend Bar -->
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4 px-1">
-        <div class="flex flex-wrap items-center gap-4 text-[12px] text-gray-600">
-            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-emerald-100 border border-emerald-400"></span> Layak</span>
-            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-amber-100 border border-amber-400"></span> Perlu Perhatian</span>
-            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-rose-100 border border-rose-400"></span> Rusak Berat</span>
-            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-sky-100 border border-sky-300"></span> Area Umum / Lapangan</span>
+        <div class="flex flex-wrap items-center gap-4 text-[11.5px] text-gray-600">
+            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-white border border-gray-400"></span> Lantai 1</span>
+            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-amber-200 border border-amber-500"></span> Lantai 2 / Kuning PDF</span>
+            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-orange-100 border border-orange-300"></span> R. Guru / Staf</span>
+            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-emerald-100 border border-emerald-400"></span> Layak (DB)</span>
+            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-rose-100 border border-rose-400"></span> Perhatian / Rusak (DB)</span>
+            <span class="flex items-center gap-1.5"><span class="text-[10px] font-bold text-rose-600">Tangga</span> Akses Tangga</span>
         </div>
-        <span class="text-[11.5px] text-gray-400">Arah Utara ↑ • Jalan Dr. Soeparno No. 29 Purwokerto</span>
+        <span class="text-[11px] text-gray-400">Utara ↑ • Jl. Dr. Soeparno No. 29 Purwokerto</span>
     </div>
 
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <!-- INTERACTIVE FLOOR PLAN CANVAS (9 cols) -->
-        <section class="xl:col-span-9 card-soft p-4 md:p-5 overflow-x-auto">
-            <div id="schoolMap" class="min-w-[780px] xl:min-w-0 w-full rounded-2xl border-2 border-gray-800 bg-white p-2.5 select-none">
+    @php
+        $baseCell = 'map-room border text-[9.5px] leading-tight font-semibold flex items-center justify-center text-center transition cursor-pointer hover:brightness-95 rounded-[4px] px-0.5';
+        $lt1 = $baseCell.' bg-white border-gray-400 text-gray-800';
+        $lt2 = $baseCell.' bg-amber-300/90 border-amber-600 text-gray-900 font-bold';
+        $staff = $baseCell.' bg-[#FAD7BD] border-amber-700/60 text-gray-900';
+        $stairCls = 'border border-gray-300 bg-gray-50 text-[8px] font-bold text-rose-600 flex items-center justify-center text-center rounded-[3px] select-none';
+        $utilCls = 'border border-gray-400 bg-gray-100 text-[8.5px] font-semibold text-gray-600 flex items-center justify-center text-center rounded-[3px] select-none';
+    @endphp
 
-                <!-- TOP ROW: Gedung E (Left) + Lapangan Bola + Gedung B (Center-Right) + Gedung A Top (Right) -->
-                <div class="grid grid-cols-12 gap-2 mb-3">
-                    <!-- Gedung E (2 cols) -->
-                    <div class="col-span-2 grid grid-cols-2 gap-1 border border-gray-300 p-1 rounded-lg bg-gray-50">
-                        <button type="button" data-room="EII05/06" data-floor="2" data-status="Layak" data-assets="38" data-pj="Kajur AKL" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">EII05-06</button>
-                        <button type="button" data-room="EI05/06" data-floor="1" data-status="Layak" data-assets="42" data-pj="Kajur PBS" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">EI05-06</button>
-                        <button type="button" data-room="LAB PBS 1-2" data-floor="1" data-status="Layak" data-assets="64" data-pj="Lab PBS" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">LAB PBS</button>
-                        <button type="button" data-room="LAB AKL 1-2" data-floor="1" data-status="Layak" data-assets="70" data-pj="Lab AKL" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">LAB AKL</button>
-                        <button type="button" data-room="R. Guru OTKP" data-floor="1" data-status="Layak" data-assets="24" data-pj="Kajur OTKP" class="map-room bg-emerald-100 border border-emerald-400 text-[9px] font-semibold py-1.5 rounded">R. OTKP</button>
-                        <button type="button" data-room="L2. Guru FKK" data-floor="2" data-status="Perhatian" data-assets="22" data-pj="Kajur FKK" class="map-room bg-amber-100 border border-amber-400 text-[9px] font-semibold py-1.5 rounded">L2. FKK</button>
-                        <button type="button" data-room="LAB AP 1-3" data-floor="1" data-status="Layak" data-assets="58" data-pj="Lab AP" class="map-room col-span-2 bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-1.5 rounded">LAB AP 1-3 • EI03 / EI04 / EII4</button>
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <!-- INTERACTIVE FLOOR PLAN CANVAS (9 cols) matching official PDF layout with clean labels -->
+        <section class="xl:col-span-9 card-soft p-3 md:p-4 overflow-x-auto">
+            <div id="schoolMap" class="min-w-[820px] xl:min-w-0 w-full rounded-xl border-2 border-gray-800 bg-white p-2 select-none flex flex-col gap-2">
+
+                <!-- BAND 1: TOP LEFT (Gedung E + Lapangan Bola) & TOP RIGHT (Official Header) -->
+                <div class="grid grid-cols-12 gap-1.5 items-stretch">
+                    <!-- Gedung E Left Vertical Strip (cols 1-2) -->
+                    <div class="col-span-2 grid grid-cols-4 gap-0.5 border border-gray-700 p-1 bg-gray-50/70">
+                        <div class="col-span-2 flex flex-col gap-0.5">
+                            <div class="grid grid-cols-2 gap-0.5 flex-1">
+                                <button type="button" data-room="EII06" title="EII06" data-floor="2" data-status="Layak" data-assets="36" data-pj="Kajur AKL" class="{{ $lt2 }} py-3"><span class="-rotate-90 whitespace-nowrap">EII06</span></button>
+                                <button type="button" data-room="EI06" title="EI06" data-floor="1" data-status="Layak" data-assets="36" data-pj="Kajur AKL" class="{{ $lt1 }} py-3"><span class="-rotate-90 whitespace-nowrap">EI06</span></button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-0.5 flex-1">
+                                <button type="button" data-room="EII05" title="EII05" data-floor="2" data-status="Layak" data-assets="36" data-pj="Kajur PBS" class="{{ $lt2 }} py-3"><span class="-rotate-90 whitespace-nowrap">EII05</span></button>
+                                <button type="button" data-room="EI05" title="EI05" data-floor="1" data-status="Layak" data-assets="36" data-pj="Kajur PBS" class="{{ $lt1 }} py-3"><span class="-rotate-90 whitespace-nowrap">EI05</span></button>
+                            </div>
+                            <div class="{{ $stairCls }} py-0.5">Tangga</div>
+                            <div class="grid grid-cols-2 gap-0.5 flex-1">
+                                <button type="button" data-room="LAB PBS 2" title="LAB PBS 2" data-db-key="LAB-PBS" data-floor="1" data-status="Layak" data-assets="32" data-pj="Lab PBS" class="{{ $lt1 }} py-3"><span class="-rotate-90 whitespace-nowrap text-[8px]">PBS 2</span></button>
+                                <button type="button" data-room="LAB AKL 1" title="LAB AKL 1" data-db-key="LAB-AKL" data-floor="1" data-status="Layak" data-assets="35" data-pj="Lab AKL" class="{{ $lt1 }} py-3"><span class="-rotate-90 whitespace-nowrap text-[8px]">AKL 1</span></button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-0.5 flex-1">
+                                <button type="button" data-room="LAB PBS 1" title="LAB PBS 1" data-db-key="LAB-PBS" data-floor="1" data-status="Layak" data-assets="32" data-pj="Lab PBS" class="{{ $lt1 }} py-3"><span class="-rotate-90 whitespace-nowrap text-[8px]">PBS 1</span></button>
+                                <button type="button" data-room="LAB AKL 2" title="LAB AKL 2" data-db-key="LAB-AKL" data-floor="1" data-status="Layak" data-assets="35" data-pj="Lab AKL" class="{{ $lt1 }} py-3"><span class="-rotate-90 whitespace-nowrap text-[8px]">AKL 2</span></button>
+                            </div>
+                        </div>
+
+                        <div class="col-span-2 grid grid-cols-2 gap-0.5">
+                            <button type="button" data-room="EI04" title="EI04" data-floor="2" data-status="Layak" data-assets="34" data-pj="Kajur AP" class="{{ $lt2 }} py-2"><span class="-rotate-90 whitespace-nowrap">EI04</span></button>
+                            <button type="button" data-room="EII4" title="EII4" data-floor="2" data-status="Layak" data-assets="34" data-pj="Kajur AP" class="{{ $lt2 }} py-2"><span class="-rotate-90 whitespace-nowrap">EII4</span></button>
+                            <button type="button" data-room="EI03" title="EI03" data-floor="2" data-status="Layak" data-assets="34" data-pj="Kajur AP" class="{{ $lt2 }} py-2"><span class="-rotate-90 whitespace-nowrap">EI03</span></button>
+                            <button type="button" data-room="LAB AP3" title="LAB AP3" data-floor="1" data-status="Layak" data-assets="30" data-pj="Lab AP" class="{{ $lt1 }} py-2"><span class="-rotate-90 whitespace-nowrap text-[8px]">AP3</span></button>
+                            <button type="button" data-room="LAB AP1" title="LAB AP1" data-floor="1" data-status="Layak" data-assets="30" data-pj="Lab AP" class="{{ $lt1 }} py-3"><span class="-rotate-90 whitespace-nowrap text-[8px]">AP1</span></button>
+                            <button type="button" data-room="LAB AP2" title="LAB AP2" data-floor="1" data-status="Layak" data-assets="30" data-pj="Lab AP" class="{{ $lt1 }} py-3"><span class="-rotate-90 whitespace-nowrap text-[8px]">AP2</span></button>
+                        </div>
                     </div>
 
-                    <!-- Lapangan Sepak Bola (2 cols) -->
-                    <button type="button" data-room="Lapangan Sepak Bola" data-floor="1" data-status="Layak" data-assets="6" data-pj="Koord. Olahraga" class="map-room col-span-2 rounded-xl bg-emerald-500 text-white font-bold text-[12px] flex items-center justify-center text-center p-2 hover:bg-emerald-600 transition">
+                    <!-- Lapangan Sepak Bola (cols 3-5) -->
+                    <button type="button" data-room="Lapangan Sepak Bola" title="Lapangan Sepak Bola" data-floor="1" data-status="Layak" data-assets="6" data-pj="Koord. Olahraga" class="map-room col-span-3 rounded-lg border border-emerald-700 bg-emerald-600 text-white font-bold text-[12px] leading-snug flex items-center justify-center text-center p-2 hover:bg-emerald-700 transition cursor-pointer">
                         LAPANGAN<br>SEPAK BOLA
                     </button>
 
-                    <!-- Gedung B (6 cols) -->
-                    <div class="col-span-6 flex flex-col gap-1 border border-gray-300 p-1.5 rounded-lg bg-gray-50">
-                        <div class="grid grid-cols-9 gap-1">
-                            <button type="button" data-room="FM2" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali FM2" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-bold py-2 rounded">FM2</button>
-                            <button type="button" data-room="BII09" data-floor="2" data-status="Perhatian" data-assets="38" data-pj="Wali BII09" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">BII09</button>
-                            <button type="button" data-room="TJ3" data-floor="1" data-status="Layak" data-assets="40" data-pj="Kajur TKJ" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-bold py-2 rounded">TJ3</button>
-                            <button type="button" data-room="BII07" data-floor="2" data-status="Perhatian" data-assets="34" data-pj="Wali BII07" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">BII07</button>
-                            <button type="button" data-room="TJ2" data-floor="1" data-status="Layak" data-assets="40" data-pj="Kajur TKJ" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-bold py-2 rounded">TJ2</button>
-                            <button type="button" data-room="R. Guru TKJ" data-floor="1" data-status="Layak" data-assets="28" data-pj="Kajur TKJ" class="map-room bg-emerald-100 border border-emerald-400 text-[9px] font-semibold py-2 rounded">R. TKJ</button>
-                            <button type="button" data-room="LAB PM3" data-floor="1" data-status="Layak" data-assets="48" data-pj="Lab PM" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">LAB PM3</button>
-                            <button type="button" data-room="INF" data-floor="1" data-status="Layak" data-assets="44" data-pj="Lab INF" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-bold py-2 rounded">INF</button>
-                            <button type="button" data-room="LAB PM2 & PM1" data-floor="1" data-status="Layak" data-assets="52" data-pj="Lab PM" class="map-room bg-emerald-100 border border-emerald-400 text-[9px] font-semibold py-2 rounded">PM1-2</button>
-                        </div>
-                        <div class="grid grid-cols-9 gap-1">
-                            <button type="button" data-room="FM1" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali FM1" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-bold py-2 rounded">FM1</button>
-                            <button type="button" data-room="BI08" data-floor="1" data-status="Perhatian" data-assets="34" data-pj="Wali BI08" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">BI08</button>
-                            <button type="button" data-room="R. Guru KeWilNas" data-floor="1" data-status="Layak" data-assets="20" data-pj="Koord. Normatif" class="map-room col-span-2 bg-emerald-100 border border-emerald-400 text-[9px] font-semibold py-2 rounded">R. Guru KeWilNas</button>
-                            <button type="button" data-room="BFS & R. AKL" data-floor="1" data-status="Layak" data-assets="26" data-pj="Kajur AKL" class="map-room bg-emerald-100 border border-emerald-400 text-[9px] font-semibold py-2 rounded">BFS / AKL</button>
-                            <button type="button" data-room="BI04" data-floor="1" data-status="Perhatian" data-assets="36" data-pj="Wali BI04" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">BI04</button>
-                            <button type="button" data-room="BI03" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali BI03" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">BI03</button>
-                            <button type="button" data-room="BI02" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali BI02" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">BI02</button>
-                            <button type="button" data-room="BI01" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali BI01" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">BI01</button>
-                        </div>
-                    </div>
-
-                    <!-- Gedung A Top (2 cols) -->
-                    <div class="col-span-2 grid grid-cols-2 gap-1 border border-gray-300 p-1.5 rounded-lg bg-gray-50">
-                        <button type="button" data-room="Kantin Sekolah" data-floor="1" data-status="Layak" data-assets="18" data-pj="Pengelola Kantin" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-semibold py-2 rounded">KANTIN</button>
-                        <button type="button" data-room="AII01 & AII02" data-floor="2" data-status="Perhatian" data-assets="44" data-pj="Wali AII" class="map-room bg-amber-100 border border-amber-400 text-[9.5px] font-bold py-2 rounded">AII01-02</button>
-                        <button type="button" data-room="R. Guru BDP" data-floor="1" data-status="Layak" data-assets="22" data-pj="Kajur BDP" class="map-room bg-emerald-100 border border-emerald-400 text-[9px] font-semibold py-2 rounded">R. Guru BDP</button>
-                        <button type="button" data-room="L2. Technopark" data-floor="2" data-status="Layak" data-assets="54" data-pj="Tim Technopark" class="map-room bg-amber-100 border border-amber-400 text-[9px] font-semibold py-2 rounded">L2. Techno</button>
+                    <!-- Official PDF Title Header (cols 6-12) -->
+                    <div class="col-span-7 border border-gray-300 rounded-lg bg-[#FAFAFB] px-3 py-2 flex flex-col items-center justify-center text-center">
+                        <div class="text-[11.5px] font-bold tracking-wide text-[#111827]">DENAH RUANG</div>
+                        <div class="text-[13.5px] font-bold text-[#111827]">SMK NEGERI 1 PURWOKERTO</div>
+                        <div class="text-[10px] font-semibold text-gray-600">TAHUN PELAJARAN 2023/2024</div>
+                        <div class="text-[9.5px] text-gray-500 mt-1">Jl. Dr. Soeparno No. 29 • Telp. (0281) 637132 • Purwokerto 53111</div>
                     </div>
                 </div>
 
-                <!-- MIDDLE ROW: Gedung D + Perpus | Studio & CII | Taman & Masjid | Lap. Basket | Gedung A & Gerbang -->
-                <div class="grid grid-cols-12 gap-2 mb-3">
-                    <!-- Gedung D & Perpustakaan (2 cols) -->
-                    <div class="col-span-2 grid grid-cols-2 gap-1 border border-gray-300 p-1.5 rounded-lg bg-gray-50">
-                        <div class="flex flex-col gap-1">
-                            <button type="button" data-room="DII07" data-floor="2" data-status="Perhatian" data-assets="36" data-pj="Wali DII07" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">DII07</button>
-                            <button type="button" data-room="DII06" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali DII06" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">DII06</button>
-                            <button type="button" data-room="DII05" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali DII05" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">DII05</button>
-                            <button type="button" data-room="DII04 & DI04" data-floor="1" data-status="Rusak Berat" data-assets="30" data-pj="Wali D04" class="map-room bg-rose-100 border border-rose-400 text-[9.5px] font-bold py-2 rounded">D04</button>
+                <!-- BAND 2: CONTINUOUS HORIZONTAL UPPER WING -->
+                <div class="grid grid-cols-12 gap-1 border border-gray-800 p-1 bg-gray-50/60 rounded">
+                    <!-- Left Extension: R. OTKP / Tangga + L2. FKK (2 cols) -->
+                    <div class="col-span-2 grid grid-cols-2 gap-0.5">
+                        <div class="flex flex-col gap-0.5">
+                            <button type="button" data-room="R. Guru OTKP" title="R. Guru OTKP" data-floor="1" data-status="Layak" data-assets="24" data-pj="Kajur OTKP" class="{{ $staff }} flex-1 py-1.5 text-[8.5px]">R. OTKP</button>
+                            <div class="{{ $stairCls }} py-0.5">Tangga</div>
                         </div>
-                        <button type="button" data-room="Perpustakaan" data-floor="1" data-status="Layak" data-assets="95" data-pj="Kepala Perpus" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-bold rounded flex items-center justify-center overflow-hidden p-1">
-                            <span class="-rotate-90 whitespace-nowrap tracking-wide">PERPUSTAKAAN</span>
+                        <button type="button" data-room="L2. Guru FKK" title="L2. Guru FKK" data-floor="2" data-status="Perhatian" data-assets="22" data-pj="Kajur FKK" class="{{ $lt1 }} py-2 text-[8.5px]">L2. FKK</button>
+                    </div>
+
+                    <!-- Gedung B Core Horizontal Strip (8 cols) -->
+                    <div class="col-span-8 flex flex-col gap-0.5">
+                        <div class="grid grid-cols-12 gap-0.5 items-stretch">
+                            <!-- FM2/FM1 + BII09/BI08 (2 cols) -->
+                            <div class="col-span-2 grid grid-cols-2 gap-0.5">
+                                <button type="button" data-room="FM2" title="FM2" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali FM2" class="{{ $lt1 }} py-1.5">FM2</button>
+                                <button type="button" data-room="BII09" title="BII09" data-floor="2" data-status="Perhatian" data-assets="38" data-pj="Wali BII09" class="{{ $lt2 }} py-1.5">BII09</button>
+                                <button type="button" data-room="FM1" title="FM1" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali FM1" class="{{ $lt1 }} py-1.5">FM1</button>
+                                <button type="button" data-room="BI08" title="BI08" data-floor="1" data-status="Perhatian" data-assets="34" data-pj="Wali BI08" class="{{ $lt2 }} py-1.5">BI08</button>
+                            </div>
+
+                            <!-- Tangga + TJ3/BII07/TJ2/R. TKJ/TJ3 over KeWilNas/BFS/R. AKL&PBS (5 cols) -->
+                            <div class="col-span-5 flex gap-0.5">
+                                <div class="{{ $stairCls }} w-4 shrink-0"><span class="-rotate-90 whitespace-nowrap">Tangga</span></div>
+                                <div class="flex-1 flex flex-col gap-0.5">
+                                    <div class="grid grid-cols-6 gap-0.5 flex-1">
+                                        <button type="button" data-room="TJ3" title="TJ3" data-floor="1" data-status="Layak" data-assets="40" data-pj="Kajur TKJ" class="{{ $lt1 }} py-1.5">TJ3</button>
+                                        <button type="button" data-room="BII07" title="BII07" data-floor="2" data-status="Perhatian" data-assets="34" data-pj="Wali BII07" class="{{ $lt2 }} py-1.5">BII07</button>
+                                        <button type="button" data-room="TJ2" title="TJ2" data-floor="1" data-status="Layak" data-assets="40" data-pj="Kajur TKJ" class="{{ $lt1 }} py-1.5">TJ2</button>
+                                        <button type="button" data-room="R. Guru TKJ" title="R. Guru TKJ" data-floor="1" data-status="Layak" data-assets="28" data-pj="Kajur TKJ" class="{{ $lt1 }} py-1 text-[8px]">R. TKJ</button>
+                                        <button type="button" data-room="TJ3 (Utama)" title="TJ3 (Utama)" data-db-key="TJ3" data-floor="1" data-status="Layak" data-assets="40" data-pj="Kajur TKJ" class="{{ $lt1 }} col-span-2 py-1.5">TJ3</button>
+                                    </div>
+                                    <div class="grid grid-cols-6 gap-0.5 flex-1">
+                                        <button type="button" data-room="R. Guru KeWilNas" title="R. Guru KeWilNas" data-floor="1" data-status="Layak" data-assets="20" data-pj="Koord. Normatif" class="{{ $staff }} col-span-3 py-1 text-[8px]">KeWilNas</button>
+                                        <button type="button" data-room="BFS" title="BFS" data-floor="1" data-status="Layak" data-assets="18" data-pj="Koord. BFS" class="{{ $staff }} col-span-1 py-1 text-[8.5px]">BFS</button>
+                                        <button type="button" data-room="R. Guru AKL&PBS" title="R. Guru AKL & PBS" data-floor="1" data-status="Layak" data-assets="26" data-pj="Kajur AKL & PBS" class="{{ $staff }} col-span-2 py-1 text-[8px]">R. AKL/PBS</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Toilet + Tangga + PM3/INF/PM2/PM1 & BI04..BI01 (5 cols) -->
+                            <div class="col-span-5 flex gap-0.5">
+                                <div class="{{ $utilCls }} w-4 shrink-0"><span class="-rotate-90 whitespace-nowrap">Toilet</span></div>
+                                <div class="{{ $stairCls }} w-4 shrink-0"><span class="-rotate-90 whitespace-nowrap">Tangga</span></div>
+                                <div class="flex-1 grid grid-cols-4 gap-0.5">
+                                    <button type="button" data-room="LAB PM3" title="LAB PM3" data-floor="1" data-status="Layak" data-assets="42" data-pj="Lab PM" class="{{ $lt1 }} py-1.5 text-[8.5px]">PM3</button>
+                                    <button type="button" data-room="INF" title="INF" data-floor="1" data-status="Layak" data-assets="44" data-pj="Lab INF" class="{{ $lt1 }} py-1.5">INF</button>
+                                    <button type="button" data-room="LAB PM2" title="LAB PM2" data-floor="1" data-status="Layak" data-assets="42" data-pj="Lab PM" class="{{ $lt1 }} py-1.5 text-[8.5px]">PM2</button>
+                                    <button type="button" data-room="PM1" title="PM1" data-floor="1" data-status="Layak" data-assets="40" data-pj="Lab PM" class="{{ $lt1 }} py-1.5">PM1</button>
+                                    <button type="button" data-room="BI04" title="BI04" data-floor="1" data-status="Perhatian" data-assets="36" data-pj="Wali BI04" class="{{ $lt2 }} py-1.5">BI04</button>
+                                    <button type="button" data-room="BI03" title="BI03" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali BI03" class="{{ $lt2 }} py-1.5">BI03</button>
+                                    <button type="button" data-room="BI02" title="BI02" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali BI02" class="{{ $lt2 }} py-1.5">BI02</button>
+                                    <button type="button" data-room="BI01" title="BI01" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali BI01" class="{{ $lt2 }} py-1.5">BI01</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top-Right Corner: Tangga + Kantin / R. BDP + AII01 / AII02 (2 cols) -->
+                    <div class="col-span-2 flex gap-0.5">
+                        <div class="{{ $stairCls }} w-4 shrink-0"><span class="-rotate-90 whitespace-nowrap">Tangga</span></div>
+                        <div class="flex-1 flex flex-col gap-0.5">
+                            <button type="button" data-room="KANTIN" title="Kantin Sekolah" data-floor="1" data-status="Layak" data-assets="18" data-pj="Pengelola Kantin" class="{{ $lt1 }} flex-1 py-1 text-[8.5px]">Kantin</button>
+                            <button type="button" data-room="R. Guru BDP" title="R. Guru BDP" data-floor="1" data-status="Layak" data-assets="22" data-pj="Kajur BDP" class="{{ $staff }} flex-1 py-1 text-[8.5px]">R. BDP</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-0.5 w-14 shrink-0">
+                            <button type="button" data-room="AII01" title="AII01" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali AII01" class="{{ $lt2 }} py-2"><span class="-rotate-90 whitespace-nowrap">AII01</span></button>
+                            <button type="button" data-room="AII02" title="AII02" data-floor="2" data-status="Perhatian" data-assets="36" data-pj="Wali AII02" class="{{ $lt2 }} py-2"><span class="-rotate-90 whitespace-nowrap">AII02</span></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BAND 3: MIDDLE COURTYARD -->
+                <div class="grid grid-cols-12 gap-1.5 items-stretch">
+                    <!-- Left: DII07..DI04 + PERPUS (cols 1-2) -->
+                    <div class="col-span-2 border border-gray-700 p-1 bg-gray-50/70 rounded flex gap-0.5">
+                        <div class="w-1/2 flex flex-col gap-0.5">
+                            <button type="button" data-room="DII07" title="DII07" data-floor="2" data-status="Perhatian" data-assets="36" data-pj="Wali DII07" class="{{ $lt2 }} py-2.5"><span class="-rotate-90 whitespace-nowrap">DII07</span></button>
+                            <button type="button" data-room="DII06" title="DII06" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali DII06" class="{{ $lt2 }} py-2.5"><span class="-rotate-90 whitespace-nowrap">DII06</span></button>
+                            <button type="button" data-room="DII05" title="DII05" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali DII05" class="{{ $lt2 }} py-2.5"><span class="-rotate-90 whitespace-nowrap">DII05</span></button>
+                            <div class="{{ $stairCls }} py-0.5">Tangga</div>
+                            <div class="grid grid-cols-2 gap-0.5 flex-1">
+                                <button type="button" data-room="DII04" title="DII04" data-db-key="D04" data-floor="2" data-status="Rusak Berat" data-assets="30" data-pj="Wali D04" class="{{ $lt2 }} py-2"><span class="-rotate-90 whitespace-nowrap text-[8px]">DII04</span></button>
+                                <button type="button" data-room="DI04" title="DI04" data-db-key="D04" data-floor="1" data-status="Rusak Berat" data-assets="30" data-pj="Wali D04" class="{{ $lt2 }} py-2"><span class="-rotate-90 whitespace-nowrap text-[8px]">DI04</span></button>
+                            </div>
+                        </div>
+                        <button type="button" data-room="Perpustakaan" title="Perpustakaan" data-db-key="PERPUS" data-floor="1" data-status="Layak" data-assets="95" data-pj="Kepala Perpus" class="{{ $lt1 }} w-1/2 mb-12 overflow-hidden">
+                            <span class="-rotate-90 whitespace-nowrap tracking-wide text-[9.5px] font-bold">PERPUS</span>
                         </button>
                     </div>
 
-                    <!-- Studio Musik, IPA, CII12-13, RPL2-3 (2 cols) -->
-                    <div class="col-span-2 grid grid-cols-2 gap-1 border border-gray-300 p-1.5 rounded-lg bg-gray-50">
-                        <button type="button" data-room="Studio Musik" data-floor="1" data-status="Layak" data-assets="28" data-pj="Guru Seni" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-semibold py-3 rounded">Studio Musik</button>
-                        <button type="button" data-room="Lab IPA" data-floor="1" data-status="Layak" data-assets="46" data-pj="Guru IPA" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-bold py-3 rounded">Lab IPA</button>
-                        <button type="button" data-room="CII13" data-floor="2" data-status="Perhatian" data-assets="38" data-pj="Wali CII13" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-3 rounded">CII13</button>
-                        <button type="button" data-room="RPL3" data-floor="1" data-status="Layak" data-assets="78" data-pj="Kajur RPL" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-bold py-3 rounded">RPL3</button>
-                        <button type="button" data-room="CII12" data-floor="2" data-status="Layak" data-assets="38" data-pj="Wali CII12" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-3 rounded">CII12</button>
-                        <button type="button" data-room="RPL2" data-floor="1" data-status="Layak" data-assets="82" data-pj="Kajur RPL" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-bold py-3 rounded">RPL2</button>
+                    <!-- Compass U + Musik / IPA / CII13 / RPL3 / CII12 / RPL2 (cols 3-4) -->
+                    <div class="col-span-2 flex gap-1.5 items-center">
+                        <div class="flex flex-col items-center justify-center px-1 text-[#2B6CB0]">
+                            <span class="text-[13px] font-bold leading-none mb-1">U</span>
+                            <svg class="w-8 h-12" viewBox="0 0 36 52" fill="#4A89DC" stroke="#1E3A8A" stroke-width="1.5">
+                                <path d="M18 2 L34 20 H24 V50 H12 V20 H2 Z"/>
+                            </svg>
+                        </div>
+
+                        <div class="flex-1 h-full border border-gray-700 p-1 bg-gray-50/70 rounded grid grid-cols-2 gap-0.5">
+                            <button type="button" data-room="Studio Musik" title="Studio Musik" data-floor="1" data-status="Layak" data-assets="28" data-pj="Guru Seni" class="{{ $lt1 }} py-3"><span class="-rotate-90 whitespace-nowrap">Musik</span></button>
+                            <button type="button" data-room="IPA" title="Lab IPA" data-floor="1" data-status="Layak" data-assets="46" data-pj="Guru IPA" class="{{ $lt2 }} py-3"><span class="-rotate-90 whitespace-nowrap text-[10.5px]">IPA</span></button>
+                            <button type="button" data-room="CII13" title="CII13" data-floor="2" data-status="Perhatian" data-assets="38" data-pj="Wali CII13" class="{{ $lt2 }} py-3"><span class="-rotate-90 whitespace-nowrap">CII13</span></button>
+                            <button type="button" data-room="RPL3" title="Lab RPL 3" data-floor="1" data-status="Layak" data-assets="78" data-pj="Kajur RPL" class="{{ $lt1 }} py-3"><span class="-rotate-90 whitespace-nowrap">RPL3</span></button>
+                            <button type="button" data-room="CII12" title="CII12" data-floor="2" data-status="Layak" data-assets="38" data-pj="Wali CII12" class="{{ $lt2 }} py-3"><span class="-rotate-90 whitespace-nowrap">CII12</span></button>
+                            <button type="button" data-room="RPL2" title="Lab RPL 2" data-floor="1" data-status="Layak" data-assets="82" data-pj="Kajur RPL" class="{{ $lt1 }} py-3"><span class="-rotate-90 whitespace-nowrap">RPL2</span></button>
+                        </div>
                     </div>
 
-                    <!-- Taman & Masjid Raya SMK (4 cols) -->
-                    <div class="col-span-4 flex flex-col gap-2">
-                        <button type="button" data-room="Taman SMKN 1 Purwokerto" data-floor="1" data-status="Layak" data-assets="12" data-pj="Tim Adiwiyata" class="map-room flex-1 rounded-xl bg-emerald-500 text-white font-bold text-[12px] flex items-center justify-center text-center p-3 hover:bg-emerald-600 transition">
-                            TAMAN SMK NEGERI 1 PURWOKERTO
+                    <!-- Center: TAMAN SEKOLAH + MASJID RAYA SMK (cols 5-8) -->
+                    <div class="col-span-4 flex flex-col gap-2 py-1">
+                        <button type="button" data-room="Taman SMKN 1 Purwokerto" title="Taman SMK Negeri 1 Purwokerto" data-floor="1" data-status="Layak" data-assets="12" data-pj="Tim Adiwiyata" class="map-room flex-1 rounded-lg border border-emerald-700 bg-emerald-600 text-white font-bold text-[12px] leading-snug flex items-center justify-center text-center p-3 hover:bg-emerald-700 transition cursor-pointer">
+                            TAMAN SEKOLAH
                         </button>
-                        <button type="button" data-room="Masjid Raya SMK" data-floor="1" data-status="Layak" data-assets="34" data-pj="Rohis / Takmir" class="map-room rounded-xl bg-sky-100 border border-sky-300 text-sky-900 font-bold text-[12px] py-4 text-center hover:bg-sky-200 transition">
-                            MASJID RAYA SMK
+                        <button type="button" data-room="Masjid Raya SMK" title="Masjid Raya SMK" data-floor="1" data-status="Layak" data-assets="34" data-pj="Rohis / Takmir" class="map-room rounded-lg border-2 border-gray-800 bg-gradient-to-r from-emerald-50 to-sky-50 text-gray-900 font-bold text-[11px] py-3 px-3 flex items-center justify-center gap-3 hover:brightness-95 transition cursor-pointer">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 20h16M6 20V11l6-5 6 5v9M10 20v-4a2 2 0 1 1 4 0v4M12 3v3"/></svg>
+                            </span>
+                            <span class="text-left leading-tight">MASJID<br>RAYA SMK</span>
                         </button>
                     </div>
 
-                    <!-- Lapangan Basket (2 cols) -->
-                    <button type="button" data-room="Lapangan Basket" data-floor="1" data-status="Layak" data-assets="8" data-pj="Koord. Olahraga" class="map-room col-span-2 rounded-xl bg-sky-500 text-white font-bold text-[12px] flex items-center justify-center text-center p-2 hover:bg-sky-600 transition">
+                    <!-- Lapangan Basket (cols 9-10) -->
+                    <button type="button" data-room="Lapangan Basket" title="Lapangan Basket" data-floor="1" data-status="Layak" data-assets="8" data-pj="Koord. Olahraga" class="map-room col-span-2 rounded-lg border border-sky-700 bg-sky-500 text-white font-bold text-[11.5px] leading-snug flex items-center justify-center text-center p-2 my-1 hover:bg-sky-600 transition cursor-pointer">
                         LAPANGAN<br>BASKET
                     </button>
 
-                    <!-- Gedung A Middle + Gerbang (2 cols) -->
-                    <div class="col-span-2 grid grid-cols-2 gap-1 border border-gray-300 p-1.5 rounded-lg bg-gray-50">
-                        <div class="flex flex-col gap-1">
-                            <button type="button" data-room="Lab Bahasa" data-floor="1" data-status="Layak" data-assets="42" data-pj="Guru Bahasa" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">LAB BHS</button>
-                            <button type="button" data-room="L.2 R. ICT" data-floor="2" data-status="Layak" data-assets="60" data-pj="Tim ICT" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">L.2 ICT</button>
-                            <button type="button" data-room="R. Prod TKJ" data-floor="1" data-status="Layak" data-assets="52" data-pj="Kajur TKJ" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">Prod TKJ</button>
-                            <button type="button" data-room="AII10" data-floor="2" data-status="Perhatian" data-assets="36" data-pj="Wali AII10" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-1.5 rounded">AII10</button>
+                    <!-- Gedung A East Vertical Wing (cols 11-12) -->
+                    <div class="col-span-2 flex gap-0.5 border border-gray-700 p-1 bg-gray-50/70 rounded">
+                        <div class="flex-1 flex flex-col gap-0.5">
+                            <div class="grid grid-cols-3 gap-0.5">
+                                <div class="{{ $utilCls }} row-span-2 py-2"><span class="-rotate-90 whitespace-nowrap text-[7.5px]">Dapur</span></div>
+                                <div class="{{ $utilCls }} col-span-2 py-0.5 text-[8px]">G</div>
+                                <div class="{{ $utilCls }} col-span-2 py-1 text-[7.5px]">TOILET</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-0.5">
+                                <button type="button" data-room="Lab Bahasa" title="Lab Bahasa" data-db-key="LAB-BHS" data-floor="1" data-status="Layak" data-assets="42" data-pj="Guru Bahasa" class="{{ $lt1 }} py-3"><span class="-rotate-90 whitespace-nowrap text-[8.5px]">BHS</span></button>
+                                <button type="button" data-room="Ruang POKJA" title="Ruang POKJA" data-floor="1" data-status="Layak" data-assets="18" data-pj="Tim POKJA" class="{{ $lt1 }} py-3 text-[8.5px]">POKJA</button>
+                            </div>
+                            <div class="grid grid-cols-2 gap-0.5">
+                                <div class="flex flex-col gap-0.5">
+                                    <div class="{{ $stairCls }} py-0.5">Tangga</div>
+                                    <button type="button" data-room="L.2 R. ICT" title="L.2 R. ICT" data-floor="2" data-status="Layak" data-assets="60" data-pj="Tim ICT" class="{{ $lt1 }} py-1.5 text-[8px]">L2. ICT</button>
+                                    <button type="button" data-room="R. Prod TKJ" title="R. Prod TKJ" data-floor="1" data-status="Layak" data-assets="52" data-pj="Kajur TKJ" class="{{ $lt1 }} py-1.5 text-[8px]">Prod TKJ</button>
+                                    <button type="button" data-room="AII10" title="AII10" data-floor="2" data-status="Perhatian" data-assets="36" data-pj="Wali AII10" class="{{ $lt2 }} py-1.5">AII10</button>
+                                </div>
+                                <div class="flex flex-col gap-0.5">
+                                    <button type="button" data-room="Lobi & R. Transit" title="Lobi & R. Transit" data-floor="1" data-status="Layak" data-assets="24" data-pj="Resepsionis" class="{{ $lt1 }} flex-1 py-2 text-[8.5px]">Lobi</button>
+                                    <button type="button" data-room="R. KS & R. TU" title="R. KS & R. TU" data-db-key="R-KS-TU" data-floor="1" data-status="Layak" data-assets="48" data-pj="Kepala TU" class="{{ $staff }} flex-1 py-2 text-[8.5px]">KS &amp; TU</button>
+                                </div>
+                            </div>
                         </div>
-                        <div class="flex flex-col gap-1">
-                            <button type="button" data-room="Ruang POKJA" data-floor="1" data-status="Layak" data-assets="18" data-pj="Tim POKJA" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">POKJA</button>
-                            <button type="button" data-room="Lobi & R. Transit" data-floor="1" data-status="Layak" data-assets="24" data-pj="Resepsionis" class="map-room bg-emerald-100 border border-emerald-400 text-[9px] font-semibold py-2 rounded">Lobi</button>
-                            <button type="button" data-room="R. KS & R. TU" data-floor="1" data-status="Layak" data-assets="48" data-pj="Kepala TU" class="map-room bg-amber-100 border border-amber-400 text-[9.5px] font-bold py-2 rounded">R. KS &amp; TU</button>
-                            <div class="rounded bg-gray-200 text-gray-700 text-[8.5px] font-bold flex items-center justify-center text-center py-1.5">GERBANG</div>
+
+                        <div class="w-6 shrink-0 flex flex-col gap-0.5">
+                            <button type="button" data-room="L2. Technopark" title="L2. Technopark" data-floor="2" data-status="Layak" data-assets="54" data-pj="Tim Technopark" class="{{ $staff }} h-14 overflow-hidden"><span class="-rotate-90 whitespace-nowrap text-[8px]">Techno</span></button>
+                            <div class="flex-1 rounded-[3px] border border-gray-400 bg-gray-200 text-gray-800 font-bold flex items-center justify-center overflow-hidden">
+                                <span class="-rotate-90 whitespace-nowrap text-[8px] tracking-wide">GERBANG</span>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- BOTTOM ROW: Gedung D Bottom + Gedung C + Gedung A Bottom -->
-                <div class="grid grid-cols-12 gap-2">
+                <!-- BAND 4: BOTTOM WING -->
+                <div class="grid grid-cols-12 gap-1 border border-gray-800 p-1 bg-gray-50/60 rounded">
                     <!-- Gedung D Bottom (3 cols) -->
-                    <div class="col-span-3 grid grid-cols-3 gap-1 border border-gray-300 p-1.5 rounded-lg bg-gray-50">
-                        <button type="button" data-room="DI03" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali DI03" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">DI03</button>
-                        <button type="button" data-room="DI02" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali DI02" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">DI02</button>
-                        <button type="button" data-room="DI01" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali DI01" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">DI01</button>
-                        <button type="button" data-room="DII03" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali DII03" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">DII03</button>
-                        <button type="button" data-room="DII02" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali DII02" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">DII02</button>
-                        <button type="button" data-room="DII01" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali DII01" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">DII01</button>
+                    <div class="col-span-3 grid grid-cols-3 gap-0.5">
+                        <button type="button" data-room="DI03" title="DI03" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali DI03" class="{{ $lt2 }} py-1.5">DI03</button>
+                        <button type="button" data-room="DI02" title="DI02" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali DI02" class="{{ $lt2 }} py-1.5">DI02</button>
+                        <button type="button" data-room="DI01" title="DI01" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali DI01" class="{{ $lt2 }} py-1.5">DI01</button>
+                        <button type="button" data-room="DII03" title="DII03" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali DII03" class="{{ $lt2 }} py-1.5">DII03</button>
+                        <button type="button" data-room="DII02" title="DII02" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali DII02" class="{{ $lt2 }} py-1.5">DII02</button>
+                        <button type="button" data-room="DII01" title="DII01" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali DII01" class="{{ $lt2 }} py-1.5">DII01</button>
                     </div>
 
                     <!-- Gedung C Bottom (7 cols) -->
-                    <div class="col-span-7 flex flex-col gap-1 border border-gray-300 p-1.5 rounded-lg bg-gray-50">
-                        <div class="grid grid-cols-8 gap-1">
-                            <button type="button" data-room="RPL1" data-floor="1" data-status="Layak" data-assets="142" data-pj="Budi Santoso, S.Kom" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-bold py-2 rounded">RPL1</button>
-                            <button type="button" data-room="Ruang OSIS" data-floor="1" data-status="Layak" data-assets="16" data-pj="Pembina OSIS" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">OSIS</button>
-                            <button type="button" data-room="R. WKS 2" data-floor="1" data-status="Layak" data-assets="22" data-pj="Waka 2" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">R. WKS 2</button>
-                            <button type="button" data-room="UKS" data-floor="1" data-status="Layak" data-assets="19" data-pj="Pembina UKS" class="map-room bg-emerald-100 border border-emerald-400 text-[10px] font-bold py-2 rounded">UKS</button>
-                            <button type="button" data-room="CI08" data-floor="1" data-status="Perhatian" data-assets="36" data-pj="Wali CI08" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">CI08</button>
-                            <button type="button" data-room="CI07" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali CI07" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">CI07</button>
-                            <button type="button" data-room="R. WKS 1 / Sekretariat" data-floor="1" data-status="Layak" data-assets="30" data-pj="Waka 1" class="map-room bg-emerald-100 border border-emerald-400 text-[9px] font-semibold py-2 rounded">R. WKS 1</button>
-                            <button type="button" data-room="CI04" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali CI04" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">CI04</button>
+                    <div class="col-span-7 flex gap-0.5">
+                        <div class="w-[41%] flex flex-col gap-0.5">
+                            <div class="grid grid-cols-4 gap-0.5 flex-1">
+                                <button type="button" data-room="RPL1" title="Lab RPL 1" data-floor="1" data-status="Layak" data-assets="142" data-pj="Rina Kusuma" class="{{ $lt1 }} py-1.5">RPL1</button>
+                                <button type="button" data-room="Ruang OSIS" title="Ruang OSIS" data-floor="1" data-status="Layak" data-assets="16" data-pj="Pembina OSIS" class="{{ $lt1 }} col-span-2 py-1.5 text-[8.5px]">OSIS</button>
+                                <button type="button" data-room="R. WKS 2" title="R. WKS 2" data-floor="1" data-status="Layak" data-assets="22" data-pj="Waka 2" class="{{ $staff }} py-1.5 text-[8.5px]">WKS 2</button>
+                            </div>
+                            <div class="grid grid-cols-4 gap-0.5 flex-1">
+                                <button type="button" data-room="MM3" title="MM3" data-floor="1" data-status="Layak" data-assets="34" data-pj="Kajur MM" class="{{ $lt1 }} py-1.5">MM3</button>
+                                <button type="button" data-room="R. Guru MM" title="R. Guru MM" data-floor="1" data-status="Layak" data-assets="30" data-pj="Kajur MM" class="{{ $lt1 }} py-1.5 text-[8.5px]">R. MM</button>
+                                <button type="button" data-room="MM2" title="MM2" data-floor="1" data-status="Layak" data-assets="36" data-pj="Kajur MM" class="{{ $lt1 }} py-1.5">MM2</button>
+                                <button type="button" data-room="MM1" title="MM1" data-floor="1" data-status="Layak" data-assets="36" data-pj="Kajur MM" class="{{ $lt1 }} py-1.5">MM1</button>
+                            </div>
                         </div>
-                        <div class="grid grid-cols-8 gap-1">
-                            <button type="button" data-room="MM3 & R. Guru MM" data-floor="1" data-status="Layak" data-assets="64" data-pj="Kajur MM" class="map-room bg-emerald-100 border border-emerald-400 text-[9px] font-semibold py-2 rounded">MM3 / Guru</button>
-                            <button type="button" data-room="MM2 & MM1" data-floor="1" data-status="Layak" data-assets="72" data-pj="Kajur MM" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">MM1-MM2</button>
-                            <button type="button" data-room="CII08" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali CII08" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">CII08</button>
-                            <button type="button" data-room="CII07" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali CII07" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">CII07</button>
-                            <button type="button" data-room="CII06" data-floor="2" data-status="Rusak Berat" data-assets="32" data-pj="Wali CII06" class="map-room bg-rose-100 border border-rose-400 text-[10px] font-bold py-2 rounded">CII06</button>
-                            <button type="button" data-room="CII05" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali CII05" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">CII05</button>
-                            <button type="button" data-room="R. Rohani & CII03" data-floor="2" data-status="Layak" data-assets="28" data-pj="Guru Agama" class="map-room bg-amber-100 border border-amber-400 text-[9px] font-semibold py-2 rounded">Rohani/CII03</button>
-                            <button type="button" data-room="CII02" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali CII02" class="map-room bg-amber-100 border border-amber-400 text-[10px] font-bold py-2 rounded">CII02</button>
+
+                        <div class="{{ $utilCls }} w-4 shrink-0"><span class="-rotate-90 whitespace-nowrap">Toilet</span></div>
+
+                        <div class="flex-1 flex flex-col gap-0.5">
+                            <div class="flex gap-0.5 flex-1">
+                                <button type="button" data-room="UKS" title="UKS" data-floor="1" data-status="Layak" data-assets="19" data-pj="Pembina UKS" class="{{ $lt1 }} px-1.5 py-1.5 text-[8.5px] shrink-0">UKS</button>
+                                <button type="button" data-room="CI08" title="CI08" data-floor="1" data-status="Perhatian" data-assets="36" data-pj="Wali CI08" class="{{ $lt2 }} flex-1 py-1.5">CI08</button>
+                                <button type="button" data-room="CI07" title="CI07" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali CI07" class="{{ $lt2 }} flex-1 py-1.5">CI07</button>
+                                <button type="button" data-room="R. WKS 1 / Sekretariat" title="R. WKS 1 / Sekretariat" data-floor="1" data-status="Layak" data-assets="30" data-pj="Waka 1" class="{{ $staff }} flex-[1.6] py-1.5 text-[8.5px]">WKS 1</button>
+                                <button type="button" data-room="CI04" title="CI04" data-floor="1" data-status="Layak" data-assets="36" data-pj="Wali CI04" class="{{ $lt2 }} flex-1 py-1.5">CI04</button>
+                            </div>
+                            <div class="grid grid-cols-7 gap-0.5 flex-1">
+                                <button type="button" data-room="CII08" title="CII08" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali CII08" class="{{ $lt2 }} py-1.5">CII08</button>
+                                <button type="button" data-room="CII07" title="CII07" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali CII07" class="{{ $lt2 }} py-1.5">CII07</button>
+                                <button type="button" data-room="CII06" title="CII06" data-floor="2" data-status="Rusak Berat" data-assets="32" data-pj="Wali CII06" class="{{ $lt2 }} py-1.5">CII06</button>
+                                <button type="button" data-room="CII05" title="CII05 (XII RPL 2)" data-db-key="GD-C-204" data-floor="2" data-status="Layak" data-assets="36" data-pj="Rina Kusuma" class="{{ $lt2 }} py-1.5">CII05</button>
+                                <button type="button" data-room="R. Rohani" title="R. Rohani" data-floor="2" data-status="Layak" data-assets="18" data-pj="Guru Agama" class="{{ $lt1 }} py-1.5 text-[8px]">Rohani</button>
+                                <button type="button" data-room="CII03" title="CII03" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali CII03" class="{{ $lt2 }} py-1.5">CII03</button>
+                                <button type="button" data-room="CII02" title="CII02" data-floor="2" data-status="Layak" data-assets="36" data-pj="Wali CII02" class="{{ $lt2 }} py-1.5">CII02</button>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Gedung A Bottom (2 cols) -->
-                    <div class="col-span-2 flex flex-col gap-1 border border-gray-300 p-1.5 rounded-lg bg-gray-50">
-                        <div class="grid grid-cols-3 gap-1">
-                            <button type="button" data-room="R. BK" data-floor="1" data-status="Layak" data-assets="18" data-pj="Koord. BK" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">R. BK</button>
-                            <button type="button" data-room="R. LSP" data-floor="1" data-status="Layak" data-assets="26" data-pj="Ketua LSP" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">R. LSP</button>
-                            <button type="button" data-room="R. BKK" data-floor="1" data-status="Layak" data-assets="16" data-pj="Ketua BKK" class="map-room bg-emerald-100 border border-emerald-400 text-[9.5px] font-semibold py-2 rounded">R. BKK</button>
+                    <div class="col-span-2 flex gap-0.5">
+                        <div class="{{ $stairCls }} w-4 shrink-0"><span class="-rotate-90 whitespace-nowrap">Tangga</span></div>
+                        <div class="flex-1 flex flex-col gap-0.5">
+                            <div class="grid grid-cols-3 gap-0.5 flex-1">
+                                <button type="button" data-room="R. BK" title="Ruang BK" data-floor="1" data-status="Layak" data-assets="18" data-pj="Koord. BK" class="{{ $staff }} py-1 text-[8.5px]">BK</button>
+                                <button type="button" data-room="R. LSP" title="Ruang LSP" data-floor="1" data-status="Layak" data-assets="26" data-pj="Ketua LSP" class="{{ $staff }} py-1 text-[8.5px]">LSP</button>
+                                <button type="button" data-room="R. BKK" title="Ruang BKK" data-floor="1" data-status="Layak" data-assets="16" data-pj="Ketua BKK" class="{{ $staff }} py-1 text-[8.5px]">BKK</button>
+                            </div>
+                            <button type="button" data-room="L.2 R. Workshop" title="L.2 R. Workshop" data-floor="2" data-status="Perhatian" data-assets="48" data-pj="Tim Workshop" class="{{ $lt1 }} py-1.5 text-[8px]">L2. Workshop</button>
                         </div>
-                        <button type="button" data-room="L.2 R. Workshop" data-floor="2" data-status="Perhatian" data-assets="48" data-pj="Tim Workshop" class="map-room bg-amber-100 border border-amber-400 text-[9.5px] font-semibold py-2 rounded">L.2 R. Workshop</button>
                     </div>
+                </div>
+
+                <!-- BAND 5: RUANGAN TAMBAHAN OTOMATIS DARI MASTER RUANGAN (/lokasi) -->
+                <div id="extraRoomsSection" class="hidden border border-dashed border-gray-300 rounded-lg bg-[#F8F9FB] p-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="text-[11px] font-semibold text-gray-700">Ruangan Tambahan (Di Luar Denah Utama PDF)</span>
+                        <span class="text-[10.5px] text-gray-400">Otomatis muncul saat menambah kelas/ruang baru dari menu Ruangan</span>
+                    </div>
+                    <div id="extraRoomsGrid" class="flex flex-wrap gap-1.5"></div>
                 </div>
             </div>
         </section>
@@ -200,9 +346,9 @@
 
             <div class="flex flex-col gap-2.5 text-[12.5px] border-t border-gray-100 pt-3.5 mb-5">
                 <div class="flex justify-between"><span class="text-gray-500">Lantai</span><span id="detailRoomFloor" class="font-semibold text-gray-900">Lantai 1</span></div>
-                <div class="flex justify-between"><span class="text-gray-500">Penanggung Jawab</span><span id="detailRoomPj" class="font-semibold text-gray-900">Budi Santoso, S.Kom</span></div>
-                <div class="flex justify-between"><span class="text-gray-500">Total Aset</span><span id="detailRoomAssets" class="font-semibold text-gray-900 tabular-nums">142 Unit</span></div>
-                <div class="flex justify-between"><span class="text-gray-500">Tiket Aktif</span><span id="detailRoomTickets" class="font-semibold text-[#F05A28] tabular-nums">0 Tiket</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">Penanggung Jawab</span><span id="detailRoomPj" class="font-semibold text-gray-900">Rina Kusuma</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">Total Aset</span><span id="detailRoomAssets" class="font-semibold text-gray-900 tabular-nums">0 Unit</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">Tiket Aktif</span><span id="detailRoomTickets" class="font-semibold text-[#F05A28] tabular-nums">Tidak ada</span></div>
             </div>
 
             <div class="flex flex-col gap-2">
@@ -226,7 +372,6 @@
     <script>
         (function () {
             const roomMapData = @json($roomMapData);
-            const rooms = document.querySelectorAll('.map-room');
             const nameEl = document.getElementById('detailRoomName');
             const statusEl = document.getElementById('detailRoomStatus');
             const floorEl = document.getElementById('detailRoomFloor');
@@ -241,30 +386,71 @@
             const monitoringBaseUrl = @json(auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi']) ? route('monitoring.index') : route('denah.index'));
             const reportBaseUrl = @json(route('pelaporan'));
 
-            // Hydrate live DB data onto matching room buttons
-            rooms.forEach(btn => {
-                const key = (btn.dataset.room || '').trim().toUpperCase();
-                const dbRoom = roomMapData[key];
+            const applyDbStatusStyle = (btn, statusKey) => {
+                if (btn.classList.contains('bg-emerald-600') || btn.classList.contains('bg-sky-500')) return;
+                btn.classList.remove('bg-white', 'bg-amber-300/90', 'bg-[#FAD7BD]', 'border-gray-400', 'border-amber-600', 'border-amber-700/60');
+                if (statusKey === 'layak') {
+                    btn.classList.add('bg-emerald-100', 'border-emerald-500');
+                } else if (statusKey === 'perlu_perhatian') {
+                    btn.classList.add('bg-amber-200', 'border-amber-500');
+                } else {
+                    btn.classList.add('bg-rose-100', 'border-rose-500');
+                }
+            };
+
+            const matchedRoomIds = new Set();
+
+            // 1. Hydrate static blueprint room buttons with live DB data
+            document.querySelectorAll('.map-room').forEach(btn => {
+                const dbKey = (btn.dataset.dbKey || '').trim().toUpperCase();
+                const roomKey = (btn.dataset.room || '').trim().toUpperCase();
+                const dbRoom = (dbKey && roomMapData[dbKey]) || roomMapData[roomKey];
+
                 if (dbRoom) {
+                    matchedRoomIds.add(dbRoom.id);
                     btn.dataset.roomId = dbRoom.id;
                     btn.dataset.status = dbRoom.status;
                     btn.dataset.assets = dbRoom.assets;
                     btn.dataset.openTickets = dbRoom.open_tickets || 0;
                     btn.dataset.pj = dbRoom.pj;
                     btn.dataset.floor = dbRoom.floor;
-
-                    if (!btn.classList.contains('bg-emerald-500') && !btn.classList.contains('bg-sky-500') && !btn.classList.contains('bg-sky-100')) {
-                        btn.classList.remove('bg-emerald-100', 'border-emerald-400', 'bg-amber-100', 'border-amber-400', 'bg-rose-100', 'border-rose-400');
-                        if (dbRoom.status_key === 'layak') {
-                            btn.classList.add('bg-emerald-100', 'border-emerald-400');
-                        } else if (dbRoom.status_key === 'perlu_perhatian') {
-                            btn.classList.add('bg-amber-100', 'border-amber-400');
-                        } else {
-                            btn.classList.add('bg-rose-100', 'border-rose-400');
-                        }
-                    }
+                    applyDbStatusStyle(btn, dbRoom.status_key);
                 }
             });
+
+            // 2. Render any newly added DB rooms outside the PDF blueprint
+            const extraSection = document.getElementById('extraRoomsSection');
+            const extraGrid = document.getElementById('extraRoomsGrid');
+            if (extraSection && extraGrid) {
+                const uniqueExtras = new Map();
+                Object.values(roomMapData).forEach(r => {
+                    if (r && r.id && !matchedRoomIds.has(r.id) && !uniqueExtras.has(r.id)) {
+                        uniqueExtras.set(r.id, r);
+                    }
+                });
+
+                if (uniqueExtras.size > 0) {
+                    extraSection.classList.remove('hidden');
+                    uniqueExtras.forEach(r => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.dataset.room = `${r.code} — ${r.name}`;
+                        btn.dataset.roomId = r.id;
+                        btn.dataset.floor = r.floor;
+                        btn.dataset.status = r.status;
+                        btn.dataset.assets = r.assets;
+                        btn.dataset.openTickets = r.open_tickets || 0;
+                        btn.dataset.pj = r.pj;
+                        btn.title = `${r.building} • Lt. ${r.floor} (${r.name})`;
+                        btn.className = 'map-room border text-[10px] leading-tight font-semibold rounded-md px-2.5 py-1.5 transition cursor-pointer hover:brightness-95 bg-white border-gray-400 text-gray-800';
+                        btn.textContent = `${r.code} • ${r.name} (Lt. ${r.floor})`;
+                        applyDbStatusStyle(btn, r.status_key);
+                        extraGrid.appendChild(btn);
+                    });
+                }
+            }
+
+            const rooms = document.querySelectorAll('.map-room');
 
             const selectRoom = (btn) => {
                 rooms.forEach(r => r.classList.remove('ring-2', 'ring-[#1A1A1A]', 'ring-offset-1'));
@@ -323,8 +509,8 @@
                         btn.style.opacity = '1';
                         return;
                     }
-                    const match = btn.dataset.room.toLowerCase().includes(q);
-                    btn.style.opacity = match ? '1' : '0.25';
+                    const haystack = `${btn.dataset.room} ${btn.textContent}`.toLowerCase();
+                    btn.style.opacity = haystack.includes(q) ? '1' : '0.25';
                 });
             });
         })();

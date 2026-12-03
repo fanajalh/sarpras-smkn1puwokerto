@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Detail Tiket Perbaikan — SIMAS Sekolah" active-nav="perbaikan">
+<x-simas.app-shell title="Detail Tiket Perbaikan — E-Sarpras" active-nav="perbaikan">
     @php
         $urgBadge = match($ticket->urgency) {
             'darurat' => 'bg-rose-50 text-rose-700',

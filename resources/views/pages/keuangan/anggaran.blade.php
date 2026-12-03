@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Usulan Kebutuhan & Anggaran — SIMAS Sekolah" active-nav="anggaran">
+<x-simas.app-shell title="Usulan Kebutuhan & Anggaran — E-Sarpras" active-nav="anggaran">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Perencanaan Kebutuhan &amp; Anggaran</h1>
@@ -162,7 +162,7 @@
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Ruangan Terkait (Opsional)</label>
                     <select name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option value="">-- Umum --</option>
+                        <option value="">Umum</option>
                         @foreach ($rooms as $r)
                             <option value="{{ $r->id }}">{{ $r->name }}</option>
                         @endforeach

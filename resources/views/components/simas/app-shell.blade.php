@@ -1,8 +1,8 @@
 @props([
-    'userName' => auth()->user()->name ?? 'Pengguna SIMAS',
+    'userName' => auth()->user()->name ?? 'Pengguna E-Sarpras',
     'userEmail' => auth()->user()->email ?? '',
     'activeNav' => 'overview',
-    'title' => 'SIMAS Sekolah',
+    'title' => 'E-Sarpras',
 ])
 
 @php
@@ -18,10 +18,10 @@
     };
 
     $readAtRaw = session('notifications_read_at');
-    $unreadNotifCount = \App\Http\Controllers\NotificationController::buildNotificationsFor(
+    $unreadNotifCount = \App\Http\Controllers\NotificationController::unreadCountFor(
         $authUser,
         $readAtRaw ? \Illuminate\Support\Carbon::parse($readAtRaw) : null,
-    )->where('is_unread', true)->count();
+    );
 
     $incomingReportCount = $isWakaOrOperator
         ? \App\Models\DamageTicket::query()->where('status', 'dilaporkan')->count()
@@ -76,7 +76,7 @@
                     <span class="flex h-9 w-9 items-center justify-center rounded-full bg-[#F05A28] text-white shadow-sm">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M17 7H8M17 7V16"/></svg>
                     </span>
-                    <span class="text-[18px] font-bold tracking-tight text-[#111827]">SIMAS</span>
+                    <span class="text-[18px] font-bold tracking-tight text-[#111827]">E-Sarpras</span>
                 </a>
             </div>
 
@@ -417,6 +417,8 @@
                 }
                 el.classList.remove('hidden');
                 el.classList.add('flex');
+                const body = el.querySelector('.simas-modal-body');
+                if (body) body.scrollTop = 0;
                 document.body.classList.add('overflow-hidden');
             };
 

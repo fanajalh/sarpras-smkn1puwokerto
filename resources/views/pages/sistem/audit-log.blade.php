@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Audit Log Aktivitas — SIMAS Sekolah" active-nav="pengaturan">
+<x-simas.app-shell title="Audit Log Aktivitas — E-Sarpras" active-nav="pengaturan">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <a href="{{ route('pengaturan.index') }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900">
