@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
@@ -25,6 +26,7 @@ class AssetController extends Controller
         $roomId = $request->query('room_id');
         $fundingSource = $request->query('funding_source');
         $condition = $request->query('condition');
+        $batch = trim((string) $request->query('batch', ''));
         $search = trim((string) $request->query('search', ''));
 
         $assetsQuery = Asset::query()
@@ -33,6 +35,10 @@ class AssetController extends Controller
 
         if (! empty($roomId)) {
             $assetsQuery->where('room_id', $roomId);
+        }
+
+        if ($batch !== '') {
+            $assetsQuery->where('batch_code', $batch);
         }
 
         if (! empty($fundingSource)) {
@@ -46,6 +52,7 @@ class AssetController extends Controller
         if ($search !== '') {
             $assetsQuery->where(function ($query) use ($search): void {
                 $query->where('inventory_code', 'like', "%{$search}%")
+                    ->orWhere('batch_code', 'like', "%{$search}%")
                     ->orWhere('name', 'like', "%{$search}%")
                     ->orWhere('brand', 'like', "%{$search}%")
                     ->orWhere('serial_number', 'like', "%{$search}%");
@@ -53,6 +60,11 @@ class AssetController extends Controller
         }
 
         $assets = $assetsQuery->paginate(12)->withQueryString();
+        $batchCounts = Asset::query()
+            ->whereNotNull('batch_code')
+            ->selectRaw('batch_code, COUNT(*) as total')
+            ->groupBy('batch_code')
+            ->pluck('total', 'batch_code');
 
         $rooms = Room::query()->where('is_active', true)->with('building')->orderBy('name')->get();
         $categories = Category::query()->where('is_active', true)->orderBy('name')->get();
@@ -60,8 +72,9 @@ class AssetController extends Controller
         $users = User::query()->where('is_active', true)->orderBy('name')->get();
         $allAssets = Asset::query()->with('room')->orderBy('inventory_code')->get();
 
-        return view('pages.aset', compact(
+        return view('pages.inventaris.aset', compact(
             'assets',
+            'batchCounts',
             'rooms',
             'categories',
             'departments',
@@ -70,6 +83,7 @@ class AssetController extends Controller
             'roomId',
             'fundingSource',
             'condition',
+            'batch',
             'search',
         ));
     }
@@ -79,6 +93,7 @@ class AssetController extends Controller
         $validated = $request->validate([
             'inventory_code' => ['nullable', 'string', 'max:60', 'unique:assets,inventory_code'],
             'name' => ['required', 'string', 'max:255'],
+            'quantity' => ['nullable', 'integer', 'min:1', 'max:200'],
             'category_id' => ['required', 'exists:categories,id'],
             'room_id' => ['required', 'exists:rooms,id'],
             'department_id' => ['nullable', 'exists:departments,id'],
@@ -99,32 +114,100 @@ class AssetController extends Controller
         }
 
         $room = Room::query()->find($validated['room_id']);
+        $quantity = max(1, (int) ($validated['quantity'] ?? 1));
 
-        $asset = Asset::query()->create([
-            'inventory_code' => $validated['inventory_code'] ?: null,
-            'name' => $validated['name'],
-            'category_id' => $validated['category_id'],
-            'room_id' => $validated['room_id'],
-            'department_id' => $validated['department_id'] ?? $room?->department_id,
-            'brand' => $validated['brand'] ?? null,
-            'serial_number' => $validated['serial_number'] ?? null,
-            'funding_source' => $validated['funding_source'],
-            'procurement_year' => $validated['procurement_year'],
-            'acquisition_cost' => $validated['acquisition_cost'],
-            'initial_condition' => $validated['initial_condition'],
-            'current_condition' => $validated['initial_condition'],
-            'status' => $validated['initial_condition'] === 'hilang' ? 'hilang' : 'aktif',
-            'photo_path' => $photoPath,
-            'created_by' => $request->user()?->id,
-        ]);
+        if ($quantity === 1) {
+            $asset = Asset::query()->create([
+                'inventory_code' => $validated['inventory_code'] ?: null,
+                'name' => $validated['name'],
+                'category_id' => $validated['category_id'],
+                'room_id' => $validated['room_id'],
+                'department_id' => $validated['department_id'] ?? $room?->department_id,
+                'brand' => $validated['brand'] ?? null,
+                'serial_number' => $validated['serial_number'] ?? null,
+                'funding_source' => $validated['funding_source'],
+                'procurement_year' => $validated['procurement_year'],
+                'acquisition_cost' => $validated['acquisition_cost'],
+                'initial_condition' => $validated['initial_condition'],
+                'current_condition' => $validated['initial_condition'],
+                'status' => $validated['initial_condition'] === 'hilang' ? 'hilang' : 'aktif',
+                'photo_path' => $photoPath,
+                'created_by' => $request->user()?->id,
+            ]);
 
-        return redirect()->route('aset.show', $asset)->with('success', 'Aset '.$asset->inventory_code.' berhasil ditambahkan.');
+            return redirect()->route('aset.show', $asset)->with('success', 'Aset '.$asset->inventory_code.' berhasil ditambahkan.');
+        }
+
+        $batchCode = 'SET-'.now()->format('ymdHis').'-'.Str::upper(Str::random(3));
+
+        DB::transaction(function () use ($validated, $quantity, $batchCode, $room, $photoPath, $request): void {
+            $prefix = Setting::getValue('asset_code_prefix', 'AST-SMK1-');
+            $nextNumber = (Asset::withTrashed()->max('id') ?? 0) + 1;
+            $padWidth = max(2, strlen((string) $quantity));
+            $customBaseCode = trim((string) ($validated['inventory_code'] ?? ''));
+
+            for ($i = 1; $i <= $quantity; $i++) {
+                $unitLabel = str_pad((string) $i, $padWidth, '0', STR_PAD_LEFT);
+
+                if ($customBaseCode !== '') {
+                    $code = $customBaseCode.'-'.$unitLabel;
+                } else {
+                    do {
+                        $code = $prefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+                        $nextNumber++;
+                    } while (Asset::withTrashed()->where('inventory_code', $code)->exists());
+                }
+
+                Asset::query()->create([
+                    'inventory_code' => $code,
+                    'batch_code' => $batchCode,
+                    'name' => $validated['name'].' (#'.$unitLabel.'/'.$quantity.')',
+                    'category_id' => $validated['category_id'],
+                    'room_id' => $validated['room_id'],
+                    'department_id' => $validated['department_id'] ?? $room?->department_id,
+                    'brand' => $validated['brand'] ?? null,
+                    'serial_number' => ! empty($validated['serial_number']) ? $validated['serial_number'].'-'.$unitLabel : null,
+                    'funding_source' => $validated['funding_source'],
+                    'procurement_year' => $validated['procurement_year'],
+                    'acquisition_cost' => $validated['acquisition_cost'],
+                    'initial_condition' => $validated['initial_condition'],
+                    'current_condition' => $validated['initial_condition'],
+                    'status' => $validated['initial_condition'] === 'hilang' ? 'hilang' : 'aktif',
+                    'photo_path' => $photoPath,
+                    'created_by' => $request->user()?->id,
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('aset.cetak-qr', ['batch' => $batchCode])
+            ->with('success', "Berhasil menambahkan {$quantity} unit {$validated['name']} dengan kode QR unik per unit.");
     }
 
-    public function show(?Asset $asset = null): View
+    public function show(Request $request, ?Asset $asset = null): View
     {
         if (! $asset) {
+            if (! $request->user()) {
+                abort(404);
+            }
             $asset = Asset::query()->firstOrFail();
+        }
+
+        if (! $request->user()) {
+            $asset->load([
+                'category',
+                'room.building',
+                'damageTickets.maintenanceTask',
+            ]);
+
+            $publicTimeline = $asset->damageTickets->map(fn ($ticket): array => [
+                'title' => $ticket->title,
+                'status' => $ticket->statusLabel(),
+                'reported_label' => $ticket->reported_at?->translatedFormat('d M Y') ?? '-',
+                'completed_label' => $ticket->completed_at?->translatedFormat('d M Y') ?? 'Dalam penanganan',
+            ]);
+
+            return view('pages.publik.qr-asset', compact('asset', 'publicTimeline'));
         }
 
         $asset->load([
@@ -136,11 +219,15 @@ class AssetController extends Controller
             'mutations.receivedUser',
             'assetChecks.monitoringPeriod',
             'assetChecks.checker',
+            'damageTickets.reporter',
             'damageTickets.maintenanceTask',
         ]);
 
         $rooms = Room::query()->where('is_active', true)->orderBy('name')->get();
         $users = User::query()->where('is_active', true)->orderBy('name')->get();
+        $batchCount = $asset->batch_code
+            ? Asset::query()->where('batch_code', $asset->batch_code)->count()
+            : 1;
 
         $qrSvg = (string) QrCode::size(84)->margin(0)->generate(route('aset.show', $asset));
 
@@ -178,7 +265,7 @@ class AssetController extends Controller
 
         $timeline = $timeline->sortByDesc('date')->values();
 
-        return view('pages.aset-detail', compact('asset', 'qrSvg', 'timeline', 'rooms', 'users'));
+        return view('pages.inventaris.aset-detail', compact('asset', 'qrSvg', 'timeline', 'rooms', 'users', 'batchCount'));
     }
 
     public function mutate(Request $request): RedirectResponse
@@ -219,14 +306,104 @@ class AssetController extends Controller
         return back()->with('success', 'Mutasi aset '.$asset->inventory_code.' berhasil diproses.');
     }
 
+    public function split(Request $request, Asset $asset): RedirectResponse
+    {
+        if (! empty($asset->batch_code) && Asset::query()->where('batch_code', $asset->batch_code)->count() > 1) {
+            return back()->withErrors(['quantity' => 'Aset ini sudah terpecah dalam set '.$asset->batch_code.'.']);
+        }
+
+        $validated = $request->validate([
+            'quantity' => ['required', 'integer', 'min:2', 'max:200'],
+            'split_cost' => ['nullable', 'boolean'],
+        ]);
+
+        $quantity = (int) $validated['quantity'];
+        $splitCost = $request->boolean('split_cost', true);
+        $baseCode = preg_replace('/-\d+$/', '', $asset->inventory_code) ?: $asset->inventory_code;
+        $baseName = trim((string) preg_replace('/\s*\(.*?(Set|Unit).*?\)\s*$/i', '', $asset->name)) ?: $asset->name;
+        $batchCode = 'SET-'.now()->format('ymdHis').'-'.Str::upper(Str::random(3));
+        $padWidth = max(2, strlen((string) $quantity));
+        $unitCost = $splitCost && $asset->acquisition_cost > 0
+            ? round((float) $asset->acquisition_cost / $quantity, 2)
+            : (float) $asset->acquisition_cost;
+
+        DB::transaction(function () use ($asset, $quantity, $baseCode, $baseName, $batchCode, $padWidth, $unitCost, $request): void {
+            $firstSuffix = str_pad('1', $padWidth, '0', STR_PAD_LEFT);
+            $firstCode = $baseCode.'-'.$firstSuffix;
+            while (Asset::withTrashed()->where('inventory_code', $firstCode)->where('id', '!=', $asset->id)->exists()) {
+                $firstCode .= '-U1';
+            }
+
+            $asset->update([
+                'inventory_code' => $firstCode,
+                'batch_code' => $batchCode,
+                'name' => $baseName.' (#'.$firstSuffix.'/'.$quantity.')',
+                'acquisition_cost' => $unitCost,
+            ]);
+
+            for ($i = 2; $i <= $quantity; $i++) {
+                $suffix = str_pad((string) $i, $padWidth, '0', STR_PAD_LEFT);
+                $code = $baseCode.'-'.$suffix;
+                $counter = 1;
+                while (Asset::withTrashed()->where('inventory_code', $code)->exists()) {
+                    $code = $baseCode.'-'.$suffix.'-'.$counter++;
+                }
+
+                Asset::query()->create([
+                    'inventory_code' => $code,
+                    'batch_code' => $batchCode,
+                    'name' => $baseName.' (#'.$suffix.'/'.$quantity.')',
+                    'category_id' => $asset->category_id,
+                    'room_id' => $asset->room_id,
+                    'department_id' => $asset->department_id,
+                    'brand' => $asset->brand,
+                    'serial_number' => ! empty($asset->serial_number) ? $asset->serial_number.'-'.$suffix : null,
+                    'funding_source' => $asset->funding_source,
+                    'procurement_year' => $asset->procurement_year,
+                    'acquisition_cost' => $unitCost,
+                    'initial_condition' => $asset->initial_condition,
+                    'current_condition' => $asset->current_condition,
+                    'status' => $asset->status,
+                    'photo_path' => $asset->photo_path,
+                    'specifications' => $asset->specifications,
+                    'notes' => $asset->notes,
+                    'created_by' => $request->user()?->id,
+                ]);
+            }
+        });
+
+        return redirect()
+            ->route('aset.cetak-qr', ['batch' => $batchCode])
+            ->with('success', "Berhasil memecah menjadi {$quantity} unit dengan kode QR unik per unit.");
+    }
+
     public function printQr(Request $request): View|Response
     {
         $roomId = $request->query('room_id');
+        $batchCode = trim((string) $request->query('batch', ''));
+        $assetId = $request->query('asset_id');
         $rooms = Room::query()->where('is_active', true)->orderBy('name')->get();
+        $selectedRoom = ! empty($roomId) ? $rooms->firstWhere('id', (int) $roomId) : null;
+        $roomDoorQrSvg = ($selectedRoom && $batchCode === '' && empty($assetId))
+            ? (string) QrCode::size(72)->margin(0)->generate(route('pelaporan', ['room_id' => $selectedRoom->id]))
+            : null;
+
+        $batches = Asset::query()
+            ->whereNotNull('batch_code')
+            ->selectRaw('batch_code, MIN(name) as sample_name, COUNT(*) as total')
+            ->groupBy('batch_code')
+            ->orderByDesc('batch_code')
+            ->get();
 
         $assetsQuery = Asset::query()->with('room')->orderBy('inventory_code');
         if (! empty($roomId)) {
             $assetsQuery->where('room_id', $roomId);
+        }
+        if ($batchCode !== '') {
+            $assetsQuery->where('batch_code', $batchCode);
+        }
+        if (! empty($assetId)) {
+            $assetsQuery->where('id', $assetId);
         }
 
         $assets = $assetsQuery->get()->map(function (Asset $asset): Asset {
@@ -245,7 +422,7 @@ class AssetController extends Controller
             return $pdf->download('stiker-qr-simas.pdf');
         }
 
-        return view('pages.cetak-qr', compact('assets', 'rooms', 'roomId'));
+        return view('pages.inventaris.cetak-qr', compact('assets', 'rooms', 'batches', 'roomId', 'batchCode', 'assetId', 'selectedRoom', 'roomDoorQrSvg'));
     }
 
     public function scan(Request $request): View
@@ -253,7 +430,7 @@ class AssetController extends Controller
         $initialCode = trim((string) $request->query('code', ''));
         $firstAsset = Asset::query()->with('room.building')->first();
 
-        return view('pages.scan', compact('initialCode', 'firstAsset'));
+        return view('pages.publik.scan', compact('initialCode', 'firstAsset'));
     }
 
     public function scanLookup(Request $request): JsonResponse
@@ -285,17 +462,27 @@ class AssetController extends Controller
                 'condition' => $asset->conditionLabel(),
                 'condition_key' => $asset->current_condition,
                 'detail_url' => route('aset.show', $asset),
-                'monitoring_url' => route('monitoring.index', ['asset_id' => $asset->id]),
+                'monitoring_url' => $request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi'])
+                    ? route('monitoring.index', ['asset_id' => $asset->id])
+                    : null,
                 'report_url' => route('pelaporan', ['room_id' => $asset->room_id, 'asset_id' => $asset->id]),
             ]);
         }
 
-        $room = Room::query()
-            ->with(['building', 'picUser'])
-            ->withCount('assets')
-            ->where('code', $rawCode)
-            ->orWhere('qr_token', $rawCode)
-            ->first();
+        $room = null;
+        if (preg_match('/room_id=(\d+)/', $rawCode, $roomMatches)) {
+            $room = Room::query()
+                ->with(['building', 'picUser'])
+                ->withCount('assets')
+                ->find($roomMatches[1]);
+        } else {
+            $room = Room::query()
+                ->with(['building', 'picUser'])
+                ->withCount('assets')
+                ->where('code', $rawCode)
+                ->orWhere('qr_token', $rawCode)
+                ->first();
+        }
 
         if ($room) {
             return response()->json([
@@ -307,8 +494,12 @@ class AssetController extends Controller
                 'location' => ($room->building?->name ?? '-').' • Lantai '.$room->floor.' ('.$room->assets_count.' unit aset)',
                 'condition' => $room->feasibilityLabel(),
                 'condition_key' => $room->last_feasibility_status ?? 'layak',
-                'detail_url' => route('aset.index', ['room_id' => $room->id]),
-                'monitoring_url' => route('monitoring.index', ['room_id' => $room->id]),
+                'detail_url' => $request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras'])
+                    ? route('aset.index', ['room_id' => $room->id])
+                    : route('pelaporan', ['room_id' => $room->id]),
+                'monitoring_url' => $request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi'])
+                    ? route('monitoring.index', ['room_id' => $room->id])
+                    : null,
                 'report_url' => route('pelaporan', ['room_id' => $room->id]),
             ]);
         }

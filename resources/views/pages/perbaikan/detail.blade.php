@@ -11,7 +11,10 @@
 
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
-            <a href="{{ route('perbaikan.index') }}" class="text-[12px] font-medium text-gray-500 hover:text-gray-900">← Kembali ke Daftar Perbaikan</a>
+            <a href="{{ route('perbaikan.index') }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900">
+                <x-simas.icon name="arrow-left" class="w-3.5 h-3.5" />
+                <span>Kembali ke Daftar Perbaikan</span>
+            </a>
             <div class="flex items-center gap-3 mt-1">
                 <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">{{ $ticket->ticket_number }} — {{ $ticket->title }}</h1>
                 <span class="rounded-full px-3 py-1 text-[11.5px] font-semibold {{ $urgBadge }}">{{ $ticket->urgencyLabel() }}</span>
@@ -84,7 +87,7 @@
             <div class="flex flex-col gap-2 text-[12.5px] mb-5">
                 <div class="flex justify-between py-1.5 border-b border-gray-100"><span class="text-gray-500">Ruangan</span><span class="font-semibold text-gray-900">{{ $ticket->room?->name ?? '-' }}</span></div>
                 <div class="flex justify-between py-1.5 border-b border-gray-100"><span class="text-gray-500">Aset Terkait</span><span class="font-semibold text-gray-900">{{ $ticket->asset ? $ticket->asset->inventory_code.' ('.$ticket->asset->name.')' : 'Kerusakan Ruangan' }}</span></div>
-                <div class="flex justify-between py-1.5 border-b border-gray-100"><span class="text-gray-500">Pelapor</span><span class="font-semibold text-gray-900">{{ $ticket->reporter?->name ?? '-' }}</span></div>
+                <div class="flex justify-between py-1.5 border-b border-gray-100"><span class="text-gray-500">Pelapor</span><span class="font-semibold text-gray-900">{{ $ticket->reporterDisplayName() }}</span></div>
                 <div class="flex justify-between py-1.5 border-b border-gray-100"><span class="text-gray-500">Teknisi</span><span class="font-semibold text-[#F05A28]">{{ $ticket->maintenanceTask?->assigneeDisplayName() ?? 'Belum Ditugaskan' }}</span></div>
                 <div class="flex justify-between py-1.5 border-b border-gray-100"><span class="text-gray-500">Status</span><span class="font-semibold text-gray-900">{{ $ticket->statusLabel() }}</span></div>
             </div>

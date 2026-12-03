@@ -19,6 +19,7 @@ class Asset extends Model
      */
     protected $fillable = [
         'inventory_code',
+        'batch_code',
         'qr_token',
         'name',
         'category_id',

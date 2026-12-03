@@ -2,14 +2,15 @@
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Pengaturan Sistem &amp; Hak Akses</h1>
-            <p class="text-[13.5px] text-gray-500 mt-1">Kelola pengguna, 5 role sistem, profil kop surat sekolah, dan audit log aktivitas.</p>
+            <p class="text-[13.5px] text-gray-500 mt-1">Kelola pengguna, 4 role sistem, profil kop surat sekolah, dan audit log aktivitas.</p>
         </div>
         <div class="flex items-center gap-2.5">
             <a href="{{ route('audit-log') }}" class="rounded-full border border-gray-200 bg-white px-4 py-2.5 text-[13px] font-medium text-gray-800 hover:bg-gray-50 transition">
                 Lihat Audit Log
             </a>
-            <button type="button" data-modal-open="modalTambahUser" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
-                + Tambah Pengguna
+            <button type="button" data-modal-open="modalTambahUser" class="inline-flex items-center gap-1.5 rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
+                <x-simas.icon name="plus" />
+                <span>Tambah Pengguna</span>
             </button>
         </div>
     </div>
@@ -53,7 +54,7 @@
         <!-- Users & Role Table -->
         <section class="lg:col-span-7 card-soft p-5">
             <div class="flex items-center justify-between mb-3.5">
-                <h2 class="text-[15px] font-semibold text-[#111827]">Daftar Pengguna &amp; Role (5 Role)</h2>
+                <h2 class="text-[15px] font-semibold text-[#111827]">Daftar Pengguna &amp; Role (4 Role)</h2>
                 <form method="GET" action="{{ route('pengaturan.index') }}">
                     <select name="role" onchange="this.form.submit()" class="simas-select rounded-full px-3.5 py-1.5 text-[12px] font-medium">
                         <option value="">Semua Role</option>
@@ -61,7 +62,6 @@
                         <option value="operator_sarpras" @selected($roleFilter === 'operator_sarpras')>Operator Sarpras</option>
                         <option value="teknisi" @selected($roleFilter === 'teknisi')>Teknisi</option>
                         <option value="kepala_sekolah" @selected($roleFilter === 'kepala_sekolah')>Kepala Sekolah</option>
-                        <option value="pelapor" @selected($roleFilter === 'pelapor')>Pelapor</option>
                     </select>
                 </form>
             </div>
@@ -113,10 +113,9 @@
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Role Sistem</label>
                     <select name="role" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
                         <option value="waka_sarpras">Waka Sarpras</option>
-                        <option value="operator_sarpras">Operator Sarpras</option>
+                        <option value="operator_sarpras" selected>Operator Sarpras</option>
                         <option value="teknisi">Teknisi</option>
                         <option value="kepala_sekolah">Kepala Sekolah</option>
-                        <option value="pelapor" selected>Pelapor</option>
                     </select>
                 </div>
             </div>

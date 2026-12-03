@@ -53,7 +53,7 @@ class LocationController extends Controller
         $departments = Department::query()->where('is_active', true)->orderBy('name')->get();
         $users = User::query()->where('is_active', true)->orderBy('name')->get();
 
-        return view('pages.lokasi', compact(
+        return view('pages.inventaris.lokasi', compact(
             'buildings',
             'rooms',
             'buildingId',
@@ -138,6 +138,6 @@ class LocationController extends Controller
             $roomMapData[strtoupper($room->name)] = $payload;
         }
 
-        return view('pages.denah', compact('rooms', 'roomMapData'));
+        return view('pages.inventaris.denah', compact('rooms', 'roomMapData'));
     }
 }

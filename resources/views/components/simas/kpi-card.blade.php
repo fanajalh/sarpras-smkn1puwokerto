@@ -35,8 +35,11 @@
         </div>
         <div class="flex items-center gap-1.5 mt-3">
             @if ($cleanTrend !== '')
-                <span class="rounded-full px-2 py-0.5 text-[10.5px] font-semibold {{ $isOrange ? 'bg-white/20 text-white' : ($trendUp ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600') }}">
-                    {{ $isNumericTrend ? ($trendUp ? '↑ ' : '↓ ') : '' }}{{ $cleanTrend }}
+                <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold {{ $isOrange ? 'bg-white/20 text-white' : ($trendUp ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600') }}">
+                    @if ($isNumericTrend)
+                        <x-simas.icon :name="$trendUp ? 'arrow-up' : 'arrow-down'" />
+                    @endif
+                    <span>{{ $cleanTrend }}</span>
                 </span>
             @endif
             <span class="text-[11px] {{ $isOrange ? 'text-white/80' : 'text-gray-400' }}">

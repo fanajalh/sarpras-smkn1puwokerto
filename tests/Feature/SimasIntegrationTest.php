@@ -31,15 +31,43 @@ class SimasIntegrationTest extends TestCase
         ]);
     }
 
-    public function test_guest_is_redirected_to_login_from_protected_routes(): void
+    public function test_guest_is_redirected_to_login_from_protected_routes_and_public_qr_works(): void
     {
         $this->get('/dashboard')->assertRedirect('/login');
         $this->get('/aset')->assertRedirect('/login');
-        $this->get('/pelaporan')->assertRedirect('/login');
+        $this->get('/pengaturan')->assertRedirect('/login');
+        $this->get('/perbaikan')->assertRedirect('/login');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Pelaporan Kerusakan Fasilitas')
+            ->assertDontSee('Login Petugas');
+        $this->get('/pelaporan')->assertOk()->assertSee('Pelaporan Kerusakan Fasilitas');
+        $this->get('/scan')->assertOk();
+
+        $asset = Asset::query()->where('inventory_code', 'AST-RPL-0042')->firstOrFail();
+
+        // Public scan shows asset name/code/history dates without acquisition price
+        $this->get(route('aset.show', $asset))
+            ->assertOk()
+            ->assertSee($asset->inventory_code)
+            ->assertSee($asset->name)
+            ->assertDontSee('7.250.000');
+
+        // Admin scan shows full details including acquisition cost & repair history
+        $waka = User::query()->where('email', 'waka.sarpras@smk.sch.id')->firstOrFail();
+        $this->actingAs($waka)
+            ->get(route('aset.show', $asset))
+            ->assertOk()
+            ->assertSee('7.250.000')
+            ->assertSee('Riwayat Laporan Kerusakan');
     }
 
-    public function test_users_redirect_to_role_specific_home_after_login(): void
+    public function test_users_redirect_to_role_specific_home_after_login_and_no_pelapor_exists(): void
     {
+        $this->assertDatabaseMissing('roles', ['name' => 'pelapor']);
+        $this->assertDatabaseMissing('users', ['email' => 'budi.rpl@smk.sch.id']);
+
         $this->post('/login', [
             'identity' => 'waka.sarpras@smk.sch.id',
             'password' => 'password',
@@ -58,23 +86,21 @@ class SimasIntegrationTest extends TestCase
             'identity' => 'kepsek@smk.sch.id',
             'password' => 'password',
         ])->assertRedirect(route('pimpinan.dashboard'));
-
-        $this->post('/logout');
-
-        $this->post('/login', [
-            'identity' => 'budi.rpl@smk.sch.id',
-            'password' => 'password',
-        ])->assertRedirect(route('pelaporan'));
     }
 
     public function test_role_based_access_control_enforces_403_for_unauthorized_roles(): void
     {
-        $pelapor = User::query()->where('email', 'budi.rpl@smk.sch.id')->firstOrFail();
+        $teknisi = User::query()->where('email', 'teknisi@smk.sch.id')->firstOrFail();
+        $kepsek = User::query()->where('email', 'kepsek@smk.sch.id')->firstOrFail();
 
-        $this->actingAs($pelapor)->get('/pengaturan')->assertForbidden();
-        $this->actingAs($pelapor)->get('/aset')->assertForbidden();
-        $this->actingAs($pelapor)->get('/pelaporan')->assertOk();
-        $this->actingAs($pelapor)->get('/denah')->assertOk();
+        $this->actingAs($teknisi)->get('/pengaturan')->assertForbidden();
+        $this->actingAs($teknisi)->get('/aset')->assertForbidden();
+        $this->actingAs($teknisi)->get('/teknisi/dashboard')->assertOk();
+        $this->actingAs($teknisi)->get('/denah')->assertOk();
+
+        $this->actingAs($kepsek)->get('/pengaturan')->assertForbidden();
+        $this->actingAs($kepsek)->get('/pimpinan/dashboard')->assertOk();
+        $this->actingAs($kepsek)->get('/anggaran')->assertOk();
     }
 
     public function test_waka_can_view_dashboard_and_create_building_room_and_asset(): void
@@ -122,6 +148,69 @@ class SimasIntegrationTest extends TestCase
         $this->assertDatabaseHas('assets', ['inventory_code' => 'AST-OTO-0001']);
     }
 
+    public function test_batch_set_asset_creation_generates_36_unique_codes_and_qrs(): void
+    {
+        $waka = User::query()->where('email', 'waka.sarpras@smk.sch.id')->firstOrFail();
+        $categoryId = Category::query()->firstOrFail()->id;
+        $roomId = Room::query()->firstOrFail()->id;
+
+        $response = $this->actingAs($waka)->post(route('aset.store'), [
+            'inventory_code' => 'KRS-SET',
+            'name' => 'Kursi Siswa Chitose',
+            'quantity' => 36,
+            'category_id' => $categoryId,
+            'room_id' => $roomId,
+            'initial_condition' => 'baik',
+            'funding_source' => 'bos',
+            'procurement_year' => 2026,
+            'acquisition_cost' => 450000,
+        ]);
+
+        $response->assertRedirect();
+
+        $created = Asset::query()->where('inventory_code', 'like', 'KRS-SET-%')->get();
+        $this->assertCount(36, $created);
+        $this->assertSame(36, $created->pluck('qr_token')->unique()->count());
+        $this->assertSame(1, $created->pluck('batch_code')->unique()->count());
+
+        $batchCode = $created->first()->batch_code;
+        $this->actingAs($waka)
+            ->get(route('aset.cetak-qr', ['batch' => $batchCode]))
+            ->assertOk()
+            ->assertSee('KRS-SET-01')
+            ->assertSee('KRS-SET-36');
+
+        // Also verify seeded bundle AST-KLS-0301 already has 36 individual units with unique QRs
+        $seededSet = Asset::query()->where('batch_code', 'SET-KLS-0301')->get();
+        $this->assertCount(36, $seededSet);
+        $this->assertSame(36, $seededSet->pluck('qr_token')->unique()->count());
+
+        // Also verify splitting an existing single bundle asset into 26 individual QR units
+        $singleBundle = Asset::query()->create([
+            'inventory_code' => 'KRS-B26',
+            'name' => 'Kursi Praktik (Bundle 26)',
+            'category_id' => $categoryId,
+            'room_id' => $roomId,
+            'funding_source' => 'bos',
+            'procurement_year' => 2026,
+            'acquisition_cost' => 13000000,
+            'initial_condition' => 'baik',
+            'current_condition' => 'baik',
+            'status' => 'aktif',
+        ]);
+
+        $this->actingAs($waka)
+            ->post(route('aset.split', $singleBundle), [
+                'quantity' => 26,
+                'split_cost' => '1',
+            ])
+            ->assertRedirect();
+
+        $splitUnits = Asset::query()->where('inventory_code', 'like', 'KRS-B26-%')->get();
+        $this->assertCount(26, $splitUnits);
+        $this->assertSame(26, $splitUnits->pluck('qr_token')->unique()->count());
+    }
+
     public function test_asset_mutation_updates_room_and_records_history(): void
     {
         $waka = User::query()->where('email', 'waka.sarpras@smk.sch.id')->firstOrFail();
@@ -158,12 +247,30 @@ class SimasIntegrationTest extends TestCase
                 'code' => 'AST-RPL-0042',
             ]);
 
+        $asset = Asset::query()->where('inventory_code', 'AST-RPL-0042')->firstOrFail();
+        $this->getJson(route('scan.lookup', ['code' => route('aset.show', $asset)]))
+            ->assertOk()
+            ->assertJson([
+                'found' => true,
+                'type' => 'asset',
+                'id' => $asset->id,
+            ]);
+
         $this->getJson(route('scan.lookup', ['code' => 'RPL1']))
             ->assertOk()
             ->assertJson([
                 'found' => true,
                 'type' => 'room',
                 'code' => 'RPL1',
+            ]);
+
+        $room = Room::query()->where('code', 'RPL1')->firstOrFail();
+        $this->getJson(route('scan.lookup', ['code' => route('pelaporan', ['room_id' => $room->id])]))
+            ->assertOk()
+            ->assertJson([
+                'found' => true,
+                'type' => 'room',
+                'id' => $room->id,
             ]);
     }
 
@@ -201,14 +308,15 @@ class SimasIntegrationTest extends TestCase
         ]);
     }
 
-    public function test_damage_ticket_reporting_assignment_and_technician_completion_flow(): void
+    public function test_public_damage_ticket_reporting_assignment_and_technician_completion_flow(): void
     {
-        $pelapor = User::query()->where('email', 'budi.rpl@smk.sch.id')->firstOrFail();
         $operator = User::query()->where('email', 'operator.tu@smk.sch.id')->firstOrFail();
         $teknisi = User::query()->where('email', 'teknisi@smk.sch.id')->firstOrFail();
         $asset = Asset::query()->where('inventory_code', 'AST-RPL-0042')->firstOrFail();
 
-        $this->actingAs($pelapor)->post(route('perbaikan.store'), [
+        $this->post(route('pelaporan.store'), [
+            'reporter_name' => 'Siswa XI RPL 2',
+            'reporter_unit' => 'XI RPL 2',
             'room_id' => $asset->room_id,
             'asset_id' => $asset->id,
             'urgency' => 'tinggi',
@@ -217,6 +325,14 @@ class SimasIntegrationTest extends TestCase
         ])->assertRedirect();
 
         $ticket = DamageTicket::query()->where('title', 'Lampu Proyektor Redup')->firstOrFail();
+        $this->assertNull($ticket->reporter_id);
+        $this->assertSame('Siswa XI RPL 2', $ticket->reporter_name);
+
+        $this->actingAs($operator)
+            ->get(route('laporan-masuk.index'))
+            ->assertOk()
+            ->assertSee($ticket->ticket_number)
+            ->assertSee('Lampu Proyektor Redup');
 
         $this->actingAs($operator)->post(route('perbaikan.manage', $ticket), [
             'status' => 'dalam_perbaikan',

@@ -14,13 +14,20 @@ use App\Http\Controllers\SettingController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function (Request $request, AuthController $auth) {
+Route::get('/', function (Request $request, AuthController $auth, MaintenanceController $maintenance) {
     if ($request->user()) {
         return redirect($auth->homeRouteFor($request->user()));
     }
 
-    return redirect()->route('login');
-});
+    return $maintenance->pelaporan($request);
+})->name('home');
+
+// Halaman Publik: Portal Pelaporan Kerusakan, Scan QR, & Landing QR Aset Role-Aware
+Route::get('/pelaporan', [MaintenanceController::class, 'pelaporan'])->name('pelaporan');
+Route::post('/pelaporan', [MaintenanceController::class, 'store'])->name('pelaporan.store');
+Route::get('/scan', [AssetController::class, 'scan'])->name('scan');
+Route::get('/scan/lookup', [AssetController::class, 'scanLookup'])->name('scan.lookup');
+Route::get('/aset/{asset}', [AssetController::class, 'show'])->whereNumber('asset')->name('aset.show');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -45,18 +52,14 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifikasi.index');
     Route::post('/notifikasi/read-all', [NotificationController::class, 'markAllRead'])->name('notifikasi.read-all');
 
-    // Scan QR & Denah (Akses seluruh pengguna terautentikasi)
-    Route::get('/scan', [AssetController::class, 'scan'])->name('scan');
-    Route::get('/scan/lookup', [AssetController::class, 'scanLookup'])->name('scan.lookup');
+    // Denah Sekolah (Akses seluruh pengguna terautentikasi)
     Route::get('/denah', [LocationController::class, 'denah'])->name('denah.index');
 
-    // Portal Pelaporan Kerusakan
-    Route::get('/pelaporan', [MaintenanceController::class, 'pelaporan'])->name('pelaporan');
+    // Simpan Tiket Perbaikan (Admin/Petugas Terautentikasi)
     Route::post('/perbaikan', [MaintenanceController::class, 'store'])->name('perbaikan.store');
 
-    // Detail Aset (termasuk hasil scan QR)
+    // Detail Aset Default (untuk petugas)
     Route::get('/aset/detail', [AssetController::class, 'show'])->name('aset.detail');
-    Route::get('/aset/{asset}', [AssetController::class, 'show'])->whereNumber('asset')->name('aset.show');
 
     // Overview Dashboard (Waka, Operator, Kepala Sekolah)
     Route::middleware('role:waka_sarpras|operator_sarpras|kepala_sekolah')->group(function (): void {
@@ -88,6 +91,7 @@ Route::middleware('auth')->group(function (): void {
 
         Route::get('/aset', [AssetController::class, 'index'])->name('aset.index');
         Route::post('/aset', [AssetController::class, 'store'])->name('aset.store');
+        Route::post('/aset/{asset}/split', [AssetController::class, 'split'])->whereNumber('asset')->name('aset.split');
         Route::post('/aset/mutasi', [AssetController::class, 'mutate'])->name('aset.mutasi');
         Route::get('/aset/cetak-qr', [AssetController::class, 'printQr'])->name('aset.cetak-qr');
     });
@@ -97,6 +101,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
         Route::post('/monitoring', [MonitoringController::class, 'store'])->name('monitoring.store');
 
+        Route::get('/laporan-masuk', [MaintenanceController::class, 'laporanMasuk'])->name('laporan-masuk.index');
         Route::get('/perbaikan', [MaintenanceController::class, 'index'])->name('perbaikan.index');
         Route::get('/perbaikan/buat', [MaintenanceController::class, 'create'])->name('perbaikan.create');
         Route::get('/perbaikan/detail', [MaintenanceController::class, 'show'])->name('perbaikan.detail');

@@ -64,7 +64,7 @@ class ReportController extends Controller
                 ];
             });
 
-        return view('pages.laporan', compact('periods', 'fundingBreakdown', 'topDamagedRooms'));
+        return view('pages.keuangan.laporan', compact('periods', 'fundingBreakdown', 'topDamagedRooms'));
     }
 
     public function exportPdf(Request $request): Response
@@ -129,7 +129,7 @@ class ReportController extends Controller
                 $t->ticket_number,
                 $t->title,
                 $t->room?->name ?? '-',
-                $t->reporter?->name ?? '-',
+                $t->reporterDisplayName(),
                 $t->urgencyLabel(),
                 $t->statusLabel(),
                 $t->maintenanceTask?->assigneeDisplayName() ?? '-',

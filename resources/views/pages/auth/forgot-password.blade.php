@@ -48,7 +48,10 @@
         </form>
 
         <div class="mt-5 pt-5 border-t border-gray-100 text-center text-[12.5px] text-gray-500">
-            <a href="{{ route('login') }}" class="font-semibold text-[#111827] hover:underline">← Kembali ke halaman masuk</a>
+            <a href="{{ route('login') }}" class="inline-flex items-center gap-1.5 font-semibold text-[#111827] hover:underline">
+                <x-simas.icon name="arrow-left" />
+                <span>Kembali ke halaman masuk</span>
+            </a>
         </div>
     </div>
 </body>

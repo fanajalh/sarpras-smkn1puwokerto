@@ -17,6 +17,15 @@ use Illuminate\View\View;
 
 class MaintenanceController extends Controller
 {
+    public function laporanMasuk(Request $request): View
+    {
+        if (! $request->query->has('status')) {
+            $request->query->set('status', 'dilaporkan');
+        }
+
+        return $this->index($request);
+    }
+
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('search', ''));
@@ -30,11 +39,16 @@ class MaintenanceController extends Controller
             $ticketsQuery->where(function ($query) use ($search): void {
                 $query->where('ticket_number', 'like', "%{$search}%")
                     ->orWhere('title', 'like', "%{$search}%")
+                    ->orWhere('reporter_name', 'like', "%{$search}%")
                     ->orWhereHas('reporter', fn ($r) => $r->where('name', 'like', "%{$search}%"));
             });
         }
 
-        if ($status !== '') {
+        if ($status === 'proses') {
+            $ticketsQuery->whereIn('status', ['diverifikasi', 'dalam_perbaikan']);
+        } elseif ($status === 'riwayat') {
+            $ticketsQuery->whereIn('status', ['selesai', 'ditolak']);
+        } elseif ($status !== '') {
             $ticketsQuery->where('status', $status);
         }
 
@@ -47,6 +61,8 @@ class MaintenanceController extends Controller
 
         $waitingVerifyCount = DamageTicket::query()->where('status', 'dilaporkan')->count();
         $inProgressCount = DamageTicket::query()->where('status', 'dalam_perbaikan')->count();
+        $activeTicketCount = DamageTicket::query()->whereIn('status', ['diverifikasi', 'dalam_perbaikan'])->count();
+        $allTicketsCount = DamageTicket::query()->count();
         $monthlyCost = (float) MaintenanceTask::query()
             ->whereMonth('updated_at', now()->month)
             ->whereYear('updated_at', now()->year)
@@ -56,13 +72,15 @@ class MaintenanceController extends Controller
         $assets = Asset::query()->with('room')->orderBy('inventory_code')->get();
         $technicians = User::role('teknisi')->where('is_active', true)->orderBy('name')->get();
 
-        return view('pages.perbaikan', [
+        return view('pages.perbaikan.index', [
             'tickets' => $tickets,
             'search' => $search,
             'status' => $status,
             'urgentOpenCount' => $urgentOpenCount,
             'waitingVerifyCount' => $waitingVerifyCount,
             'inProgressCount' => $inProgressCount,
+            'activeTicketCount' => $activeTicketCount,
+            'allTicketsCount' => $allTicketsCount,
             'monthlyCostCompact' => SimasFormat::rupiahCompact($monthlyCost),
             'rooms' => $rooms,
             'assets' => $assets,
@@ -88,7 +106,7 @@ class MaintenanceController extends Controller
 
         $technicians = User::role('teknisi')->where('is_active', true)->orderBy('name')->get();
 
-        return view('pages.perbaikan-detail', compact('ticket', 'technicians'));
+        return view('pages.perbaikan.detail', compact('ticket', 'technicians'));
     }
 
     public function create(Request $request): View
@@ -99,7 +117,7 @@ class MaintenanceController extends Controller
         $rooms = Room::query()->where('is_active', true)->with('building')->orderBy('name')->get();
         $assets = Asset::query()->with('room')->orderBy('inventory_code')->get();
 
-        return view('pages.perbaikan-create', compact(
+        return view('pages.perbaikan.create', compact(
             'rooms',
             'assets',
             'selectedRoomId',
@@ -112,19 +130,42 @@ class MaintenanceController extends Controller
         $user = $request->user();
         $selectedRoomId = $request->query('room_id');
         $selectedAssetId = $request->query('asset_id');
+        $lookupCode = trim((string) $request->query('kode', ''));
 
         $rooms = Room::query()->where('is_active', true)->with('building')->orderBy('name')->get();
         $assets = Asset::query()->with('room')->orderBy('inventory_code')->get();
-        $myTickets = DamageTicket::query()
-            ->with(['room', 'asset', 'maintenanceTask.technician'])
-            ->where('reporter_id', $user->id)
-            ->latest('reported_at')
-            ->get();
 
-        return view('pages.pelaporan', compact(
+        if ($user) {
+            $myTickets = DamageTicket::query()
+                ->with(['room', 'asset', 'maintenanceTask.technician'])
+                ->where('reporter_id', $user->id)
+                ->latest('reported_at')
+                ->get();
+        } else {
+            $sessionTicketIds = array_values(array_filter(array_map('intval', (array) $request->session()->get('public_ticket_ids', []))));
+            $myTickets = count($sessionTicketIds) > 0
+                ? DamageTicket::query()
+                    ->with(['room', 'asset', 'maintenanceTask'])
+                    ->whereIn('id', $sessionTicketIds)
+                    ->latest('reported_at')
+                    ->get()
+                : collect();
+        }
+
+        $trackedTicket = null;
+        if ($lookupCode !== '') {
+            $trackedTicket = DamageTicket::query()
+                ->with(['room', 'asset', 'maintenanceTask'])
+                ->where('ticket_number', $lookupCode)
+                ->first();
+        }
+
+        return view('pages.publik.pelaporan', compact(
             'rooms',
             'assets',
             'myTickets',
+            'trackedTicket',
+            'lookupCode',
             'selectedRoomId',
             'selectedAssetId',
         ));
@@ -132,10 +173,15 @@ class MaintenanceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
         $validated = $request->validate([
             'room_id' => ['nullable', 'exists:rooms,id'],
             'asset_id' => ['nullable', 'exists:assets,id'],
             'target_selection' => ['nullable', 'string'],
+            'reporter_name' => [$user ? 'nullable' : 'required', 'string', 'max:120'],
+            'reporter_unit' => ['nullable', 'string', 'max:120'],
+            'reporter_phone' => ['nullable', 'string', 'max:40'],
             'urgency' => ['required', 'in:rendah,sedang,tinggi,darurat'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:3000'],
@@ -166,9 +212,16 @@ class MaintenanceController extends Controller
             return back()->withInput()->withErrors(['room_id' => 'Pilih ruangan atau aset yang dilaporkan.']);
         }
 
-        $ticket = DB::transaction(function () use ($request, $validated, $roomId, $assetId): DamageTicket {
+        $ticket = DB::transaction(function () use ($request, $validated, $roomId, $assetId, $user): DamageTicket {
+            $reporterName = $user?->name ?: trim((string) ($validated['reporter_name'] ?? 'Warga Sekolah'));
+            $reporterUnit = trim((string) ($validated['reporter_unit'] ?? '')) ?: ($user?->department?->name ?? null);
+            $reporterPhone = trim((string) ($validated['reporter_phone'] ?? '')) ?: ($user?->phone ?? null);
+
             $ticket = DamageTicket::query()->create([
-                'reporter_id' => $request->user()->id,
+                'reporter_id' => $user?->id,
+                'reporter_name' => $reporterName,
+                'reporter_unit' => $reporterUnit,
+                'reporter_phone' => $reporterPhone,
                 'room_id' => $roomId,
                 'asset_id' => $assetId ?: null,
                 'title' => $validated['title'],
@@ -187,28 +240,32 @@ class MaintenanceController extends Controller
                         'original_name' => $file->getClientOriginalName(),
                         'mime_type' => $file->getClientMimeType() ?? 'image/jpeg',
                         'file_size' => $file->getSize() ?? 0,
-                        'uploaded_by' => $request->user()->id,
+                        'uploaded_by' => $user?->id,
                     ]);
                 }
             }
 
             DamageTicketLog::query()->create([
                 'damage_ticket_id' => $ticket->id,
-                'user_id' => $request->user()->id,
+                'user_id' => $user?->id,
                 'event_type' => 'reported',
                 'status_to' => 'dilaporkan',
-                'description' => 'Tiket kerusakan dibuat oleh '.$request->user()->name,
+                'description' => 'Tiket kerusakan dibuat oleh '.$ticket->reporterDisplayName(),
                 'logged_at' => now(),
             ]);
 
             return $ticket;
         });
 
+        if (! $user) {
+            $request->session()->push('public_ticket_ids', $ticket->id);
+        }
+
         if ($request->input('redirect_to') === 'perbaikan.index') {
             return redirect()->route('perbaikan.index')->with('success', 'Laporan kerusakan '.$ticket->ticket_number.' berhasil dikirim.');
         }
 
-        return back()->with('success', 'Laporan kerusakan '.$ticket->ticket_number.' berhasil dikirim.');
+        return back()->with('success', 'Laporan kerusakan '.$ticket->ticket_number.' berhasil dikirim. Simpan kode tiket '.$ticket->ticket_number.' untuk memantau progres perbaikan.');
     }
 
     public function manage(Request $request, DamageTicket $ticket): RedirectResponse

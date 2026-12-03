@@ -30,7 +30,7 @@ class NotificationController extends Controller
             $items = $items->where('is_unread', true)->values();
         }
 
-        return view('pages.notifikasi', [
+        return view('pages.sistem.notifikasi', [
             'notifications' => $items,
             'unreadCount' => $unreadCount,
             'filter' => $filter,
@@ -70,7 +70,7 @@ class NotificationController extends Controller
                     'category' => $t->urgency === 'darurat' ? 'Darurat' : 'Tiket Masuk',
                     'tone' => $t->urgency === 'darurat' ? 'rose' : 'amber',
                     'title' => "{$t->ticket_number} — {$t->title}",
-                    'body' => 'Lokasi: '.($t->room?->name ?? '-').' • Pelapor: '.($t->reporter?->name ?? '-').' • Status: '.$t->statusLabel(),
+                    'body' => 'Lokasi: '.($t->room?->name ?? '-').' • Pelapor: '.$t->reporterDisplayName().' • Status: '.$t->statusLabel(),
                     'url' => route('perbaikan.show', $t),
                     'action_label' => 'Lihat Tiket',
                     'time' => $ts,
@@ -154,32 +154,9 @@ class NotificationController extends Controller
             }
         }
 
-        if ($user->hasRole('pelapor') && ! $user->hasAnyRole(['waka_sarpras', 'operator_sarpras'])) {
-            $myTickets = DamageTicket::query()
-                ->with('room')
-                ->where('reporter_id', $user->id)
-                ->latest('updated_at')
-                ->limit(15)
-                ->get();
-
-            foreach ($myTickets as $t) {
-                $ts = $t->updated_at ?? $t->created_at;
-                $items->push([
-                    'id' => 'my-ticket-'.$t->id,
-                    'category' => 'Status Laporan',
-                    'tone' => $t->status === 'selesai' ? 'emerald' : ($t->status === 'ditolak' ? 'rose' : 'amber'),
-                    'title' => "{$t->ticket_number} — {$t->title}",
-                    'body' => 'Ruangan: '.($t->room?->name ?? '-').' • Status saat ini: '.$t->statusLabel(),
-                    'url' => route('perbaikan.show', $t),
-                    'action_label' => 'Lihat Progres',
-                    'time' => $ts,
-                    'is_unread' => ! $readAt || ($ts && $ts->gt($readAt)),
-                ]);
-            }
-        }
-
         return $items
             ->sortByDesc(fn ($item) => $item['time']?->timestamp ?? 0)
             ->values();
     }
 }
+

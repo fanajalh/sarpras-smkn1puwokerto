@@ -37,7 +37,7 @@ class SettingController extends Controller
 
         $users = $usersQuery->get();
 
-        return view('pages.pengaturan', compact(
+        return view('pages.sistem.pengaturan', compact(
             'settings',
             'periods',
             'departments',
@@ -72,7 +72,7 @@ class SettingController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', 'in:waka_sarpras,operator_sarpras,teknisi,kepala_sekolah,pelapor'],
+            'role' => ['required', 'in:waka_sarpras,operator_sarpras,teknisi,kepala_sekolah'],
             'department_id' => ['nullable', 'exists:departments,id'],
             'password' => ['required', Password::min(8)],
         ], [
@@ -121,6 +121,6 @@ class SettingController extends Controller
         $logs = $logsQuery->paginate(20)->withQueryString();
         $modules = Activity::query()->select('log_name')->distinct()->pluck('log_name')->filter()->values();
 
-        return view('pages.audit-log', compact('logs', 'modules', 'module', 'date', 'search'));
+        return view('pages.sistem.audit-log', compact('logs', 'modules', 'module', 'date', 'search'));
     }
 }

@@ -80,42 +80,6 @@ class MasterDataSeeder extends Seeder
                 'department_id' => $departments['PIMPINAN']->id,
                 'role' => 'kepala_sekolah',
             ],
-            [
-                'name' => 'Budi Santoso, S.Kom',
-                'email' => 'budi.rpl@smk.sch.id',
-                'username' => 'budi.rpl',
-                'nip' => '198807102014021005',
-                'phone' => '081226001005',
-                'department_id' => $departments['RPL']->id,
-                'role' => 'pelapor',
-            ],
-            [
-                'name' => 'Siti Aminah, S.T',
-                'email' => 'siti.tkj@smk.sch.id',
-                'username' => 'siti.tkj',
-                'nip' => '198902182015032006',
-                'phone' => '081226001006',
-                'department_id' => $departments['TKJ']->id,
-                'role' => 'pelapor',
-            ],
-            [
-                'name' => 'Dewi Lestari, M.Pd',
-                'email' => 'dewi.kur@smk.sch.id',
-                'username' => 'dewi.kur',
-                'nip' => '198409212009032007',
-                'phone' => '081226001007',
-                'department_id' => $departments['KURIKULUM']->id,
-                'role' => 'pelapor',
-            ],
-            [
-                'name' => 'Hendra Wijaya, S.Pd',
-                'email' => 'hendra.las@smk.sch.id',
-                'username' => 'hendra.las',
-                'nip' => '198612022012011008',
-                'phone' => '081226001008',
-                'department_id' => $departments['LAS']->id,
-                'role' => 'pelapor',
-            ],
         ];
 
         $users = [];
@@ -157,33 +121,38 @@ class MasterDataSeeder extends Seeder
             );
         }
 
-        $budiId = $users['budi.rpl@smk.sch.id']->id;
-        $sitiId = $users['siti.tkj@smk.sch.id']->id;
-        $dewiId = $users['dewi.kur@smk.sch.id']->id;
-        $hendraLasId = $users['hendra.las@smk.sch.id']->id;
+        $wakaId = $users['waka.sarpras@smk.sch.id']->id;
         $rinaId = $users['operator.tu@smk.sch.id']->id;
+        $teknisiId = $users['teknisi@smk.sch.id']->id;
 
         $roomsData = [
-            ['code' => 'RPL1', 'name' => 'Lab RPL 1', 'building' => 'GD-C', 'dept' => 'RPL', 'pj' => $budiId, 'floor' => 1, 'type' => 'lab', 'area' => 96, 'cap' => 40, 'score' => 94, 'status' => 'layak'],
-            ['code' => 'GD-A-102', 'name' => 'Lab TKJ 2', 'building' => 'GD-B', 'dept' => 'TKJ', 'pj' => $sitiId, 'floor' => 1, 'type' => 'lab', 'area' => 90, 'cap' => 36, 'score' => 91, 'status' => 'layak'],
-            ['code' => 'GD-B-001', 'name' => 'Bengkel Pengelasan', 'building' => 'GD-B', 'dept' => 'LAS', 'pj' => $hendraLasId, 'floor' => 1, 'type' => 'bengkel', 'area' => 140, 'cap' => 36, 'score' => 68, 'status' => 'perlu_perhatian'],
-            ['code' => 'GD-C-204', 'name' => 'Ruang Kelas XII RPL 2', 'building' => 'GD-C', 'dept' => 'RPL', 'pj' => $dewiId, 'floor' => 2, 'type' => 'kelas', 'area' => 72, 'cap' => 36, 'score' => 88, 'status' => 'layak'],
-            ['code' => 'GD-B-003', 'name' => 'Gudang Sarpras Lama', 'building' => 'GD-B', 'dept' => 'SARPRAS', 'pj' => $rinaId, 'floor' => 1, 'type' => 'gudang', 'area' => 56, 'cap' => 20, 'score' => 42, 'status' => 'rusak_berat'],
-            ['code' => 'R-GURU', 'name' => 'Ruang Guru', 'building' => 'GD-A', 'dept' => 'KURIKULUM', 'pj' => $dewiId, 'floor' => 1, 'type' => 'kantor', 'area' => 110, 'cap' => 60, 'score' => 72, 'status' => 'perlu_perhatian'],
-            ['code' => 'RPL2', 'name' => 'Lab RPL 2', 'building' => 'GD-C', 'dept' => 'RPL', 'pj' => $budiId, 'floor' => 1, 'type' => 'lab', 'area' => 96, 'cap' => 40, 'score' => 92, 'status' => 'layak'],
-            ['code' => 'RPL3', 'name' => 'Lab RPL 3', 'building' => 'GD-C', 'dept' => 'RPL', 'pj' => $budiId, 'floor' => 1, 'type' => 'lab', 'area' => 96, 'cap' => 40, 'score' => 90, 'status' => 'layak'],
-            ['code' => 'TJ2', 'name' => 'Lab TJ2', 'building' => 'GD-B', 'dept' => 'TKJ', 'pj' => $sitiId, 'floor' => 1, 'type' => 'lab', 'area' => 84, 'cap' => 36, 'score' => 89, 'status' => 'layak'],
-            ['code' => 'TJ3', 'name' => 'Lab TJ3', 'building' => 'GD-B', 'dept' => 'TKJ', 'pj' => $sitiId, 'floor' => 1, 'type' => 'lab', 'area' => 84, 'cap' => 36, 'score' => 91, 'status' => 'layak'],
+            ['code' => 'RPL1', 'name' => 'Lab RPL 1', 'building' => 'GD-C', 'dept' => 'RPL', 'pj' => $rinaId, 'floor' => 1, 'type' => 'lab', 'area' => 96, 'cap' => 40, 'score' => 94, 'status' => 'layak'],
+            ['code' => 'GD-A-102', 'name' => 'Lab TKJ 2', 'building' => 'GD-B', 'dept' => 'TKJ', 'pj' => $teknisiId, 'floor' => 1, 'type' => 'lab', 'area' => 90, 'cap' => 36, 'score' => 91, 'status' => 'layak'],
+            ['code' => 'GD-B-001', 'name' => 'Bengkel Pengelasan', 'building' => 'GD-B', 'dept' => 'LAS', 'pj' => $teknisiId, 'floor' => 1, 'type' => 'bengkel', 'area' => 140, 'cap' => 36, 'score' => 68, 'status' => 'perlu_perhatian'],
+            ['code' => 'GD-C-204', 'name' => 'Ruang Kelas XII RPL 2', 'building' => 'GD-C', 'dept' => 'RPL', 'pj' => $rinaId, 'floor' => 2, 'type' => 'kelas', 'area' => 72, 'cap' => 36, 'score' => 88, 'status' => 'layak'],
+            ['code' => 'GD-B-003', 'name' => 'Gudang Sarpras Lama', 'building' => 'GD-B', 'dept' => 'SARPRAS', 'pj' => $wakaId, 'floor' => 1, 'type' => 'gudang', 'area' => 56, 'cap' => 20, 'score' => 42, 'status' => 'rusak_berat'],
+            ['code' => 'R-GURU', 'name' => 'Ruang Guru', 'building' => 'GD-A', 'dept' => 'KURIKULUM', 'pj' => $rinaId, 'floor' => 1, 'type' => 'kantor', 'area' => 110, 'cap' => 60, 'score' => 72, 'status' => 'perlu_perhatian'],
+            ['code' => 'RPL2', 'name' => 'Lab RPL 2', 'building' => 'GD-C', 'dept' => 'RPL', 'pj' => $rinaId, 'floor' => 1, 'type' => 'lab', 'area' => 96, 'cap' => 40, 'score' => 92, 'status' => 'layak'],
+            ['code' => 'RPL3', 'name' => 'Lab RPL 3', 'building' => 'GD-C', 'dept' => 'RPL', 'pj' => $rinaId, 'floor' => 1, 'type' => 'lab', 'area' => 96, 'cap' => 40, 'score' => 90, 'status' => 'layak'],
+            ['code' => 'TJ2', 'name' => 'Lab TJ2', 'building' => 'GD-B', 'dept' => 'TKJ', 'pj' => $teknisiId, 'floor' => 1, 'type' => 'lab', 'area' => 84, 'cap' => 36, 'score' => 89, 'status' => 'layak'],
+            ['code' => 'TJ3', 'name' => 'Lab TJ3', 'building' => 'GD-B', 'dept' => 'TKJ', 'pj' => $teknisiId, 'floor' => 1, 'type' => 'lab', 'area' => 84, 'cap' => 36, 'score' => 91, 'status' => 'layak'],
             ['code' => 'PERPUS', 'name' => 'Perpustakaan', 'building' => 'GD-D', 'dept' => 'UMUM', 'pj' => $rinaId, 'floor' => 1, 'type' => 'lainnya', 'area' => 160, 'cap' => 80, 'score' => 95, 'status' => 'layak'],
-            ['code' => 'D04', 'name' => 'DII04 & DI04', 'building' => 'GD-D', 'dept' => 'KURIKULUM', 'pj' => $dewiId, 'floor' => 1, 'type' => 'kelas', 'area' => 72, 'cap' => 36, 'score' => 45, 'status' => 'rusak_berat'],
-            ['code' => 'CII06', 'name' => 'CII06', 'building' => 'GD-C', 'dept' => 'RPL', 'pj' => $dewiId, 'floor' => 2, 'type' => 'kelas', 'area' => 72, 'cap' => 36, 'score' => 48, 'status' => 'rusak_berat'],
+            ['code' => 'D04', 'name' => 'DII04 & DI04', 'building' => 'GD-D', 'dept' => 'KURIKULUM', 'pj' => $wakaId, 'floor' => 1, 'type' => 'kelas', 'area' => 72, 'cap' => 36, 'score' => 45, 'status' => 'rusak_berat'],
+            ['code' => 'CII06', 'name' => 'CII06', 'building' => 'GD-C', 'dept' => 'RPL', 'pj' => $wakaId, 'floor' => 2, 'type' => 'kelas', 'area' => 72, 'cap' => 36, 'score' => 48, 'status' => 'rusak_berat'],
             ['code' => 'R-KS-TU', 'name' => 'R. KS & R. TU', 'building' => 'GD-A', 'dept' => 'TU', 'pj' => $rinaId, 'floor' => 1, 'type' => 'kantor', 'area' => 120, 'cap' => 30, 'score' => 93, 'status' => 'layak'],
-            ['code' => 'LAB-BHS', 'name' => 'Lab Bahasa', 'building' => 'GD-A', 'dept' => 'KURIKULUM', 'pj' => $dewiId, 'floor' => 1, 'type' => 'lab', 'area' => 80, 'cap' => 36, 'score' => 90, 'status' => 'layak'],
+            ['code' => 'LAB-BHS', 'name' => 'Lab Bahasa', 'building' => 'GD-A', 'dept' => 'KURIKULUM', 'pj' => $rinaId, 'floor' => 1, 'type' => 'lab', 'area' => 80, 'cap' => 36, 'score' => 90, 'status' => 'layak'],
             ['code' => 'LAB-AKL', 'name' => 'LAB AKL 1-2', 'building' => 'GD-E', 'dept' => 'AKL', 'pj' => $rinaId, 'floor' => 1, 'type' => 'lab', 'area' => 100, 'cap' => 40, 'score' => 91, 'status' => 'layak'],
             ['code' => 'LAB-PBS', 'name' => 'LAB PBS 1-2', 'building' => 'GD-E', 'dept' => 'PBS', 'pj' => $rinaId, 'floor' => 1, 'type' => 'lab', 'area' => 100, 'cap' => 40, 'score' => 90, 'status' => 'layak'],
-            ['code' => 'BI01', 'name' => 'BI01', 'building' => 'GD-B', 'dept' => 'TKJ', 'pj' => $sitiId, 'floor' => 1, 'type' => 'kelas', 'area' => 72, 'cap' => 36, 'score' => 86, 'status' => 'layak'],
-            ['code' => 'BII09', 'name' => 'BII09', 'building' => 'GD-B', 'dept' => 'TKJ', 'pj' => $sitiId, 'floor' => 2, 'type' => 'kelas', 'area' => 72, 'cap' => 36, 'score' => 70, 'status' => 'perlu_perhatian'],
+            ['code' => 'BI01', 'name' => 'BI01', 'building' => 'GD-B', 'dept' => 'TKJ', 'pj' => $teknisiId, 'floor' => 1, 'type' => 'kelas', 'area' => 72, 'cap' => 36, 'score' => 86, 'status' => 'layak'],
+            ['code' => 'BII09', 'name' => 'BII09', 'building' => 'GD-B', 'dept' => 'TKJ', 'pj' => $teknisiId, 'floor' => 2, 'type' => 'kelas', 'area' => 72, 'cap' => 36, 'score' => 70, 'status' => 'perlu_perhatian'],
         ];
+
+        User::query()->whereIn('email', [
+            'budi.rpl@smk.sch.id',
+            'siti.tkj@smk.sch.id',
+            'dewi.kur@smk.sch.id',
+            'hendra.las@smk.sch.id',
+        ])->delete();
 
         foreach ($roomsData as $r) {
             $deptId = isset($departments[$r['dept']]) ? $departments[$r['dept']]->id : null;

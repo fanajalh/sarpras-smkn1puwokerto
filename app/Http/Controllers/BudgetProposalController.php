@@ -55,7 +55,7 @@ class BudgetProposalController extends Controller
         $rooms = Room::query()->where('is_active', true)->orderBy('name')->get();
         $damagedAssets = Asset::query()->whereIn('current_condition', ['rusak_ringan', 'rusak_berat'])->orderBy('inventory_code')->get();
 
-        return view('pages.anggaran', [
+        return view('pages.keuangan.anggaran', [
             'proposals' => $proposals,
             'status' => $status,
             'priority' => $priority,

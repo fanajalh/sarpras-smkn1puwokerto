@@ -5,11 +5,13 @@
             <p class="text-[13.5px] text-gray-500 mt-1">Kelola hierarki gedung, lantai, ruangan, penanggung jawab, dan QR Code pintu.</p>
         </div>
         <div class="flex items-center gap-2.5">
-            <button type="button" data-modal-open="modalTambahGedung" class="rounded-full border border-gray-200 bg-white px-4 py-2.5 text-[13px] font-medium text-gray-800 hover:bg-gray-50 transition">
-                + Tambah Gedung
+            <button type="button" data-modal-open="modalTambahGedung" class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-4 py-2.5 text-[13px] font-medium text-gray-800 hover:bg-gray-50 transition">
+                <x-simas.icon name="plus" />
+                <span>Tambah Gedung</span>
             </button>
-            <button type="button" data-modal-open="modalTambahRuangan" class="rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
-                + Tambah Ruangan
+            <button type="button" data-modal-open="modalTambahRuangan" class="inline-flex items-center gap-1.5 rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black transition">
+                <x-simas.icon name="plus" />
+                <span>Tambah Ruangan</span>
             </button>
         </div>
     </div>

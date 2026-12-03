@@ -1,12 +1,19 @@
-<x-simas.app-shell title="Kerusakan & Perbaikan — SIMAS Sekolah" active-nav="perbaikan">
+@php
+    $isMasukTab = $status === 'dilaporkan';
+@endphp
+<x-simas.app-shell title="{{ $isMasukTab ? 'Laporan Masuk Warga Sekolah' : 'Kerusakan & Perbaikan' }} — SIMAS Sekolah" active-nav="{{ $isMasukTab ? 'laporan_masuk' : 'perbaikan' }}">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
-            <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Laporan Kerusakan &amp; Perbaikan</h1>
-            <p class="text-[13.5px] text-gray-500 mt-1">Alur pengaduan kerusakan, penugasan teknisi, progres servis, dan pencatatan biaya.</p>
+            <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">
+                {{ $isMasukTab ? 'Laporan Masuk Warga Sekolah' : 'Tiket Kerusakan & Perbaikan' }}
+            </h1>
+            <p class="text-[13.5px] text-gray-500 mt-1">
+                {{ $isMasukTab ? 'Semua aduan kerusakan dari siswa, guru, atau staf yang menunggu review admin sebelum diterbitkan menjadi tiket teknisi.' : 'Alur penugasan teknisi, progres servis, dan pencatatan biaya perbaikan.' }}
+            </p>
         </div>
         <a href="{{ route('perbaikan.create') }}" class="inline-flex items-center gap-1.5 h-10 rounded-full bg-[#F05A28] px-5 text-[13px] font-medium text-white hover:bg-[#DF4819] transition">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-            <span>Lapor Kerusakan</span>
+            <span>Buat Laporan</span>
         </a>
     </div>
 
@@ -34,24 +41,30 @@
     </div>
 
     <section class="card-soft p-5">
-        <form method="GET" action="{{ route('perbaikan.index') }}" class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 class="text-[15px] font-semibold text-[#111827]">Antrean Tiket &amp; Penugasan</h2>
-            <div class="flex flex-wrap items-center gap-2">
-                <select name="status" onchange="this.form.submit()" class="simas-select h-9 rounded-full px-3.5 text-[12px] font-medium">
-                    <option value="">Semua Status</option>
-                    <option value="dilaporkan" @selected($status === 'dilaporkan')>Dilaporkan</option>
-                    <option value="diverifikasi" @selected($status === 'diverifikasi')>Diverifikasi</option>
-                    <option value="dalam_perbaikan" @selected($status === 'dalam_perbaikan')>Dalam Perbaikan</option>
-                    <option value="selesai" @selected($status === 'selesai')>Selesai</option>
-                    <option value="ditolak" @selected($status === 'ditolak')>Ditolak</option>
-                </select>
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="flex flex-wrap items-center gap-1.5 rounded-full bg-[#F8F9FB] p-1 border border-gray-100">
+                <a href="{{ route('laporan-masuk.index') }}" class="rounded-full px-3.5 py-1.5 text-[12px] font-medium transition {{ $status === 'dilaporkan' ? 'bg-[#1A1A1A] text-white' : 'text-gray-600 hover:text-gray-900' }}">
+                    Laporan Masuk ({{ $waitingVerifyCount }})
+                </a>
+                <a href="{{ route('perbaikan.index', ['status' => 'proses']) }}" class="rounded-full px-3.5 py-1.5 text-[12px] font-medium transition {{ $status === 'proses' ? 'bg-[#1A1A1A] text-white' : 'text-gray-600 hover:text-gray-900' }}">
+                    Tiket Teknisi ({{ $activeTicketCount }})
+                </a>
+                <a href="{{ route('perbaikan.index', ['status' => 'riwayat']) }}" class="rounded-full px-3.5 py-1.5 text-[12px] font-medium transition {{ $status === 'riwayat' ? 'bg-[#1A1A1A] text-white' : 'text-gray-600 hover:text-gray-900' }}">
+                    Riwayat Selesai
+                </a>
+                <a href="{{ route('perbaikan.index') }}" class="rounded-full px-3.5 py-1.5 text-[12px] font-medium transition {{ $status === '' ? 'bg-[#1A1A1A] text-white' : 'text-gray-600 hover:text-gray-900' }}">
+                    Semua ({{ $allTicketsCount }})
+                </a>
+            </div>
+            <form method="GET" action="{{ route('perbaikan.index') }}" class="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="status" value="{{ $status }}" />
                 <div class="relative">
                     <svg class="w-3.5 h-3.5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                     <input type="text" name="search" value="{{ $search }}" placeholder="Cari kode tiket atau pelapor..." class="h-9 rounded-full border border-gray-200 bg-[#F8F9FB] pl-9 pr-4 text-[12px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-[#1A1A1A] w-56 sm:w-64" />
                 </div>
                 <button type="submit" class="inline-flex items-center justify-center h-9 rounded-full bg-[#1A1A1A] px-4 text-[12px] font-medium text-white hover:bg-black transition">Cari</button>
-            </div>
-        </form>
+            </form>
+        </div>
 
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -86,7 +99,7 @@
                         <tr class="hover:bg-gray-50/70 transition">
                             <td class="py-3.5 pl-4 pr-3 font-semibold text-gray-900 tabular-nums whitespace-nowrap">{{ $t->ticket_number }}</td>
                             <td class="py-3.5 px-3 font-medium text-gray-900">{{ $t->title }}</td>
-                            <td class="py-3.5 px-3 text-gray-600 whitespace-nowrap">{{ $t->reporter?->name ?? '-' }}</td>
+                            <td class="py-3.5 px-3 text-gray-600 whitespace-nowrap">{{ $t->reporterDisplayName() }}</td>
                             <td class="py-3.5 px-3"><span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $urg }}">{{ $t->urgencyLabel() }}</span></td>
                             <td class="py-3.5 px-3 text-gray-700 whitespace-nowrap">{{ $t->maintenanceTask?->assigneeDisplayName() ?? 'Belum Ditugaskan' }}</td>
                             <td class="py-3.5 px-3 font-medium text-gray-800 tabular-nums whitespace-nowrap">{{ \App\Support\SimasFormat::rupiah($t->maintenanceTask?->total_cost ?? 0) }}</td>
@@ -101,11 +114,11 @@
                                         data-modal-open="modalKelolaTiket"
                                         data-manage-url="{{ route('perbaikan.manage', $t) }}"
                                         data-ticket-title="{{ $t->ticket_number }} — {{ $t->title }}"
-                                        data-ticket-status="{{ $t->status === 'dilaporkan' ? 'diverifikasi' : $t->status }}"
+                                        data-ticket-status="{{ $t->status === 'dilaporkan' ? 'dalam_perbaikan' : $t->status }}"
                                         data-ticket-cost="{{ (int) ($t->maintenanceTask?->total_cost ?? 0) }}"
-                                        class="manage-ticket-btn inline-flex items-center justify-center h-7 rounded-full bg-[#1A1A1A] px-3.5 text-[11px] font-medium text-white hover:bg-black"
+                                        class="manage-ticket-btn inline-flex items-center justify-center h-7 rounded-full {{ $t->status === 'dilaporkan' ? 'bg-[#F05A28] hover:bg-[#DF4819]' : 'bg-[#1A1A1A] hover:bg-black' }} px-3.5 text-[11px] font-medium text-white"
                                     >
-                                        Kelola
+                                        {{ $t->status === 'dilaporkan' ? 'Review & Buat Tiket' : 'Kelola' }}
                                     </button>
                                 </div>
                             </td>

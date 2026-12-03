@@ -49,7 +49,7 @@ class MonitoringController extends Controller
 
         $assets = Asset::query()->with('room')->orderBy('inventory_code')->get();
 
-        return view('pages.monitoring', compact(
+        return view('pages.inventaris.monitoring', compact(
             'activePeriod',
             'rooms',
             'totalRooms',

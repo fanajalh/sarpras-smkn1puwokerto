@@ -11,8 +11,9 @@
             </span>
             <h2 class="text-[14px] font-semibold text-[#111827]">{{ $title }}</h2>
         </div>
-        <a href="{{ $addUrl }}" class="rounded-full bg-[#F3F4F6] px-3 py-1 text-[11.5px] font-medium text-gray-700 hover:bg-gray-200 transition">
-            + Tambah
+        <a href="{{ $addUrl }}" class="inline-flex items-center gap-1 rounded-full bg-[#F3F4F6] px-3 py-1 text-[11.5px] font-medium text-gray-700 hover:bg-gray-200 transition">
+            <x-simas.icon name="plus" class="w-3 h-3" />
+            <span>Tambah</span>
         </a>
     </div>
 

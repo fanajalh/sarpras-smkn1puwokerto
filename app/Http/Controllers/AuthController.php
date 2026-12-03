@@ -16,7 +16,7 @@ class AuthController extends Controller
 {
     public function showLogin(): View
     {
-        return view('pages.login');
+        return view('pages.auth.login');
     }
 
     public function login(Request $request): RedirectResponse
@@ -66,7 +66,7 @@ class AuthController extends Controller
 
     public function showForgotPassword(): View
     {
-        return view('pages.forgot-password');
+        return view('pages.auth.forgot-password');
     }
 
     public function sendResetLink(Request $request): RedirectResponse
@@ -86,7 +86,7 @@ class AuthController extends Controller
 
     public function showResetPassword(Request $request, ?string $token = null): View
     {
-        return view('pages.reset-password', [
+        return view('pages.auth.reset-password', [
             'token' => $token ?? $request->query('token', ''),
             'email' => $request->query('email', ''),
         ]);
@@ -131,10 +131,6 @@ class AuthController extends Controller
 
         if ($user->hasRole('kepala_sekolah')) {
             return route('pimpinan.dashboard');
-        }
-
-        if ($user->hasRole('pelapor')) {
-            return route('pelaporan');
         }
 
         return route('dashboard');

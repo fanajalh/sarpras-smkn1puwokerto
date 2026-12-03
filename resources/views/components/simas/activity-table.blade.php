@@ -53,9 +53,11 @@
                             <td class="py-3 px-3 text-gray-500 tabular-nums">{{ $row['date'] }}</td>
                             <td class="py-3 pr-4 text-right text-gray-400">
                                 @if (!empty($row['id']) && auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi']))
-                                    <a href="{{ route('perbaikan.show', $row['id']) }}" class="hover:text-gray-800" title="Detail Tiket">•••</a>
+                                    <a href="{{ route('perbaikan.show', $row['id']) }}" class="inline-flex items-center justify-center rounded-full p-1 hover:bg-gray-100 hover:text-gray-800 transition" title="Detail Tiket">
+                                        <x-simas.icon name="more" />
+                                    </a>
                                 @else
-                                    <span>•••</span>
+                                    <span class="inline-flex items-center justify-center p-1"><x-simas.icon name="more" /></span>
                                 @endif
                             </td>
                         </tr>

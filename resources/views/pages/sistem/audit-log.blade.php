@@ -1,7 +1,10 @@
 <x-simas.app-shell title="Audit Log Aktivitas — SIMAS Sekolah" active-nav="pengaturan">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
-            <a href="{{ route('pengaturan.index') }}" class="text-[12px] font-medium text-gray-500 hover:text-gray-900">← Kembali ke Pengaturan</a>
+            <a href="{{ route('pengaturan.index') }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900">
+                <x-simas.icon name="arrow-left" class="w-3.5 h-3.5" />
+                <span>Kembali ke Pengaturan</span>
+            </a>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight mt-1">Audit Log Aktivitas</h1>
             <p class="text-[13.5px] text-gray-500 mt-1">Rekam jejak seluruh perubahan data aset, tiket, dan persetujuan anggaran.</p>
         </div>

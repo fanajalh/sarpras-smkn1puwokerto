@@ -17,7 +17,7 @@ class ProfileController extends Controller
         $user = $request->user()->load('department', 'roles');
         $departments = Department::query()->where('is_active', true)->orderBy('name')->get();
 
-        return view('pages.profil', compact('user', 'departments'));
+        return view('pages.sistem.profil', compact('user', 'departments'));
     }
 
     public function update(Request $request): RedirectResponse

@@ -134,8 +134,9 @@
 
                     <div class="flex items-center justify-between pt-2 border-t border-gray-200/60 text-[11px]">
                         <a href="{{ route('denah.index', ['room_id' => $rm->id]) }}" class="font-medium text-gray-500 hover:text-gray-900">Lihat di Denah</a>
-                        <button type="button" data-modal-open="modalInputPemeriksaan" data-prefill-room="{{ $rm->id }}" class="prefill-monitoring-btn font-semibold text-[#111827] hover:text-[#F05A28]">
-                            {{ $latestCheck ? 'Perbarui Cek →' : 'Cek Sekarang →' }}
+                        <button type="button" data-modal-open="modalInputPemeriksaan" data-prefill-room="{{ $rm->id }}" class="prefill-monitoring-btn inline-flex items-center gap-1 font-semibold text-[#111827] hover:text-[#F05A28]">
+                            <span>{{ $latestCheck ? 'Perbarui Cek' : 'Cek Sekarang' }}</span>
+                            <x-simas.icon name="arrow-right" class="w-3 h-3" />
                         </button>
                     </div>
                 </div>
@@ -158,8 +159,8 @@
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Objek Pemeriksaan</label>
                     <select id="checkTargetSelect" name="check_target" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option value="room">Kondisi Fisik Ruangan (7 Komponen)</option>
-                        <option value="asset">Aset di Dalam Ruangan</option>
+                        <option value="room" @selected(empty(request('asset_id')))>Kondisi Fisik Ruangan (7 Komponen)</option>
+                        <option value="asset" @selected(! empty(request('asset_id')))>Aset di Dalam Ruangan</option>
                     </select>
                 </div>
             </div>
@@ -268,6 +269,20 @@
                     }
                 });
             });
+
+            @if (! empty(request('asset_id')) || ! empty(request('room_id')))
+                const preAssetRoom = @json(! empty(request('asset_id')) ? $assets->firstWhere('id', (int) request('asset_id'))?->room_id : null);
+                if (roomSelect && preAssetRoom) {
+                    roomSelect.value = String(preAssetRoom);
+                }
+                const monModal = document.getElementById('modalInputPemeriksaan');
+                if (monModal) {
+                    if (monModal.parentElement !== document.body) document.body.appendChild(monModal);
+                    monModal.classList.remove('hidden');
+                    monModal.classList.add('flex');
+                    document.body.classList.add('overflow-hidden');
+                }
+            @endif
         })();
     </script>
 </x-simas.app-shell>

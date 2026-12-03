@@ -20,6 +20,9 @@ class DamageTicket extends Model
     protected $fillable = [
         'ticket_number',
         'reporter_id',
+        'reporter_name',
+        'reporter_unit',
+        'reporter_phone',
         'room_id',
         'asset_id',
         'title',
@@ -130,5 +133,16 @@ class DamageTicket extends Model
             'ditolak' => 'Ditolak',
             default => ucfirst((string) $this->status),
         };
+    }
+
+    public function reporterDisplayName(): string
+    {
+        $name = $this->reporter?->name ?: ($this->reporter_name ?: 'Warga Sekolah');
+
+        if (! empty($this->reporter_unit)) {
+            return $name.' ('.$this->reporter_unit.')';
+        }
+
+        return $name;
     }
 }

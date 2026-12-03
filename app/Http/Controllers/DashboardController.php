@@ -42,13 +42,16 @@ class DashboardController extends Controller
             ->where('procurement_year', '<=', $selectedYear)
             ->sum('acquisition_cost');
 
-        $totalRooms = Room::query()->where('is_active', true)->count();
+        $waitingReviewCount = DamageTicket::query()->where('status', 'dilaporkan')->count();
+        $verifiedQueueCount = DamageTicket::query()->where('status', 'diverifikasi')->count();
+        $inRepairCount = DamageTicket::query()->where('status', 'dalam_perbaikan')->count();
 
-        $topRooms = Room::query()
-            ->where('is_active', true)
-            ->withCount('assets')
-            ->orderByDesc('assets_count')
-            ->limit(3)
+        $pendingReports = DamageTicket::query()
+            ->with(['reporter', 'room', 'asset'])
+            ->whereIn('status', ['dilaporkan', 'diverifikasi'])
+            ->orderByRaw("CASE urgency WHEN 'darurat' THEN 0 WHEN 'tinggi' THEN 1 WHEN 'sedang' THEN 2 ELSE 3 END")
+            ->latest('reported_at')
+            ->limit(2)
             ->get();
 
         $baikCount = Asset::query()->where('current_condition', 'baik')->count();
@@ -88,13 +91,6 @@ class DashboardController extends Controller
             ->whereYear('assigned_at', $selectedYear)
             ->sum('total_cost');
         $budgetPercent = $budgetTotal > 0 ? (int) round(($budgetUsed / $budgetTotal) * 100) : 0;
-
-        $featuredAssets = Asset::query()
-            ->with('room')
-            ->orderByRaw("CASE WHEN current_condition = 'baik' THEN 0 ELSE 1 END")
-            ->latest('id')
-            ->limit(2)
-            ->get();
 
         $ticketsQuery = DamageTicket::query()
             ->with('maintenanceTask')
@@ -140,13 +136,17 @@ class DashboardController extends Controller
         $categories = Category::query()->where('is_active', true)->orderBy('name')->get();
         $allAssets = Asset::query()->with('room')->orderBy('inventory_code')->get();
         $users = User::query()->where('is_active', true)->orderBy('name')->get();
+        $technicians = User::role('teknisi')->where('is_active', true)->orderBy('name')->get();
 
-        return view('dashboard', [
+        return view('pages.dashboard.admin', [
             'selectedYear' => $selectedYear,
             'years' => $years,
             'totalAssetValueFormatted' => SimasFormat::rupiah($totalAssetValue),
-            'totalRooms' => $totalRooms,
-            'topRooms' => $topRooms,
+            'waitingReviewCount' => $waitingReviewCount,
+            'verifiedQueueCount' => $verifiedQueueCount,
+            'inRepairCount' => $inRepairCount,
+            'pendingReports' => $pendingReports,
+            'technicians' => $technicians,
             'baikCount' => number_format($baikCount, 0, ',', '.'),
             'rusakRinganCount' => number_format($rusakRinganCount, 0, ',', '.'),
             'rusakBeratCount' => number_format($rusakBeratCount, 0, ',', '.'),
@@ -155,7 +155,6 @@ class DashboardController extends Controller
             'budgetUsedLabel' => SimasFormat::rupiahCompact($budgetUsed),
             'budgetTotalLabel' => SimasFormat::rupiahCompact($budgetTotal),
             'budgetPercent' => $budgetPercent,
-            'featuredAssets' => $featuredAssets,
             'recentRows' => $recentRows,
             'search' => $search,
             'statusFilter' => $statusFilter,
@@ -220,7 +219,7 @@ class DashboardController extends Controller
             })
             ->values();
 
-        return view('pages.teknisi-dashboard', compact(
+        return view('pages.dashboard.teknisi', compact(
             'tasks',
             'statusFilter',
             'urgentCount',
@@ -348,7 +347,7 @@ class DashboardController extends Controller
 
         $pendingTotalAmount = (float) $pendingProposals->sum('estimated_total_cost');
 
-        return view('pages.pimpinan-dashboard', [
+        return view('pages.dashboard.pimpinan', [
             'totalAssetValueCompact' => SimasFormat::rupiahCompact($totalAssetValue),
             'baikPercent' => $baikPercent,
             'baikAssets' => $baikAssets,

@@ -24,7 +24,7 @@
                 <div class="text-[14px] font-semibold text-gray-900 mt-1">Lihat Denah Kondisi Sekolah</div>
                 <p class="text-[12px] text-gray-500 mt-0.5">Pantau ruangan layak, perlu perhatian, dan rusak berat tanpa input harian.</p>
             </div>
-            <span class="text-gray-400 text-sm">→</span>
+            <span class="text-gray-400 pt-0.5"><x-simas.icon name="arrow-right" class="w-4 h-4" /></span>
         </a>
         <a href="{{ route('anggaran.index') }}" class="card-soft p-4 hover:border-gray-300 transition flex items-start justify-between gap-3">
             <div>
@@ -32,7 +32,7 @@
                 <div class="text-[14px] font-semibold text-gray-900 mt-1">ACC / Revisi Usulan Pengadaan</div>
                 <p class="text-[12px] text-gray-500 mt-0.5">Setujui atau tolak usulan pengadaan barang dan rehabilitasi gedung dari jurusan.</p>
             </div>
-            <span class="text-gray-400 text-sm">→</span>
+            <span class="text-gray-400 pt-0.5"><x-simas.icon name="arrow-right" class="w-4 h-4" /></span>
         </a>
         <a href="{{ route('laporan.index') }}" class="card-soft p-4 hover:border-gray-300 transition flex items-start justify-between gap-3">
             <div>
@@ -40,7 +40,7 @@
                 <div class="text-[14px] font-semibold text-gray-900 mt-1">Unduh Laporan KIB &amp; DIR</div>
                 <p class="text-[12px] text-gray-500 mt-0.5">Ekspor laporan resmi PDF/Excel untuk audit BOS, Komite, atau Dinas.</p>
             </div>
-            <span class="text-gray-400 text-sm">→</span>
+            <span class="text-gray-400 pt-0.5"><x-simas.icon name="arrow-right" class="w-4 h-4" /></span>
         </a>
     </div>
 

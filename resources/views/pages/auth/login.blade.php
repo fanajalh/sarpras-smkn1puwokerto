@@ -22,7 +22,7 @@
         </div>
 
         <h1 class="text-[24px] font-semibold tracking-tight text-[#111827]">Selamat datang kembali</h1>
-        <p class="text-[13px] text-gray-500 mt-1 mb-5">Masuk menggunakan akun Sarpras, Teknisi, Pimpinan, atau Guru.</p>
+        <p class="text-[13px] text-gray-500 mt-1 mb-5">Masuk menggunakan akun Sarpras, Teknisi, atau Pimpinan.</p>
 
         @if (session('success'))
             <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[12.5px] text-emerald-800">

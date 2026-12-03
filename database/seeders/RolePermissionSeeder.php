@@ -27,7 +27,6 @@ class RolePermissionSeeder extends Seeder
             'anggaran.decide',
             'laporan.export',
             'pengaturan.manage',
-            'pelaporan.create',
         ];
 
         foreach ($permissions as $permission) {
@@ -44,21 +43,19 @@ class RolePermissionSeeder extends Seeder
                 'perbaikan.manage',
                 'anggaran.propose',
                 'laporan.export',
-                'pelaporan.create',
             ],
             'teknisi' => [
                 'teknisi.work',
-                'pelaporan.create',
             ],
             'kepala_sekolah' => [
                 'dashboard.view',
                 'anggaran.decide',
                 'laporan.export',
             ],
-            'pelapor' => [
-                'pelaporan.create',
-            ],
         ];
+
+        Role::query()->where('name', 'pelapor')->delete();
+        Permission::query()->where('name', 'pelaporan.create')->delete();
 
         foreach ($roleMap as $roleName => $rolePermissions) {
             $role = Role::query()->firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);

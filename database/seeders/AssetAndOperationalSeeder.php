@@ -29,10 +29,6 @@ class AssetAndOperationalSeeder extends Seeder
         $operator = User::query()->where('email', 'operator.tu@smk.sch.id')->firstOrFail();
         $teknisi = User::query()->where('email', 'teknisi@smk.sch.id')->firstOrFail();
         $kepsek = User::query()->where('email', 'kepsek@smk.sch.id')->firstOrFail();
-        $budi = User::query()->where('email', 'budi.rpl@smk.sch.id')->firstOrFail();
-        $siti = User::query()->where('email', 'siti.tkj@smk.sch.id')->firstOrFail();
-        $dewi = User::query()->where('email', 'dewi.kur@smk.sch.id')->firstOrFail();
-        $hendraLas = User::query()->where('email', 'hendra.las@smk.sch.id')->firstOrFail();
 
         $rpl1 = Room::query()->where('code', 'RPL1')->firstOrFail();
         $tkj2 = Room::query()->where('code', 'GD-A-102')->firstOrFail();
@@ -57,17 +53,53 @@ class AssetAndOperationalSeeder extends Seeder
 
         $assetsData = [
             ['inventory_code' => 'AST-RPL-0042', 'name' => 'Proyektor Epson EB-X500', 'category_id' => $catElek->id, 'room_id' => $rpl1->id, 'department_id' => $deptRpl->id, 'brand' => 'Epson', 'serial_number' => 'EPS-982341', 'funding_source' => 'bos', 'procurement_year' => 2025, 'acquisition_cost' => 7250000, 'current_condition' => 'baik', 'status' => 'aktif'],
-            ['inventory_code' => 'AST-RPL-0043', 'name' => 'PC Workstation Core i7 (Set 1-20)', 'category_id' => $catKomp->id, 'room_id' => $rpl1->id, 'department_id' => $deptRpl->id, 'brand' => 'Dell OptiPlex', 'serial_number' => 'DLL-440100', 'funding_source' => 'apbd', 'procurement_year' => 2024, 'acquisition_cost' => 290000000, 'current_condition' => 'baik', 'status' => 'aktif'],
             ['inventory_code' => 'AST-BKL-0118', 'name' => 'Mesin Las Inverter 900W', 'category_id' => $catAlat->id, 'room_id' => $bengkel->id, 'department_id' => $deptLas->id, 'brand' => 'Lakoni', 'serial_number' => 'LKN-202311', 'funding_source' => 'bos', 'procurement_year' => 2023, 'acquisition_cost' => 3800000, 'current_condition' => 'rusak_ringan', 'status' => 'dalam_perbaikan'],
             ['inventory_code' => 'AST-TKJ-0089', 'name' => 'Mikrotik CCR1009-7G', 'category_id' => $catJrg->id, 'room_id' => $tkj2->id, 'department_id' => $deptTkj->id, 'brand' => 'MikroTik', 'serial_number' => 'MTK-778902', 'funding_source' => 'komite', 'procurement_year' => 2024, 'acquisition_cost' => 6900000, 'current_condition' => 'baik', 'status' => 'aktif'],
             ['inventory_code' => 'AST-GDG-0210', 'name' => 'AC Split 2 PK Daikin', 'category_id' => $catPng->id, 'room_id' => $ruangGuru->id, 'department_id' => $deptKur->id, 'brand' => 'Daikin', 'serial_number' => 'DKN-202105', 'funding_source' => 'hibah', 'procurement_year' => 2021, 'acquisition_cost' => 8100000, 'current_condition' => 'rusak_berat', 'status' => 'dalam_perbaikan'],
             ['inventory_code' => 'AST-TKJ-0090', 'name' => 'Switch Hub 24-Port Gigabit', 'category_id' => $catJrg->id, 'room_id' => $tkj2->id, 'department_id' => $deptTkj->id, 'brand' => 'TP-Link', 'serial_number' => 'TPL-889012', 'funding_source' => 'bos', 'procurement_year' => 2024, 'acquisition_cost' => 4200000, 'current_condition' => 'baik', 'status' => 'aktif'],
             ['inventory_code' => 'AST-RPL-0044', 'name' => 'Server Rack Dell PowerEdge', 'category_id' => $catKomp->id, 'room_id' => $rpl1->id, 'department_id' => $deptRpl->id, 'brand' => 'Dell', 'serial_number' => 'SVR-110293', 'funding_source' => 'apbd', 'procurement_year' => 2025, 'acquisition_cost' => 68500000, 'current_condition' => 'baik', 'status' => 'aktif'],
             ['inventory_code' => 'AST-BKL-0119', 'name' => 'Meja Kerja Las Baja Heavy Duty', 'category_id' => $catMeb->id, 'room_id' => $bengkel->id, 'department_id' => $deptLas->id, 'brand' => 'Custom Workshop', 'serial_number' => 'MJL-0091', 'funding_source' => 'komite', 'procurement_year' => 2022, 'acquisition_cost' => 12500000, 'current_condition' => 'rusak_ringan', 'status' => 'aktif'],
-            ['inventory_code' => 'AST-KLS-0301', 'name' => 'Paket Meja & Kursi Siswa (36 Set)', 'category_id' => $catMeb->id, 'room_id' => $kelasRpl2->id, 'department_id' => $deptRpl->id, 'brand' => 'Chitose', 'serial_number' => 'CHT-202336', 'funding_source' => 'bos', 'procurement_year' => 2023, 'acquisition_cost' => 32400000, 'current_condition' => 'baik', 'status' => 'aktif'],
             ['inventory_code' => 'AST-PRP-0401', 'name' => 'Smart TV 65 Inch Ruang Perpus', 'category_id' => $catElek->id, 'room_id' => $perpus->id, 'department_id' => $deptKur->id, 'brand' => 'LG', 'serial_number' => 'LGTV-652025', 'funding_source' => 'hibah', 'procurement_year' => 2025, 'acquisition_cost' => 18500000, 'current_condition' => 'baik', 'status' => 'aktif'],
             ['inventory_code' => 'AST-GDG-0211', 'name' => 'Kompresor Angin 2 HP (Cadangan)', 'category_id' => $catAlat->id, 'room_id' => $gudang->id, 'department_id' => $deptSarpras->id, 'brand' => 'Shark', 'serial_number' => 'SHK-201908', 'funding_source' => 'apbd', 'procurement_year' => 2019, 'acquisition_cost' => 9400000, 'current_condition' => 'rusak_berat', 'status' => 'afkir'],
         ];
+
+        for ($i = 1; $i <= 20; $i++) {
+            $unit = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            $assetsData[] = [
+                'inventory_code' => 'AST-RPL-0043-'.$unit,
+                'batch_code' => 'SET-RPL-0043',
+                'name' => 'PC Workstation Core i7 (#'.$unit.'/20)',
+                'category_id' => $catKomp->id,
+                'room_id' => $rpl1->id,
+                'department_id' => $deptRpl->id,
+                'brand' => 'Dell OptiPlex',
+                'serial_number' => 'DLL-4401-'.$unit,
+                'funding_source' => 'apbd',
+                'procurement_year' => 2024,
+                'acquisition_cost' => 14500000,
+                'current_condition' => $i === 12 ? 'rusak_ringan' : 'baik',
+                'status' => 'aktif',
+            ];
+        }
+
+        for ($i = 1; $i <= 36; $i++) {
+            $unit = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            $assetsData[] = [
+                'inventory_code' => 'AST-KLS-0301-'.$unit,
+                'batch_code' => 'SET-KLS-0301',
+                'name' => 'Meja & Kursi Siswa (#'.$unit.'/36)',
+                'category_id' => $catMeb->id,
+                'room_id' => $kelasRpl2->id,
+                'department_id' => $deptRpl->id,
+                'brand' => 'Chitose',
+                'serial_number' => 'CHT-2023-'.$unit,
+                'funding_source' => 'bos',
+                'procurement_year' => 2023,
+                'acquisition_cost' => 900000,
+                'current_condition' => 'baik',
+                'status' => 'aktif',
+            ];
+        }
 
         $assets = [];
         foreach ($assetsData as $a) {
@@ -88,7 +120,7 @@ class AssetAndOperationalSeeder extends Seeder
                 'mutation_date' => '2025-08-04',
                 'reason' => 'Penempatan unit proyektor baru untuk praktik jurusan RPL',
                 'handover_by' => $operator->id,
-                'received_by' => $budi->id,
+                'received_by' => $teknisi->id,
                 'created_by' => $waka->id,
             ]);
         }
@@ -165,7 +197,9 @@ class AssetAndOperationalSeeder extends Seeder
         $ticketsSeed = [
             [
                 'ticket_number' => 'TKT_000072',
-                'reporter_id' => $siti->id,
+                'reporter_id' => null,
+                'reporter_name' => 'Siti Aminah, S.T',
+                'reporter_unit' => 'Jurusan TKJ',
                 'room_id' => $tkj2->id,
                 'asset_id' => $assets['AST-TKJ-0090']->id,
                 'title' => 'Switch Hub 24-Port Lab TKJ 2',
@@ -184,7 +218,9 @@ class AssetAndOperationalSeeder extends Seeder
             ],
             [
                 'ticket_number' => 'TKT_000073',
-                'reporter_id' => $hendraLas->id,
+                'reporter_id' => null,
+                'reporter_name' => 'Hendra Wijaya, S.Pd',
+                'reporter_unit' => 'Teknik Pengelasan',
                 'room_id' => $bengkel->id,
                 'asset_id' => $assets['AST-BKL-0119']->id,
                 'title' => 'Perbaikan Meja Bengkel Las',
@@ -203,7 +239,9 @@ class AssetAndOperationalSeeder extends Seeder
             ],
             [
                 'ticket_number' => 'TKT_000074',
-                'reporter_id' => $siti->id,
+                'reporter_id' => null,
+                'reporter_name' => 'Siswa XI TKJ 1',
+                'reporter_unit' => 'Jurusan TKJ',
                 'room_id' => $tkj2->id,
                 'asset_id' => null,
                 'title' => 'Ganti MCB Panel Lab TKJ',
@@ -222,7 +260,9 @@ class AssetAndOperationalSeeder extends Seeder
             ],
             [
                 'ticket_number' => 'TKT_000075',
-                'reporter_id' => $dewi->id,
+                'reporter_id' => null,
+                'reporter_name' => 'Dewi Lestari, M.Pd',
+                'reporter_unit' => 'Kurikulum',
                 'room_id' => $ruangGuru->id,
                 'asset_id' => $assets['AST-GDG-0210']->id,
                 'title' => 'AC Ruang Guru Bocor',
@@ -241,7 +281,9 @@ class AssetAndOperationalSeeder extends Seeder
             ],
             [
                 'ticket_number' => 'TKT_000076',
-                'reporter_id' => $budi->id,
+                'reporter_id' => null,
+                'reporter_name' => 'Budi Santoso, S.Kom',
+                'reporter_unit' => 'Jurusan RPL',
                 'room_id' => $rpl1->id,
                 'asset_id' => $assets['AST-RPL-0042']->id,
                 'title' => 'Proyektor Epson Lab RPL 1',
@@ -257,6 +299,27 @@ class AssetAndOperationalSeeder extends Seeder
                 'assignee_type' => 'vendor',
                 'vendor_name' => 'CV Mitra Servis',
                 'notes' => 'Lensa dibersihkan & kabel HDMI diganti oleh CV Mitra Servis.',
+            ],
+            [
+                'ticket_number' => 'TKT_000077',
+                'reporter_id' => null,
+                'reporter_name' => 'Raka Pratama',
+                'reporter_unit' => 'Siswa XII RPL 1',
+                'room_id' => $rpl1->id,
+                'asset_id' => $assets['AST-RPL-0043-12']->id,
+                'title' => 'PC Lab RPL 1 Meja 12 Tidak Mau Menyala',
+                'description' => 'Saat tombol power ditekan indikator PSU berkedip sebentar lalu mati.',
+                'urgency' => 'tinggi',
+                'status' => 'dilaporkan',
+                'verified_by' => null,
+                'verified_at' => null,
+                'reported_at' => now()->subHours(2),
+                'completed_at' => null,
+                'cost' => 0,
+                'item_name' => null,
+                'assignee_type' => null,
+                'vendor_name' => null,
+                'notes' => null,
             ],
         ];
 
@@ -279,9 +342,13 @@ class AssetAndOperationalSeeder extends Seeder
                     'user_id' => $ticket->reporter_id,
                     'event_type' => 'reported',
                     'status_to' => 'dilaporkan',
-                    'description' => 'Tiket kerusakan dilaporkan oleh '.$ticket->reporter->name,
+                    'description' => 'Tiket kerusakan dilaporkan oleh '.$ticket->reporterDisplayName(),
                     'logged_at' => $ticket->reported_at,
                 ]);
+            }
+
+            if ($ticket->status === 'dilaporkan') {
+                continue;
             }
 
             $taskStatus = match ($ticket->status) {
@@ -352,7 +419,7 @@ class AssetAndOperationalSeeder extends Seeder
                 'fiscal_year' => 2026,
                 'proposal_type' => 'pengadaan_baru',
                 'department_id' => $deptRpl->id,
-                'proposer_id' => $budi->id,
+                'proposer_id' => $operator->id,
                 'room_id' => $rpl1->id,
                 'title' => 'Pengadaan 10 Unit PC Lab RPL',
                 'description' => 'Penambahan workstation untuk mendukung kelas paralel praktik pemrograman web & mobile.',
@@ -371,7 +438,7 @@ class AssetAndOperationalSeeder extends Seeder
                 'fiscal_year' => 2026,
                 'proposal_type' => 'penggantian_aset',
                 'department_id' => $deptKur->id,
-                'proposer_id' => $dewi->id,
+                'proposer_id' => $operator->id,
                 'room_id' => $ruangGuru->id,
                 'asset_id' => $assets['AST-GDG-0210']->id,
                 'title' => 'Penggantian 2 Unit AC Ruang Guru',

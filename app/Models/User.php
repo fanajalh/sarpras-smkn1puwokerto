@@ -95,7 +95,6 @@ class User extends Authenticatable
             'operator_sarpras' => 'Operator Sarpras',
             'teknisi' => 'Teknisi',
             'kepala_sekolah' => 'Kepala Sekolah',
-            'pelapor' => 'Pelapor',
             default => 'Pengguna',
         };
     }

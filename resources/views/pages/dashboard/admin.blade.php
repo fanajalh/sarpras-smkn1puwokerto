@@ -35,8 +35,9 @@
 
                 @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
                     <div class="grid grid-cols-2 gap-2.5 mb-5">
-                        <button type="button" data-modal-open="modalInputAsetBeranda" class="flex items-center justify-center gap-2 rounded-full bg-[#1A1A1A] py-2.5 px-4 text-[13px] font-medium text-white hover:bg-black transition">
-                            + Input Aset
+                        <button type="button" data-modal-open="modalInputAsetBeranda" class="flex items-center justify-center gap-1.5 rounded-full bg-[#1A1A1A] py-2.5 px-4 text-[13px] font-medium text-white hover:bg-black transition">
+                            <x-simas.icon name="plus" />
+                            <span>Input Aset</span>
                         </button>
                         <button type="button" data-modal-open="modalMutasiBeranda" class="flex items-center justify-center gap-2 rounded-full border border-gray-200 bg-[#F8F9FB] py-2.5 px-4 text-[13px] font-medium text-gray-800 hover:bg-gray-100 transition">
                             Mutasi
@@ -54,26 +55,26 @@
                 @endif
             </div>
 
-            <div class="rounded-2xl bg-[#F8F9FB] p-3 border border-gray-100">
-                <div class="text-[12px] font-semibold text-gray-800 mb-2.5 px-0.5">
-                    Lokasi Utama <span class="text-gray-400 font-normal">| Total {{ $totalRooms }} ruang</span>
+            <div class="rounded-2xl bg-[#F8F9FB] p-3.5 border border-gray-100">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-[12px] font-semibold text-gray-800">Alur Laporan &amp; Tiket Teknisi</span>
+                    <a href="{{ route('laporan-masuk.index') }}" class="rounded-full bg-white border border-gray-200 px-2.5 py-0.5 text-[11px] font-medium text-gray-700 hover:bg-gray-50 transition">
+                        Laporan Masuk
+                    </a>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
-                    @foreach ($topRooms as $rm)
-                        @php
-                            $stColor = match ($rm->last_feasibility_status) {
-                                'layak' => 'text-emerald-600',
-                                'perlu_perhatian' => 'text-[#F05A28]',
-                                default => 'text-rose-600',
-                            };
-                        @endphp
-                        <div class="rounded-xl bg-white p-2.5 border border-gray-100">
-                            <div class="text-[11px] font-semibold text-gray-700 mb-1.5 truncate" title="{{ $rm->name }}">{{ $rm->name }}</div>
-                            <div class="text-[14px] font-bold text-gray-900 tabular-nums">{{ $rm->assets_count }} Unit</div>
-                            <div class="text-[10px] text-gray-400 mt-0.5">Kap. {{ $rm->capacity ?? '-' }}</div>
-                            <div class="text-[10.5px] font-semibold {{ $stColor }} mt-1.5">{{ $rm->feasibilityLabel() }}</div>
-                        </div>
-                    @endforeach
+                    <a href="{{ route('laporan-masuk.index') }}" class="rounded-xl bg-white p-2.5 border border-gray-100 hover:border-gray-300 transition">
+                        <div class="text-[10.5px] font-medium text-gray-500">Perlu Review</div>
+                        <div class="text-[18px] font-bold text-[#F05A28] tabular-nums mt-0.5">{{ $waitingReviewCount }}</div>
+                    </a>
+                    <a href="{{ route('perbaikan.index', ['status' => 'diverifikasi']) }}" class="rounded-xl bg-white p-2.5 border border-gray-100 hover:border-gray-300 transition">
+                        <div class="text-[10.5px] font-medium text-gray-500">Siap Tiket</div>
+                        <div class="text-[18px] font-bold text-gray-900 tabular-nums mt-0.5">{{ $verifiedQueueCount }}</div>
+                    </a>
+                    <a href="{{ route('perbaikan.index', ['status' => 'dalam_perbaikan']) }}" class="rounded-xl bg-white p-2.5 border border-gray-100 hover:border-gray-300 transition">
+                        <div class="text-[10.5px] font-medium text-gray-500">Dikerjakan</div>
+                        <div class="text-[18px] font-bold text-emerald-600 tabular-nums mt-0.5">{{ $inRepairCount }}</div>
+                    </a>
                 </div>
             </div>
         </section>
@@ -114,44 +115,53 @@
         <div class="lg:col-span-4 flex flex-col gap-4">
             <x-simas.budget-progress :used-label="$budgetUsedLabel" :total-label="$budgetTotalLabel" :percent="$budgetPercent" />
 
-            <x-simas.asset-cards-widget :add-url="route('aset.index')">
-                @foreach ($featuredAssets as $idx => $fa)
-                    @if ($idx === 0)
-                        <a href="{{ route('aset.show', $fa) }}" class="rounded-2xl bg-gradient-to-br from-[#27272A] to-[#111113] p-3.5 text-white flex flex-col justify-between h-[126px] hover:opacity-95 transition">
-                            <div class="flex items-center justify-between">
-                                <span class="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium">{{ ucfirst($fa->status) }}</span>
-                                <div class="flex -space-x-1.5">
-                                    <span class="h-4 w-4 rounded-full bg-[#EB001B]/90"></span>
-                                    <span class="h-4 w-4 rounded-full bg-[#F79E1B]/90"></span>
-                                </div>
+            <section class="card-soft p-5 flex-1">
+                <div class="flex items-center justify-between gap-2 mb-3.5">
+                    <div>
+                        <h2 class="text-[14px] font-semibold text-[#111827]">Laporan Masuk Warga Sekolah</h2>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Review laporan siswa/guru lalu buat tiket teknisi</p>
+                    </div>
+                    <a href="{{ route('laporan-masuk.index') }}" class="shrink-0 rounded-full bg-[#F3F4F6] px-3 py-1 text-[11.5px] font-medium text-gray-700 hover:bg-gray-200 transition">
+                        Lihat Semua
+                    </a>
+                </div>
+
+                <div class="flex flex-col gap-2.5">
+                    @forelse ($pendingReports as $rep)
+                        <div class="rounded-2xl bg-[#F8F9FB] border border-gray-100 p-3.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-semibold text-gray-500 tabular-nums truncate">{{ $rep->ticket_number }} • {{ $rep->room?->name ?? '-' }}</span>
+                                <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $rep->status === 'dilaporkan' ? 'bg-rose-50 text-rose-700' : 'bg-sky-50 text-sky-700' }}">
+                                    {{ $rep->status === 'dilaporkan' ? 'Perlu Review' : 'Siap Tiket' }}
+                                </span>
                             </div>
-                            <div>
-                                <div class="text-[10px] text-gray-400">Kode Inventaris</div>
-                                <div class="text-[11.5px] font-semibold tracking-wide mt-0.5 truncate">{{ $fa->inventory_code }}</div>
-                                <div class="flex justify-between text-[9.5px] text-gray-400 mt-1.5">
-                                    <span>{{ $fa->conditionLabel() }}</span>
-                                    <span>{{ $fa->procurement_year }}</span>
-                                </div>
+                            <div class="text-[12.5px] font-semibold text-gray-900 mt-1 truncate">{{ $rep->title }}</div>
+                            <div class="flex items-center justify-between gap-2 mt-2">
+                                <span class="text-[11px] text-gray-500 truncate">{{ $rep->reporterDisplayName() }}</span>
+                                @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
+                                    <button
+                                        type="button"
+                                        data-modal-open="modalReviewLaporan"
+                                        data-manage-url="{{ route('perbaikan.manage', $rep) }}"
+                                        data-ticket-title="{{ $rep->ticket_number }} — {{ $rep->title }}"
+                                        data-ticket-reporter="{{ $rep->reporterDisplayName() }} • {{ $rep->room?->name ?? '-' }}"
+                                        data-ticket-desc="{{ $rep->description }}"
+                                        class="shrink-0 rounded-full bg-[#1A1A1A] px-3 py-1 text-[11px] font-medium text-white hover:bg-black transition"
+                                    >
+                                        Tinjau
+                                    </button>
+                                @else
+                                    <a href="{{ route('perbaikan.show', $rep) }}" class="shrink-0 rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Detail</a>
+                                @endif
                             </div>
-                        </a>
-                    @else
-                        <a href="{{ route('aset.show', $fa) }}" class="rounded-2xl bg-gradient-to-br from-[#F46A38] to-[#E64A19] p-3.5 text-white flex flex-col justify-between h-[126px] hover:opacity-95 transition">
-                            <div class="flex items-center justify-between">
-                                <span class="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-medium">{{ $fa->current_condition === 'baik' ? 'Aktif' : 'Perlu Cek' }}</span>
-                                <svg class="w-4 h-4 text-white/80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83"/></svg>
-                            </div>
-                            <div>
-                                <div class="text-[10px] text-white/80">Kode Inventaris</div>
-                                <div class="text-[11.5px] font-semibold tracking-wide mt-0.5 truncate">{{ $fa->inventory_code }}</div>
-                                <div class="flex justify-between text-[9.5px] text-white/85 mt-1.5">
-                                    <span>{{ $fa->conditionLabel() }}</span>
-                                    <span>{{ $fa->procurement_year }}</span>
-                                </div>
-                            </div>
-                        </a>
-                    @endif
-                @endforeach
-            </x-simas.asset-cards-widget>
+                        </div>
+                    @empty
+                        <div class="rounded-2xl bg-[#F8F9FB] border border-gray-100 p-4 text-center text-[12px] text-gray-400">
+                            Semua laporan masuk sudah ditinjau &amp; ditugaskan ke teknisi.
+                        </div>
+                    @endforelse
+                </div>
+            </section>
         </div>
 
         <x-simas.activity-table class="lg:col-span-8" :rows="$recentRows" :search="$search" />
@@ -198,18 +208,23 @@
                         <div id="selectedRoomTitle" class="text-[14px] font-bold text-gray-900">-</div>
                         <div id="selectedRoomMeta" class="text-[11.5px] text-gray-500">-</div>
                     </div>
-                    <button type="button" id="backToRoomStepBtn" class="shrink-0 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-[12px] font-medium text-gray-700 hover:bg-gray-50">
-                        ← Ganti Ruangan
+                    <button type="button" id="backToRoomStepBtn" class="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-[12px] font-medium text-gray-700 hover:bg-gray-50">
+                        <x-simas.icon name="arrow-left" class="w-3 h-3" />
+                        <span>Ganti Ruangan</span>
                     </button>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Barang</label>
-                        <input type="text" name="name" placeholder="Proyektor Epson EB-X500" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                        <input type="text" name="name" placeholder="Kursi Siswa / Proyektor" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                     </div>
                     <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Inventaris (Opsional / Auto)</label>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Jumlah Unit / Set</label>
+                        <input type="number" name="quantity" value="1" min="1" max="200" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Inventaris (Opsional)</label>
                         <input type="text" name="inventory_code" placeholder="Kosongkan untuk otomatis" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
                     </div>
                 </div>
@@ -322,8 +337,65 @@
             </form>
         </x-simas.modal>
 
+        <!-- Modal Review Laporan & Buat Tiket ke Teknisi -->
+        <x-simas.modal id="modalReviewLaporan" title="Review Laporan &amp; Buat Tiket Teknisi" subtitle="Tinjau aduan masuk lalu tugaskan ke teknisi untuk ditangani">
+            <form id="reviewLaporanForm" action="#" method="POST" class="flex flex-col gap-3.5">
+                @csrf
+                <div class="rounded-2xl bg-[#F8F9FB] border border-gray-100 p-3.5">
+                    <div id="reviewTicketTitle" class="text-[13px] font-semibold text-gray-900">-</div>
+                    <div id="reviewTicketReporter" class="text-[11.5px] text-gray-500 mt-0.5">-</div>
+                    <p id="reviewTicketDesc" class="text-[12px] text-gray-600 mt-2"></p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Keputusan Admin</label>
+                        <select name="status" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                            <option value="dalam_perbaikan" selected>Terbitkan Tiket ke Teknisi</option>
+                            <option value="diverifikasi">Verifikasi Saja (Antre)</option>
+                            <option value="ditolak">Tolak Laporan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Tugaskan Teknisi / Vendor</label>
+                        <select name="assignee" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                            @foreach ($technicians as $tech)
+                                <option value="tech:{{ $tech->id }}">{{ $tech->name }} (Teknisi Internal)</option>
+                            @endforeach
+                            <option value="vendor:CV Mitra Servis">CV Mitra Servis (Vendor Luar)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Target Selesai</label>
+                        <input type="date" name="due_date" value="{{ now()->addDays(2)->format('Y-m-d') }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" />
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Estimasi Biaya (Rp)</label>
+                        <input type="number" name="total_cost" value="0" min="0" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" />
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Instruksi Kerja / Catatan Review</label>
+                    <textarea rows="2" name="action_notes" placeholder="Catatan instruksi untuk teknisi atau alasan penolakan..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                    <button type="submit" class="rounded-full bg-[#F05A28] px-5 py-2 text-[12.5px] font-semibold text-white hover:bg-[#DF4819]">Simpan &amp; Buat Tiket</button>
+                </div>
+            </form>
+        </x-simas.modal>
+
         <script>
             (function () {
+                document.querySelectorAll('[data-modal-open="modalReviewLaporan"]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.getElementById('reviewLaporanForm').action = btn.dataset.manageUrl;
+                        document.getElementById('reviewTicketTitle').textContent = btn.dataset.ticketTitle;
+                        document.getElementById('reviewTicketReporter').textContent = btn.dataset.ticketReporter;
+                        document.getElementById('reviewTicketDesc').textContent = btn.dataset.ticketDesc;
+                    });
+                });
                 const stepRoom = document.getElementById('stepPilihRuangan');
                 const stepForm = document.getElementById('stepFormAset');
                 const roomIdInput = document.getElementById('selectedRoomIdInput');
