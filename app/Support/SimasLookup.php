@@ -34,38 +34,54 @@ class SimasLookup
 
     public static function activeCategories(): Collection
     {
-        return Cache::remember('simas.lookup.categories', 300, fn (): Collection => Category::query()
-            ->where('is_active', true)
-            ->select(['id', 'code', 'name'])
-            ->orderBy('name')
-            ->get());
+        return self::rememberHydrated(
+            'simas.lookup.categories',
+            300,
+            Category::class,
+            fn () => Category::query()
+                ->where('is_active', true)
+                ->select(['id', 'code', 'name'])
+                ->orderBy('name')
+        );
     }
 
     public static function activeDepartments(): Collection
     {
-        return Cache::remember('simas.lookup.departments', 300, fn (): Collection => Department::query()
-            ->where('is_active', true)
-            ->select(['id', 'code', 'name'])
-            ->orderBy('name')
-            ->get());
+        return self::rememberHydrated(
+            'simas.lookup.departments',
+            300,
+            Department::class,
+            fn () => Department::query()
+                ->where('is_active', true)
+                ->select(['id', 'code', 'name'])
+                ->orderBy('name')
+        );
     }
 
     public static function activeUsers(): Collection
     {
-        return Cache::remember('simas.lookup.users', 120, fn (): Collection => User::query()
-            ->where('is_active', true)
-            ->select(['id', 'name', 'email', 'department_id'])
-            ->orderBy('name')
-            ->get());
+        return self::rememberHydrated(
+            'simas.lookup.users',
+            120,
+            User::class,
+            fn () => User::query()
+                ->where('is_active', true)
+                ->select(['id', 'name', 'email', 'department_id'])
+                ->orderBy('name')
+        );
     }
 
     public static function activeTechnicians(): Collection
     {
-        return Cache::remember('simas.lookup.technicians', 120, fn (): Collection => User::role('teknisi')
-            ->where('is_active', true)
-            ->select(['id', 'name'])
-            ->orderBy('name')
-            ->get());
+        return self::rememberHydrated(
+            'simas.lookup.technicians',
+            120,
+            User::class,
+            fn () => User::role('teknisi')
+                ->where('is_active', true)
+                ->select(['id', 'name'])
+                ->orderBy('name')
+        );
     }
 
     public static function assetOptions(): Collection
@@ -92,6 +108,24 @@ class SimasLookup
         Cache::forget('simas.lookup.departments');
         Cache::forget('simas.lookup.users');
         Cache::forget('simas.lookup.technicians');
+    }
+
+    /**
+     * Cache raw query rows as plain arrays so Laravel's serializable_classes=false stays intact.
+     *
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $modelClass
+     */
+    private static function rememberHydrated(string $key, int $ttl, string $modelClass, callable $queryBuilder): Collection
+    {
+        $rows = Cache::remember($key, $ttl, function () use ($queryBuilder): array {
+            return $queryBuilder()
+                ->toBase()
+                ->get()
+                ->map(fn (object $row): array => (array) $row)
+                ->all();
+        });
+
+        return $modelClass::hydrate($rows);
     }
 }
 
