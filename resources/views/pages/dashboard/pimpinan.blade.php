@@ -119,7 +119,7 @@
                                 <div class="text-[13.5px] font-semibold text-gray-900 mt-0.5 truncate">{{ $prop->title }}</div>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
-                                <span class="text-[12.5px] font-bold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah($prop->approved_amount ?: $prop->estimated_total_cost) }}</span>
+                                <span class="text-[12.5px] font-bold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah((float) $prop->approved_amount > 0 ? $prop->approved_amount : $prop->estimated_total_cost) }}</span>
                                 <span class="rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold {{ $propBadge }}">{{ $prop->statusLabel() }}</span>
                             </div>
                         </button>
@@ -134,7 +134,7 @@
                                 <div class="text-[13.5px] font-semibold text-gray-900 mt-0.5 truncate">{{ $prop->title }}</div>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
-                                <span class="text-[12.5px] font-bold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah($prop->approved_amount ?: $prop->estimated_total_cost) }}</span>
+                                <span class="text-[12.5px] font-bold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah((float) $prop->approved_amount > 0 ? $prop->approved_amount : $prop->estimated_total_cost) }}</span>
                                 <span class="rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold {{ $propBadge }}">{{ $prop->statusLabel() }}</span>
                             </div>
                         </a>
