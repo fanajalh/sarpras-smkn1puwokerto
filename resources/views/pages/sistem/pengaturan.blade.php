@@ -39,13 +39,13 @@
                     <label class="block text-[11.5px] font-medium text-gray-500 mb-1">Periode Pemeriksaan Aktif</label>
                     <div class="flex items-center gap-2">
                         <div class="flex-1 min-w-0">
-                            <select name="active_period_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px] font-medium">
+                            <select name="active_period_id" class="simas-select h-10 w-full rounded-xl px-3.5 text-[12.5px] font-medium">
                                 @foreach ($periods as $period)
                                     <option value="{{ $period->id }}" @selected($period->status === 'aktif')>{{ $period->name }} ({{ ucfirst($period->status) }})</option>
                                 @endforeach
                             </select>
                         </div>
-                        <button type="button" data-modal-open="modalTambahPeriode" class="inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-[#F05A28] px-4 text-[12px] font-semibold text-white hover:bg-[#DF4819] transition whitespace-nowrap">
+                        <button type="button" data-modal-open="modalTambahPeriode" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#F05A28] px-4 text-[12.5px] font-semibold text-white hover:bg-[#DF4819] transition whitespace-nowrap">
                             <x-simas.icon name="plus" class="w-3.5 h-3.5" />
                             <span>Periode Baru</span>
                         </button>
