@@ -10,6 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -19,9 +20,7 @@
     <div class="max-w-[1200px] mx-auto px-4 sm:px-6 py-5">
         <header class="flex flex-wrap items-center justify-between gap-3 mb-6">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5">
-                <span class="flex h-9 w-9 items-center justify-center rounded-full bg-[#F05A28] text-white shadow-sm">
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M17 7H8M17 7V16"/></svg>
-                </span>
+                <x-simas.logo size="w-9 h-9" />
                 <div>
                     <div class="text-[15px] font-bold tracking-tight text-[#111827] leading-none">E-SARPRAS</div>
                     <div class="text-[11px] text-gray-400 mt-0.5">Portal Pelaporan &amp; QR • SMKN 1 Purwokerto</div>
