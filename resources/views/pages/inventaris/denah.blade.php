@@ -38,6 +38,41 @@
         <span class="inline-flex items-center gap-1 text-[11px] text-gray-400 shrink-0">Utara <x-simas.icon name="arrow-up" class="w-3 h-3" /> • Jl. Dr. Soeparno No. 29 Purwokerto</span>
     </div>
 
+    @if ($isPureTeknisi ?? false)
+        <section class="card-soft p-4 mb-4">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="text-[13px] font-semibold text-[#111827]">Tugas Perbaikan Saya di Lokasi</div>
+                <span class="rounded-full bg-[#FFF0EB] px-2.5 py-0.5 text-[11px] font-semibold text-[#F05A28] tabular-nums">{{ ($teknisiTasks ?? collect())->count() }} tugas</span>
+            </div>
+            @if (($teknisiTasks ?? collect())->isNotEmpty())
+                <div class="flex gap-2.5 overflow-x-auto pb-1">
+                    @foreach ($teknisiTasks as $tt)
+                        <div class="shrink-0 w-64 rounded-2xl bg-[#F8F9FB] border border-gray-200/80 p-3 flex flex-col justify-between gap-2">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 text-[10.5px] font-semibold text-[#F05A28] tabular-nums">
+                                    <span>{{ $tt['ticket_code'] }}</span>
+                                    <span class="text-gray-500">Lt. {{ $tt['floor'] }}</span>
+                                </div>
+                                <div class="text-[13px] font-semibold text-gray-900 mt-0.5 truncate">{{ $tt['room_name'] }}</div>
+                                <div class="text-[11.5px] text-gray-600 truncate">{{ $tt['title'] }}</div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" data-focus-room="{{ $tt['room_id'] }}" class="focus-denah-room-btn flex-1 rounded-full bg-[#1A1A1A] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-black transition">
+                                    Tunjuk di Denah
+                                </button>
+                                <a href="{{ $tt['url'] }}" class="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-[11px] font-medium text-gray-700 hover:bg-gray-50 transition">
+                                    Detail
+                                </a>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <p class="text-[12px] text-gray-400">Belum ada tugas perbaikan aktif yang ditugaskan kepada Anda.</p>
+            @endif
+        </section>
+    @endif
+
     @php
         $baseCell = 'map-room border text-[9.5px] leading-tight font-semibold flex items-center justify-center text-center transition cursor-pointer hover:brightness-95 rounded-[4px] px-0.5';
         $lt1 = $baseCell.' bg-white border-gray-400 text-gray-800';
@@ -349,12 +384,14 @@
                 </span>
             </div>
 
-            <div class="flex flex-col gap-2.5 text-[12.5px] border-t border-gray-100 pt-3.5 mb-5">
+            <div class="flex flex-col gap-2.5 text-[12.5px] border-t border-gray-100 pt-3.5 mb-4">
                 <div class="flex justify-between"><span class="text-gray-500">Lantai</span><span id="detailRoomFloor" class="font-semibold text-gray-900">Lantai 1</span></div>
                 <div class="flex justify-between"><span class="text-gray-500">Penanggung Jawab</span><span id="detailRoomPj" class="font-semibold text-gray-900">Rina Kusuma</span></div>
                 <div class="flex justify-between"><span class="text-gray-500">Total Aset</span><span id="detailRoomAssets" class="font-semibold text-gray-900 tabular-nums">0 Unit</span></div>
                 <div class="flex justify-between"><span class="text-gray-500">Tiket Aktif</span><span id="detailRoomTickets" class="font-semibold text-[#F05A28] tabular-nums">Tidak ada</span></div>
             </div>
+
+            <div id="detailRoomTicketList" class="hidden flex-col gap-2 mb-4"></div>
 
             <div class="flex flex-col gap-2">
                 @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
@@ -367,9 +404,11 @@
                         Input Cek Kondisi
                     </a>
                 @endif
-                <a id="detailRoomReportLink" href="{{ route('pelaporan') }}" class="w-full text-center rounded-full bg-[#F05A28] py-2.5 px-4 text-[12.5px] font-medium text-white hover:bg-[#DF4819] transition">
-                    Lapor Kerusakan
-                </a>
+                @if (! ($isPureTeknisi ?? false))
+                    <a id="detailRoomReportLink" href="{{ route('pelaporan') }}" class="w-full text-center rounded-full bg-[#F05A28] py-2.5 px-4 text-[12.5px] font-medium text-white hover:bg-[#DF4819] transition">
+                        Lapor Kerusakan
+                    </a>
+                @endif
             </div>
         </aside>
     </div>
@@ -383,6 +422,7 @@
             const pjEl = document.getElementById('detailRoomPj');
             const assetsEl = document.getElementById('detailRoomAssets');
             const ticketsEl = document.getElementById('detailRoomTickets');
+            const ticketListEl = document.getElementById('detailRoomTicketList');
             const asetLink = document.getElementById('detailRoomAsetLink');
             const monitoringLink = document.getElementById('detailRoomMonitoringLink');
             const reportLink = document.getElementById('detailRoomReportLink');
@@ -417,6 +457,7 @@
                     btn.dataset.status = dbRoom.status;
                     btn.dataset.assets = dbRoom.assets;
                     btn.dataset.openTickets = dbRoom.open_tickets || 0;
+                    btn.dataset.roomTickets = JSON.stringify(dbRoom.tickets || []);
                     btn.dataset.pj = dbRoom.pj;
                     btn.dataset.floor = dbRoom.floor;
                     applyDbStatusStyle(btn, dbRoom.status_key);
@@ -445,6 +486,7 @@
                         btn.dataset.status = r.status;
                         btn.dataset.assets = r.assets;
                         btn.dataset.openTickets = r.open_tickets || 0;
+                        btn.dataset.roomTickets = JSON.stringify(r.tickets || []);
                         btn.dataset.pj = r.pj;
                         btn.title = `${r.building} • Lt. ${r.floor} (${r.name})`;
                         btn.className = 'map-room border text-[10px] leading-tight font-semibold rounded-md px-2.5 py-1.5 transition cursor-pointer hover:brightness-95 bg-white border-gray-400 text-gray-800';
@@ -472,6 +514,30 @@
                     ticketsEl.className = 'font-semibold tabular-nums ' + (openCnt > 0 ? 'text-[#F05A28]' : 'text-emerald-600');
                 }
 
+                if (ticketListEl) {
+                    const tickets = JSON.parse(btn.dataset.roomTickets || '[]');
+                    ticketListEl.innerHTML = '';
+                    if (tickets.length > 0) {
+                        ticketListEl.classList.remove('hidden');
+                        ticketListEl.classList.add('flex');
+                        tickets.forEach(t => {
+                            const card = document.createElement('a');
+                            card.href = t.url;
+                            card.className = 'block rounded-xl bg-[#F8F9FB] border border-gray-200/80 p-3 hover:border-[#F05A28] transition';
+                            card.innerHTML = `<div class="flex items-center justify-between gap-2 text-[10.5px] font-semibold"><span class="text-[#F05A28] tabular-nums"></span><span class="text-gray-500"></span></div><div class="text-[12.5px] font-semibold text-gray-900 mt-0.5 truncate"></div><div class="flex items-center justify-between gap-2 mt-1 text-[11px] text-gray-500"><span class="truncate"></span><span class="inline-flex items-center gap-1 font-semibold text-[#111827] shrink-0"><span>Lihat Detail</span><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></div>`;
+                            const spans = card.querySelectorAll('span');
+                            spans[0].textContent = t.code;
+                            spans[1].textContent = t.status;
+                            card.querySelectorAll('div')[1].textContent = t.title;
+                            spans[2].textContent = t.asset;
+                            ticketListEl.appendChild(card);
+                        });
+                    } else {
+                        ticketListEl.classList.add('hidden');
+                        ticketListEl.classList.remove('flex');
+                    }
+                }
+
                 statusEl.textContent = status;
                 statusEl.className = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold ' + (
                     status === 'Layak' ? 'bg-emerald-50 text-emerald-700' :
@@ -486,6 +552,16 @@
             };
 
             rooms.forEach(btn => btn.addEventListener('click', () => selectRoom(btn)));
+
+            document.querySelectorAll('.focus-denah-room-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = document.querySelector(`.map-room[data-room-id="${btn.dataset.focusRoom}"]`);
+                    if (target) {
+                        selectRoom(target);
+                        target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+                    }
+                });
+            });
 
             const requestedRoomId = new URLSearchParams(window.location.search).get('room_id');
             const targetBtn = requestedRoomId

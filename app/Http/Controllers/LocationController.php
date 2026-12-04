@@ -183,17 +183,51 @@ class LocationController extends Controller
 
     public function denah(): View
     {
+        $authUser = auth()->user();
+        $isPureTeknisi = ($authUser?->hasRole('teknisi') ?? false)
+            && ! ($authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ?? false);
+
         $rooms = Room::query()
             ->where('is_active', true)
-            ->with(['building', 'picUser'])
-            ->withCount('assets')
-            ->withCount([
-                'damageTickets as open_tickets_count' => fn ($q) => $q->whereNotIn('status', ['selesai', 'ditolak']),
+            ->with([
+                'building',
+                'picUser',
+                'damageTickets' => fn ($q) => $q->whereNotIn('status', ['selesai', 'ditolak'])
+                    ->with(['asset', 'maintenanceTask'])
+                    ->latest('reported_at'),
             ])
+            ->withCount('assets')
             ->get();
 
         $roomMapData = [];
+        $teknisiTasks = collect();
+
         foreach ($rooms as $room) {
+            $roomTickets = $room->damageTickets->map(fn ($t): array => [
+                'id' => $t->id,
+                'code' => $t->ticket_number,
+                'title' => $t->title,
+                'asset' => $t->asset?->name ?? 'Kerusakan Ruangan',
+                'status' => $t->statusLabel(),
+                'url' => route('perbaikan.show', $t),
+                'is_mine' => $authUser && $t->maintenanceTask?->technician_id === $authUser->id,
+            ])->values();
+
+            if ($isPureTeknisi) {
+                foreach ($roomTickets->where('is_mine', true) as $mine) {
+                    $teknisiTasks->push([
+                        'room_id' => $room->id,
+                        'room_code' => $room->code,
+                        'room_name' => $room->name,
+                        'floor' => $room->floor,
+                        'ticket_code' => $mine['code'],
+                        'title' => $mine['title'],
+                        'asset' => $mine['asset'],
+                        'url' => $mine['url'],
+                    ]);
+                }
+            }
+
             $payload = [
                 'id' => $room->id,
                 'code' => $room->code,
@@ -202,7 +236,8 @@ class LocationController extends Controller
                 'building' => $room->building?->name ?? '-',
                 'pj' => $room->picUser?->name ?? 'Belum Ditentukan',
                 'assets' => $room->assets_count,
-                'open_tickets' => $room->open_tickets_count,
+                'open_tickets' => $roomTickets->count(),
+                'tickets' => $roomTickets->all(),
                 'status_key' => $room->last_feasibility_status ?? 'layak',
                 'status' => $room->feasibilityLabel(),
                 'score' => (float) ($room->last_feasibility_score ?? 100),
@@ -211,6 +246,6 @@ class LocationController extends Controller
             $roomMapData[strtoupper($room->name)] = $payload;
         }
 
-        return view('pages.inventaris.denah', compact('rooms', 'roomMapData'));
+        return view('pages.inventaris.denah', compact('rooms', 'roomMapData', 'isPureTeknisi', 'teknisiTasks'));
     }
 }
