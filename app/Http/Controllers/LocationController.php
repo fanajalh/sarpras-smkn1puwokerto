@@ -192,9 +192,15 @@ class LocationController extends Controller
             ->with([
                 'building',
                 'picUser',
-                'damageTickets' => fn ($q) => $q->whereNotIn('status', ['selesai', 'ditolak'])
-                    ->with(['asset', 'maintenanceTask'])
-                    ->latest('reported_at'),
+                'damageTickets' => function ($q) use ($isPureTeknisi, $authUser): void {
+                    $q->whereNotIn('status', ['selesai', 'ditolak'])
+                        ->with(['asset', 'maintenanceTask'])
+                        ->latest('reported_at');
+
+                    if ($isPureTeknisi && $authUser) {
+                        $q->whereHas('maintenanceTask', fn ($tq) => $tq->where('technician_id', $authUser->id));
+                    }
+                },
             ])
             ->withCount('assets')
             ->get();
