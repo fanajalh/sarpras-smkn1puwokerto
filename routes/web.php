@@ -86,6 +86,17 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/anggaran/{proposal}/decide', [BudgetProposalController::class, 'decide'])->whereNumber('proposal')->name('anggaran.decide');
     });
 
+    // Realisasi Anggaran Setelah Disetujui (Hanya Waka Sarpras)
+    Route::middleware('role:waka_sarpras')->group(function (): void {
+        Route::post('/anggaran/{proposal}/realize', [BudgetProposalController::class, 'realize'])->whereNumber('proposal')->name('anggaran.realize');
+    });
+
+    // Update & Hapus Usulan Anggaran (Waka & Operator Sarpras)
+    Route::middleware('role:waka_sarpras|operator_sarpras')->group(function (): void {
+        Route::put('/anggaran/{proposal}', [BudgetProposalController::class, 'update'])->whereNumber('proposal')->name('anggaran.update');
+        Route::delete('/anggaran/{proposal}', [BudgetProposalController::class, 'destroy'])->whereNumber('proposal')->name('anggaran.destroy');
+    });
+
     // Dashboard Teknisi
     Route::middleware('role:teknisi|waka_sarpras|operator_sarpras')->group(function (): void {
         Route::get('/teknisi/dashboard', [DashboardController::class, 'teknisi'])->name('teknisi.dashboard');

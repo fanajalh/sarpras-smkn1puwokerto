@@ -720,6 +720,7 @@ window.Html5Qrcode = Html5Qrcode;
         if (e.defaultPrevented) return;
         const form = e.target.closest('form');
         if (!form || form.dataset.noSpa !== undefined || form.getAttribute('target') === '_blank') return;
+        if (form.dataset.confirm && form.dataset.confirmed !== '1') return;
         if (!document.getElementById('simasAppRoot')) return;
 
         let actionUrl;

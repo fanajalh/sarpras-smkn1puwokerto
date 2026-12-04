@@ -93,26 +93,52 @@
                 @forelse ($recentProposals as $prop)
                     @php
                         $propBadge = match ($prop->status) {
-                            'disetujui' => 'bg-emerald-50 text-emerald-700',
+                            'disetujui', 'direalisasikan' => 'bg-emerald-50 text-emerald-700',
                             'ditolak' => 'bg-rose-50 text-rose-700',
                             'direview' => 'bg-amber-50 text-amber-700',
                             default => 'bg-sky-50 text-sky-700',
                         };
+                        $canKepsekClick = auth()->user()?->hasRole('kepala_sekolah') && $prop->status !== 'direalisasikan';
                     @endphp
-                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F8F9FB] p-3.5 border border-gray-100">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2 text-[11px] text-gray-500 tabular-nums">
-                                <span class="font-semibold text-gray-700">{{ $prop->proposal_number }}</span>
-                                <span>•</span>
-                                <span class="truncate">{{ $prop->department?->name ?? '-' }}</span>
+                    @if ($canKepsekClick)
+                        <button
+                            type="button"
+                            data-modal-open="modalApprovalKepsek"
+                            data-decide-url="{{ route('anggaran.decide', $prop) }}"
+                            data-proposal-title="{{ $prop->proposal_number }} — {{ $prop->title }}"
+                            data-proposal-amount="{{ (int) ($prop->approved_amount ?? $prop->estimated_total_cost) }}"
+                            data-proposal-status="{{ $prop->status === 'diajukan' ? 'disetujui' : $prop->status }}"
+                            class="approve-kepsek-btn w-full text-left flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F8F9FB] p-3.5 border border-gray-100 hover:border-[#F05A28]/50 hover:bg-white transition cursor-pointer"
+                        >
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2 text-[11px] text-gray-500 tabular-nums">
+                                    <span class="font-semibold text-gray-700">{{ $prop->proposal_number }}</span>
+                                    <span>•</span>
+                                    <span class="truncate">{{ $prop->department?->name ?? '-' }}</span>
+                                </div>
+                                <div class="text-[13.5px] font-semibold text-gray-900 mt-0.5 truncate">{{ $prop->title }}</div>
                             </div>
-                            <div class="text-[13.5px] font-semibold text-gray-900 mt-0.5 truncate">{{ $prop->title }}</div>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span class="text-[12.5px] font-bold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah($prop->approved_amount ?: $prop->estimated_total_cost) }}</span>
-                            <span class="rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold {{ $propBadge }}">{{ $prop->statusLabel() }}</span>
-                        </div>
-                    </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="text-[12.5px] font-bold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah($prop->approved_amount ?: $prop->estimated_total_cost) }}</span>
+                                <span class="rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold {{ $propBadge }}">{{ $prop->statusLabel() }}</span>
+                            </div>
+                        </button>
+                    @else
+                        <a href="{{ route('anggaran.index', ['search' => $prop->proposal_number]) }}" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F8F9FB] p-3.5 border border-gray-100 hover:border-gray-300 transition">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-2 text-[11px] text-gray-500 tabular-nums">
+                                    <span class="font-semibold text-gray-700">{{ $prop->proposal_number }}</span>
+                                    <span>•</span>
+                                    <span class="truncate">{{ $prop->department?->name ?? '-' }}</span>
+                                </div>
+                                <div class="text-[13.5px] font-semibold text-gray-900 mt-0.5 truncate">{{ $prop->title }}</div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="text-[12.5px] font-bold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah($prop->approved_amount ?: $prop->estimated_total_cost) }}</span>
+                                <span class="rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold {{ $propBadge }}">{{ $prop->statusLabel() }}</span>
+                            </div>
+                        </a>
+                    @endif
                 @empty
                     <div class="rounded-2xl bg-[#F8F9FB] p-6 border border-gray-100 text-center text-[12.5px] text-gray-400">
                         Belum ada usulan anggaran yang tercatat.
@@ -130,7 +156,7 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[12px] font-medium text-gray-600 mb-1">Keputusan</label>
-                        <select name="status" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <select id="kepsekStatusSelect" name="status" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
                             <option value="disetujui">Disetujui</option>
                             <option value="direview">Perlu Revisi</option>
                             <option value="ditolak">Ditolak</option>
@@ -158,6 +184,10 @@
                     document.getElementById('kepsekDecisionForm').action = btn.dataset.decideUrl;
                     document.getElementById('kepsekProposalBadge').textContent = btn.dataset.proposalTitle;
                     document.getElementById('kepsekAmountInput').value = btn.dataset.proposalAmount;
+                    const statusSel = document.getElementById('kepsekStatusSelect');
+                    if (statusSel && btn.dataset.proposalStatus) {
+                        statusSel.value = btn.dataset.proposalStatus;
+                    }
                 });
             });
         </script>

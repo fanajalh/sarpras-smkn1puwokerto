@@ -85,18 +85,7 @@ class BudgetProposalController extends Controller
     {
         abort_unless($request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ?? false, 403, 'Hanya Waka Sarpras atau Operator Sarpras yang dapat mengajukan usulan anggaran.');
 
-        $validated = $request->validate([
-            'proposal_type' => ['required', 'in:pengadaan_baru,rehabilitasi_ruang,penggantian_aset'],
-            'priority' => ['required', 'in:P1,P2,P3'],
-            'title' => ['required', 'string', 'max:255'],
-            'volume' => ['required', 'numeric', 'min:1'],
-            'estimated_total_cost' => ['required', 'numeric', 'min:0'],
-            'planned_funding_source' => ['required', 'in:bos,apbd,komite,hibah,lainnya'],
-            'department_id' => ['nullable', 'exists:departments,id'],
-            'room_id' => ['nullable', 'exists:rooms,id'],
-            'asset_id' => ['nullable', 'exists:assets,id'],
-            'description' => ['nullable', 'string', 'max:2000'],
-        ]);
+        $validated = $this->validateProposal($request);
 
         $user = $request->user();
         $deptId = $validated['department_id']
@@ -126,6 +115,69 @@ class BudgetProposalController extends Controller
         ]);
 
         return redirect()->route('anggaran.index')->with('success', 'Usulan '.$proposal->proposal_number.' berhasil diajukan.');
+    }
+
+    public function update(Request $request, BudgetProposal $proposal): RedirectResponse
+    {
+        abort_unless($request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ?? false, 403, 'Hanya Waka Sarpras atau Operator Sarpras yang dapat mengubah usulan anggaran.');
+
+        if ($proposal->status === 'direalisasikan') {
+            return back()->with('error', 'Usulan yang sudah direalisasikan tidak dapat diubah.');
+        }
+
+        $validated = $this->validateProposal($request);
+        $volume = (float) $validated['volume'];
+        $totalCost = (float) $validated['estimated_total_cost'];
+        $unitCost = $volume > 0 ? round($totalCost / $volume, 2) : $totalCost;
+
+        $proposal->update([
+            'proposal_type' => $validated['proposal_type'],
+            'department_id' => $validated['department_id'] ?? $proposal->department_id,
+            'room_id' => $validated['room_id'] ?? null,
+            'asset_id' => $validated['asset_id'] ?? null,
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'volume' => $volume,
+            'estimated_unit_cost' => $unitCost,
+            'estimated_total_cost' => $totalCost,
+            'planned_funding_source' => $validated['planned_funding_source'],
+            'priority' => $validated['priority'],
+        ]);
+
+        return back()->with('success', 'Usulan '.$proposal->proposal_number.' berhasil diperbarui.');
+    }
+
+    public function destroy(Request $request, BudgetProposal $proposal): RedirectResponse
+    {
+        abort_unless($request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ?? false, 403, 'Hanya Waka Sarpras atau Operator Sarpras yang dapat menghapus usulan anggaran.');
+
+        if ($proposal->status === 'direalisasikan') {
+            return back()->with('error', 'Usulan yang sudah direalisasikan tidak dapat dihapus.');
+        }
+
+        $number = $proposal->proposal_number;
+        $proposal->delete();
+
+        return back()->with('success', 'Usulan '.$number.' berhasil dihapus.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateProposal(Request $request): array
+    {
+        return $request->validate([
+            'proposal_type' => ['required', 'in:pengadaan_baru,rehabilitasi_ruang,penggantian_aset'],
+            'priority' => ['required', 'in:P1,P2,P3'],
+            'title' => ['required', 'string', 'max:255'],
+            'volume' => ['required', 'numeric', 'min:1'],
+            'estimated_total_cost' => ['required', 'numeric', 'min:0'],
+            'planned_funding_source' => ['required', 'in:bos,apbd,komite,hibah,lainnya'],
+            'department_id' => ['nullable', 'exists:departments,id'],
+            'room_id' => ['nullable', 'exists:rooms,id'],
+            'asset_id' => ['nullable', 'exists:assets,id'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
     }
 
     public function decide(Request $request, BudgetProposal $proposal): RedirectResponse
@@ -171,5 +223,22 @@ class BudgetProposalController extends Controller
         $proposal->update($updates);
 
         return back()->with('success', 'Keputusan untuk usulan '.$proposal->proposal_number.' berhasil disimpan.');
+    }
+
+    public function realize(Request $request, BudgetProposal $proposal): RedirectResponse
+    {
+        abort_unless($request->user()?->hasRole('waka_sarpras') ?? false, 403, 'Hanya Waka Sarpras yang berwenang menandai realisasi anggaran.');
+
+        if ($proposal->status !== 'disetujui') {
+            return back()->with('error', 'Hanya usulan yang sudah disetujui Kepala Sekolah yang dapat direalisasikan.');
+        }
+
+        $proposal->update([
+            'status' => 'direalisasikan',
+            'realized_at' => now(),
+            'approved_amount' => $proposal->approved_amount ?? $proposal->estimated_total_cost,
+        ]);
+
+        return back()->with('success', 'Usulan '.$proposal->proposal_number.' berhasil ditandai direalisasikan.');
     }
 }
