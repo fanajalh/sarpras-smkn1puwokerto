@@ -65,8 +65,9 @@
                         Cek Kondisi
                     </a>
                 @endif
-                <a id="scanReportUrl" href="{{ route('pelaporan') }}" class="flex items-center justify-center rounded-full bg-[#F05A28] py-2 px-3 text-[12px] font-medium text-white hover:bg-[#DF4819] transition">
-                    Lapor Rusak
+                @php $isStaffAdmin = auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ?? false; @endphp
+                <a id="scanReportUrl" href="{{ $isStaffAdmin ? route('perbaikan.create') : route('pelaporan') }}" class="flex items-center justify-center rounded-full bg-[#F05A28] py-2 px-3 text-[12px] font-medium text-white hover:bg-[#DF4819] transition">
+                    {{ $isStaffAdmin ? 'Buat Tiket' : 'Lapor Rusak' }}
                 </a>
             </div>
         </div>

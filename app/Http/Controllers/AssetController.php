@@ -663,6 +663,8 @@ class AssetController extends Controller
                 ->first();
         }
 
+        $isStaffAdmin = $request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ?? false;
+
         if ($asset) {
             return response()->json([
                 'found' => true,
@@ -677,7 +679,9 @@ class AssetController extends Controller
                 'monitoring_url' => $request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi'])
                     ? route('monitoring.index', ['asset_id' => $asset->id])
                     : null,
-                'report_url' => route('pelaporan', ['room_id' => $asset->room_id, 'asset_id' => $asset->id]),
+                'report_url' => $isStaffAdmin
+                    ? route('perbaikan.create', ['room_id' => $asset->room_id, 'asset_id' => $asset->id])
+                    : route('pelaporan', ['room_id' => $asset->room_id, 'asset_id' => $asset->id]),
             ]);
         }
 
@@ -706,13 +710,15 @@ class AssetController extends Controller
                 'location' => ($room->building?->name ?? '-').' • Lantai '.$room->floor.' ('.$room->assets_count.' unit aset)',
                 'condition' => $room->feasibilityLabel(),
                 'condition_key' => $room->last_feasibility_status ?? 'layak',
-                'detail_url' => $request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras'])
+                'detail_url' => $isStaffAdmin
                     ? route('aset.index', ['room_id' => $room->id])
                     : route('pelaporan', ['room_id' => $room->id]),
                 'monitoring_url' => $request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi'])
                     ? route('monitoring.index', ['room_id' => $room->id])
                     : null,
-                'report_url' => route('pelaporan', ['room_id' => $room->id]),
+                'report_url' => $isStaffAdmin
+                    ? route('perbaikan.create', ['room_id' => $room->id])
+                    : route('pelaporan', ['room_id' => $room->id]),
             ]);
         }
 
