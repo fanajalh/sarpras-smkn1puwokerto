@@ -278,6 +278,10 @@ window.Html5Qrcode = Html5Qrcode;
     } else {
         enhanceAll();
     }
+    document.addEventListener('simas:spa-loaded', () => {
+        closeActiveMenu();
+        enhanceAll();
+    });
 
     document.addEventListener('click', (e) => {
         if (activeMenu && !activeMenu.contains(e.target) && activeTrigger && !activeTrigger.contains(e.target)) {
@@ -471,6 +475,7 @@ window.Html5Qrcode = Html5Qrcode;
     } else {
         boot();
     }
+    document.addEventListener('simas:spa-loaded', boot);
 })();
 
 (function initSimasRupiahInputs() {
@@ -553,4 +558,236 @@ window.Html5Qrcode = Html5Qrcode;
     } else {
         boot();
     }
+    document.addEventListener('simas:spa-loaded', boot);
+})();
+
+(function initSimasSpaEngine() {
+    if (window.__simasSpaInitialized) return;
+    window.__simasSpaInitialized = true;
+
+    let barEl = null;
+    let activeController = null;
+
+    const showProgress = () => {
+        if (!barEl) {
+            barEl = document.createElement('div');
+            barEl.id = 'simasSpaBar';
+            barEl.style.cssText = 'position:fixed;top:0;left:0;height:2.5px;width:0;background:#F05A28;z-index:9999;transition:width 180ms ease,opacity 200ms ease;pointer-events:none;';
+            document.body.appendChild(barEl);
+        }
+        barEl.style.opacity = '1';
+        barEl.style.width = '35%';
+        requestAnimationFrame(() => {
+            if (barEl) barEl.style.width = '75%';
+        });
+    };
+
+    const hideProgress = () => {
+        if (!barEl) return;
+        barEl.style.width = '100%';
+        setTimeout(() => {
+            if (barEl) {
+                barEl.style.opacity = '0';
+                setTimeout(() => {
+                    if (barEl) barEl.style.width = '0';
+                }, 220);
+            }
+        }, 120);
+    };
+
+    const isBypassUrl = (urlObj) => {
+        if (urlObj.origin !== window.location.origin) return true;
+        const p = urlObj.pathname.toLowerCase();
+        const q = urlObj.search.toLowerCase();
+        if (p === '/logout' || p === '/login' || p === '/register' || p.startsWith('/forgot-password') || p.startsWith('/reset-password')) return true;
+        if (p.includes('/export') || p.includes('/pdf') || q.includes('download=pdf') || /\.(pdf|xlsx|xls|csv|zip|png|jpg|jpeg)$/i.test(p)) return true;
+        return false;
+    };
+
+    const cleanupOrphanedModals = () => {
+        window.simasModal?.closeAll?.();
+        document.body.classList.remove('overflow-hidden');
+        document.querySelectorAll('body > .simas-modal').forEach((el) => {
+            if (el.id !== 'simasConfirmModal') {
+                el.remove();
+            }
+        });
+    };
+
+    const executeScriptsIn = (container) => {
+        const scripts = Array.from(container.querySelectorAll('script'));
+        scripts.forEach((oldScript) => {
+            if (oldScript.dataset.simasShellScript === '1') return;
+            const newScript = document.createElement('script');
+            Array.from(oldScript.attributes).forEach((attr) => newScript.setAttribute(attr.name, attr.value));
+            newScript.textContent = oldScript.textContent;
+            oldScript.parentNode.replaceChild(newScript, oldScript);
+        });
+    };
+
+    const applyHtmlSwap = (htmlText, targetUrl, pushStateMode = 'push') => {
+        const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+        const nextRoot = doc.getElementById('simasAppRoot');
+        const currentRoot = document.getElementById('simasAppRoot');
+
+        if (!nextRoot || !currentRoot) {
+            window.location.href = targetUrl;
+            return false;
+        }
+
+        cleanupOrphanedModals();
+        document.title = doc.title || document.title;
+        currentRoot.replaceWith(nextRoot);
+
+        if (pushStateMode === 'push' && targetUrl !== window.location.href) {
+            window.history.pushState({ simasSpa: true }, '', targetUrl);
+        } else if (pushStateMode === 'replace') {
+            window.history.replaceState({ simasSpa: true }, '', targetUrl);
+        }
+
+        executeScriptsIn(nextRoot);
+        document.dispatchEvent(new CustomEvent('simas:spa-loaded', { detail: { url: targetUrl } }));
+        return true;
+    };
+
+    const navigateSpa = async (url, { pushState = 'push', scrollTop = true } = {}) => {
+        if (!document.getElementById('simasAppRoot')) {
+            window.location.href = url;
+            return;
+        }
+
+        if (activeController) activeController.abort();
+        activeController = new AbortController();
+        showProgress();
+
+        try {
+            const res = await fetch(url, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'text/html',
+                },
+                signal: activeController.signal,
+            });
+
+            const contentType = res.headers.get('content-type') || '';
+            if (!contentType.includes('text/html')) {
+                window.location.href = url;
+                return;
+            }
+
+            const html = await res.text();
+            const finalUrl = res.url || url;
+            if (applyHtmlSwap(html, finalUrl, pushState) && scrollTop) {
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            }
+        } catch (err) {
+            if (err.name !== 'AbortError') {
+                window.location.href = url;
+            }
+        } finally {
+            hideProgress();
+        }
+    };
+
+    window.simasSpa = { navigate: navigateSpa };
+
+    document.addEventListener('click', (e) => {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const link = e.target.closest('a[href]');
+        if (!link) return;
+        if (link.hasAttribute('download') || link.dataset.noSpa !== undefined || link.getAttribute('target') === '_blank') return;
+
+        const rawHref = link.getAttribute('href') || '';
+        if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:')) return;
+
+        let urlObj;
+        try {
+            urlObj = new URL(link.href, window.location.href);
+        } catch {
+            return;
+        }
+
+        if (isBypassUrl(urlObj)) return;
+        if (urlObj.pathname === window.location.pathname && urlObj.search === window.location.search && urlObj.hash) return;
+
+        e.preventDefault();
+        navigateSpa(urlObj.href, { pushState: 'push', scrollTop: true });
+    });
+
+    document.addEventListener('submit', async (e) => {
+        if (e.defaultPrevented) return;
+        const form = e.target.closest('form');
+        if (!form || form.dataset.noSpa !== undefined || form.getAttribute('target') === '_blank') return;
+        if (!document.getElementById('simasAppRoot')) return;
+
+        let actionUrl;
+        try {
+            actionUrl = new URL(form.getAttribute('action') || window.location.href, window.location.href);
+        } catch {
+            return;
+        }
+
+        if (isBypassUrl(actionUrl)) return;
+
+        const method = (form.getAttribute('method') || 'GET').toUpperCase();
+        e.preventDefault();
+
+        if (method === 'GET') {
+            const params = new URLSearchParams(new FormData(form));
+            actionUrl.search = params.toString();
+            navigateSpa(actionUrl.href, { pushState: 'push', scrollTop: false });
+            return;
+        }
+
+        const submitBtn = e.submitter || form.querySelector('button[type="submit"], input[type="submit"]');
+        const originalText = submitBtn ? submitBtn.innerHTML : null;
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-60', 'cursor-wait');
+        }
+
+        showProgress();
+        try {
+            const formData = new FormData(form);
+            const res = await fetch(actionUrl.href, {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'text/html',
+                },
+            });
+
+            const contentType = res.headers.get('content-type') || '';
+            if (!contentType.includes('text/html')) {
+                form.dataset.noSpa = '1';
+                form.submit();
+                return;
+            }
+
+            const html = await res.text();
+            const finalUrl = res.url || actionUrl.href;
+            applyHtmlSwap(html, finalUrl, 'replace');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch {
+            form.dataset.noSpa = '1';
+            form.submit();
+        } finally {
+            hideProgress();
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-60', 'cursor-wait');
+                if (originalText !== null && document.body.contains(submitBtn)) {
+                    submitBtn.innerHTML = originalText;
+                }
+            }
+        }
+    });
+
+    window.addEventListener('popstate', () => {
+        navigateSpa(window.location.href, { pushState: 'none', scrollTop: false });
+    });
 })();

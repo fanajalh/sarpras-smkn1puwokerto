@@ -64,7 +64,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen w-full bg-[#F6F7F9] antialiased text-[#111827] font-sans">
-    <div class="min-h-screen w-full px-4 py-4 md:px-7 md:py-5 {{ $isTeknisiOnly ? 'pb-24 md:pb-5' : '' }} flex flex-col">
+    <div id="simasAppRoot" class="min-h-screen w-full px-4 py-4 md:px-7 md:py-5 {{ $isTeknisiOnly ? 'pb-24 md:pb-5' : '' }} flex flex-col">
         <!-- Top Floating Pill Header -->
         <header class="flex flex-wrap items-center justify-between gap-4 {{ $isTeknisiOnly ? 'mb-4 md:mb-6' : 'mb-6' }} print:hidden">
             <div class="flex items-center gap-3">
@@ -310,42 +310,44 @@
                 {{ $slot }}
             </main>
         </div>
+
+        @if ($isTeknisiOnly)
+            @php
+                $teknisiBottomNav = [
+                    'overview' => ['label' => 'Tugas', 'route' => route('teknisi.dashboard'), 'icon' => 'dashboard'],
+                    'denah' => ['label' => 'Denah', 'route' => route('denah.index'), 'icon' => 'map'],
+                    'monitoring' => ['label' => 'Kondisi', 'route' => route('monitoring.index'), 'icon' => 'calendar'],
+                    'scan' => ['label' => 'Scan QR', 'route' => route('scan'), 'icon' => 'scan'],
+                ];
+            @endphp
+            <nav class="fixed inset-x-4 bottom-[calc(0.85rem+env(safe-area-inset-bottom))] z-40 md:hidden print:hidden" aria-label="Navigasi Bawah Teknisi">
+                <div class="mx-auto max-w-sm rounded-full bg-white/95 backdrop-blur-md border border-gray-200/80 shadow-[0_12px_32px_rgba(15,23,42,0.12)] px-2.5 py-2 flex items-center justify-between gap-1">
+                    @foreach ($teknisiBottomNav as $navKey => $navItem)
+                        @php
+                            $isBottomActive = $navKey === 'scan'
+                                ? request()->routeIs('scan')
+                                : ($activeNav === $navKey && ! request()->routeIs('scan') && ! request()->routeIs('notifikasi.*'));
+                        @endphp
+                        <a href="{{ $navItem['route'] }}" aria-label="{{ $navItem['label'] }}" class="inline-flex items-center justify-center rounded-full transition-all duration-200 active:scale-95 {{ $isBottomActive ? 'bg-[#1A1A1A] text-white px-4 py-2.5 gap-2 font-semibold shadow-sm' : 'text-gray-700 hover:text-[#111827] px-3.5 py-2.5' }}">
+                            <x-simas.icon :name="$navItem['icon']" class="w-5 h-5 shrink-0" />
+                            @if ($isBottomActive)
+                                <span class="text-[12.5px] leading-none whitespace-nowrap">{{ $navItem['label'] }}</span>
+                            @endif
+                        </a>
+                    @endforeach
+                </div>
+            </nav>
+        @endif
     </div>
 
-    @if ($isTeknisiOnly)
-        @php
-            $teknisiBottomNav = [
-                'overview' => ['label' => 'Tugas', 'route' => route('teknisi.dashboard'), 'icon' => 'dashboard'],
-                'denah' => ['label' => 'Denah', 'route' => route('denah.index'), 'icon' => 'map'],
-                'monitoring' => ['label' => 'Kondisi', 'route' => route('monitoring.index'), 'icon' => 'calendar'],
-                'scan' => ['label' => 'Scan QR', 'route' => route('scan'), 'icon' => 'scan'],
-            ];
-        @endphp
-        <nav class="fixed inset-x-4 bottom-[calc(0.85rem+env(safe-area-inset-bottom))] z-40 md:hidden print:hidden" aria-label="Navigasi Bawah Teknisi">
-            <div class="mx-auto max-w-sm rounded-full bg-white/95 backdrop-blur-md border border-gray-200/80 shadow-[0_12px_32px_rgba(15,23,42,0.12)] px-2.5 py-2 flex items-center justify-between gap-1">
-                @foreach ($teknisiBottomNav as $navKey => $navItem)
-                    @php
-                        $isBottomActive = $navKey === 'scan'
-                            ? request()->routeIs('scan')
-                            : ($activeNav === $navKey && ! request()->routeIs('scan') && ! request()->routeIs('notifikasi.*'));
-                    @endphp
-                    <a href="{{ $navItem['route'] }}" aria-label="{{ $navItem['label'] }}" class="inline-flex items-center justify-center rounded-full transition-all duration-200 active:scale-95 {{ $isBottomActive ? 'bg-[#1A1A1A] text-white px-4 py-2.5 gap-2 font-semibold shadow-sm' : 'text-gray-700 hover:text-[#111827] px-3.5 py-2.5' }}">
-                        <x-simas.icon :name="$navItem['icon']" class="w-5 h-5 shrink-0" />
-                        @if ($isBottomActive)
-                            <span class="text-[12.5px] leading-none whitespace-nowrap">{{ $navItem['label'] }}</span>
-                        @endif
-                    </a>
-                @endforeach
-            </div>
-        </nav>
-    @endif
-
-    <script>
+    <script data-simas-shell-script="1">
         (function () {
+            const initSidebar = () => {
             const sidebar = document.getElementById('simasSidebar');
             const toggleBtn = document.getElementById('sidebarToggleBtn');
             const toggleIcon = document.getElementById('sidebarToggleIcon');
-            if (!sidebar || !toggleBtn) return;
+            if (!sidebar || !toggleBtn || sidebar.dataset.bound === '1') return;
+            sidebar.dataset.bound = '1';
 
             const applyState = (collapsed) => {
                 sidebar.classList.toggle('w-[62px]', collapsed);
@@ -420,17 +422,26 @@
                 localStorage.setItem('simas_sidebar_collapsed', isCollapsed ? '1' : '0');
                 applyState(isCollapsed);
             });
+            };
+            initSidebar();
+            document.addEventListener('simas:spa-loaded', initSidebar);
         })();
 
         // Global Modal Controller
         (function () {
+            if (window.__simasModalControllerReady) return;
+            window.__simasModalControllerReady = true;
             let pendingConfirmForm = null;
 
-            document.querySelectorAll('.simas-modal').forEach(m => {
-                if (m.parentElement !== document.body) {
-                    document.body.appendChild(m);
-                }
-            });
+            const hoistModals = () => {
+                document.querySelectorAll('.simas-modal').forEach(m => {
+                    if (m.parentElement !== document.body) {
+                        document.body.appendChild(m);
+                    }
+                });
+            };
+            hoistModals();
+            document.addEventListener('simas:spa-loaded', hoistModals);
 
             const openModal = (id) => {
                 const el = document.getElementById(id);
@@ -473,7 +484,11 @@
                 const formToSubmit = pendingConfirmForm;
                 formToSubmit.dataset.confirmed = '1';
                 closeAll();
-                formToSubmit.submit();
+                if (typeof formToSubmit.requestSubmit === 'function') {
+                    formToSubmit.requestSubmit();
+                } else {
+                    formToSubmit.submit();
+                }
             });
 
             window.simasModal = {

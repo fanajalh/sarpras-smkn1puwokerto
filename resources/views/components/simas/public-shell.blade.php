@@ -17,7 +17,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen w-full bg-[#F6F7F9] text-[#111827] antialiased font-sans">
-    <div class="max-w-[620px] mx-auto px-4 sm:px-6 py-4 sm:py-6">
+    <div id="simasAppRoot" class="max-w-[620px] mx-auto px-4 sm:px-6 py-4 sm:py-6">
         <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5 min-w-0">
                 <x-simas.logo size="w-9 h-9" />
