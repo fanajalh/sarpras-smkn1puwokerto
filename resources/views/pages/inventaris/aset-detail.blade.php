@@ -63,9 +63,12 @@
             <div class="flex flex-col gap-2.5 text-[12.5px]">
                 <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Kategori</span><span class="font-semibold text-gray-900">{{ $asset->category?->name ?? '-' }}</span></div>
                 <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Merek / SN</span><span class="font-semibold text-gray-900">{{ trim(($asset->brand ?? '-').' / '.($asset->serial_number ?? '-')) }}</span></div>
-                <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Sumber Dana</span><span class="font-semibold text-gray-900">{{ $asset->fundingSourceLabel() }} {{ $asset->procurement_year }}</span></div>
+                <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Sumber Dana</span><span class="font-semibold text-gray-900">{{ $asset->fundingSourceLabel() }}</span></div>
+                <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Tahun Beli / Pengadaan</span><span class="font-semibold text-gray-900 tabular-nums">{{ $asset->procurement_year ?? '-' }}</span></div>
                 <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Nilai Perolehan</span><span class="font-semibold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah($asset->acquisition_cost) }}</span></div>
-                <div class="flex justify-between py-2"><span class="text-gray-500">Unit Pemilik</span><span class="font-semibold text-gray-900">{{ $asset->department?->name ?? '-' }}</span></div>
+                <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Unit Pemilik</span><span class="font-semibold text-gray-900">{{ $asset->department?->name ?? '-' }}</span></div>
+                <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Diinput Oleh</span><span class="font-semibold text-gray-900">{{ $asset->creator?->name ?? 'Sistem / Impor Awal' }}</span></div>
+                <div class="flex justify-between py-2"><span class="text-gray-500">Tanggal Input</span><span class="font-semibold text-gray-900 tabular-nums">{{ $asset->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}</span></div>
             </div>
         </section>
 

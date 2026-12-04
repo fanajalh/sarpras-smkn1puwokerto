@@ -414,6 +414,7 @@ class AssetController extends Controller
             'category',
             'room.building',
             'department',
+            'creator',
             'mutations.fromRoom',
             'mutations.toRoom',
             'mutations.receivedUser',

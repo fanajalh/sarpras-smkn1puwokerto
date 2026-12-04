@@ -43,7 +43,13 @@
             </div>
             <div>
                 <label class="block text-[12px] font-medium text-gray-700 mb-1.5">Kata Sandi</label>
-                <input type="password" name="password" placeholder="Masukkan kata sandi" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
+                <div class="relative">
+                    <input id="loginPasswordInput" type="password" name="password" placeholder="Masukkan kata sandi" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] pl-4 pr-11 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
+                    <button type="button" id="toggleLoginPassword" aria-label="Tampilkan atau sembunyikan kata sandi" class="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 transition">
+                        <svg id="eyeOpenIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg id="eyeClosedIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+                    </button>
+                </div>
             </div>
             <div class="flex items-center justify-between text-[12px]">
                 <label class="flex items-center gap-2 text-gray-600 cursor-pointer">
@@ -61,5 +67,20 @@
             Akun dikelola oleh Waka Sarpras / Admin Sekolah.
         </div>
     </div>
+    <script>
+        (function () {
+            const input = document.getElementById('loginPasswordInput');
+            const btn = document.getElementById('toggleLoginPassword');
+            const eyeOpen = document.getElementById('eyeOpenIcon');
+            const eyeClosed = document.getElementById('eyeClosedIcon');
+            if (!input || !btn) return;
+            btn.addEventListener('click', () => {
+                const isHidden = input.type === 'password';
+                input.type = isHidden ? 'text' : 'password';
+                eyeOpen?.classList.toggle('hidden', isHidden);
+                eyeClosed?.classList.toggle('hidden', !isHidden);
+            });
+        })();
+    </script>
 </body>
 </html>

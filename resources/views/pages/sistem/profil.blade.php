@@ -1,7 +1,16 @@
 <x-simas.app-shell title="Profil Saya — E-Sarpras" active-nav="overview">
-    <div class="mb-5">
-        <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Profil &amp; Keamanan Akun</h1>
-        <p class="text-[13.5px] text-gray-500 mt-1">Perbarui informasi akun dan kata sandi Anda.</p>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+            <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Profil &amp; Keamanan Akun</h1>
+            <p class="text-[13.5px] text-gray-500 mt-1">Perbarui informasi akun dan kata sandi Anda.</p>
+        </div>
+        <form action="{{ route('logout') }}" method="POST" class="w-full sm:w-auto">
+            @csrf
+            <button type="submit" class="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-5 py-2.5 text-[12.5px] font-semibold text-rose-600 hover:bg-rose-100 transition">
+                <x-simas.icon name="logout" class="w-4 h-4" />
+                <span>Keluar dari Akun</span>
+            </button>
+        </form>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">

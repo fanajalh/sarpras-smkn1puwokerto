@@ -113,6 +113,13 @@
                     </div>
                     <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
                 </a>
+
+                <form action="{{ route('logout') }}" method="POST" class="md:hidden">
+                    @csrf
+                    <button type="submit" title="Keluar" aria-label="Keluar" class="flex h-10 w-10 items-center justify-center rounded-full bg-white text-rose-600 shadow-[0_2px_8px_rgba(0,0,0,0.03)] border border-gray-100 hover:bg-rose-50 transition">
+                        <x-simas.icon name="logout" class="w-4 h-4" />
+                    </button>
+                </form>
             </div>
         </header>
 
