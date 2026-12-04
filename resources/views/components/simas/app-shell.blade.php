@@ -486,24 +486,24 @@
                 openModal('simasConfirmModal');
             });
 
-            document.getElementById('simasConfirmOk')?.addEventListener('click', () => {
-                if (!pendingConfirmForm) return;
-                const formToSubmit = pendingConfirmForm;
-                formToSubmit.dataset.confirmed = '1';
-                closeAll();
-                if (typeof formToSubmit.requestSubmit === 'function') {
-                    formToSubmit.requestSubmit();
-                } else {
-                    formToSubmit.submit();
-                }
-            });
-
             window.simasModal = {
                 open: openModal,
                 closeAll: closeAll,
             };
 
             document.addEventListener('click', (e) => {
+                if (e.target.closest('#simasConfirmOk')) {
+                    if (!pendingConfirmForm) return;
+                    const formToSubmit = pendingConfirmForm;
+                    formToSubmit.dataset.confirmed = '1';
+                    closeAll();
+                    if (typeof formToSubmit.requestSubmit === 'function') {
+                        formToSubmit.requestSubmit();
+                    } else {
+                        formToSubmit.submit();
+                    }
+                    return;
+                }
                 const lbTrigger = e.target.closest('[data-lightbox-src]');
                 if (lbTrigger) {
                     e.preventDefault();
