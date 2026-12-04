@@ -405,6 +405,11 @@ class DashboardController extends Controller
             ->get();
 
         $pendingTotalAmount = (float) $pendingProposals->sum('estimated_total_cost');
+        $recentProposals = BudgetProposal::query()
+            ->with(['department', 'proposer'])
+            ->latest()
+            ->limit(6)
+            ->get();
 
         return view('pages.dashboard.pimpinan', [
             'totalAssetValueCompact' => SimasFormat::rupiahCompact($totalAssetValue),
@@ -415,6 +420,7 @@ class DashboardController extends Controller
             'totalRooms' => $totalRooms,
             'rehabPercent' => $rehabPercent,
             'pendingProposals' => $pendingProposals,
+            'recentProposals' => $recentProposals,
             'pendingCount' => $pendingProposals->count(),
             'pendingAmountCompact' => SimasFormat::rupiahCompact($pendingTotalAmount),
         ]);

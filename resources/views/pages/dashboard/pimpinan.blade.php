@@ -17,65 +17,110 @@
     </div>
 
     <!-- 3 Fokus Tugas Kepala Sekolah -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
-        <a href="{{ route('denah.index') }}" class="card-soft p-4 hover:border-gray-300 transition flex items-start justify-between gap-3">
-            <div>
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">1. Pengawasan Aset &amp; Ruang</div>
-                <div class="text-[14px] font-semibold text-gray-900 mt-1">Lihat Denah Kondisi Sekolah</div>
-                <p class="text-[12px] text-gray-500 mt-0.5">Pantau ruangan layak, perlu perhatian, dan rusak berat tanpa input harian.</p>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 mb-5">
+        <a href="{{ route('denah.index') }}" class="card-soft px-4 py-3.5 hover:border-gray-300 transition flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="text-[10.5px] font-bold uppercase tracking-[0.02em] text-gray-400">1. Pengawasan Ruang</div>
+                <div class="text-[13.5px] font-semibold text-gray-900 mt-0.5 truncate">Denah Kondisi Sekolah</div>
+                <p class="text-[11.5px] text-gray-500 mt-0.5 truncate">Pantau status kelayakan tiap ruangan.</p>
             </div>
-            <span class="text-gray-400 pt-0.5"><x-simas.icon name="arrow-right" class="w-4 h-4" /></span>
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F8F9FB] text-gray-500"><x-simas.icon name="arrow-right" class="w-4 h-4" /></span>
         </a>
-        <a href="{{ route('anggaran.index') }}" class="card-soft p-4 hover:border-gray-300 transition flex items-start justify-between gap-3">
-            <div>
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-[#F05A28]">2. Keputusan Anggaran</div>
-                <div class="text-[14px] font-semibold text-gray-900 mt-1">ACC / Revisi Usulan Pengadaan</div>
-                <p class="text-[12px] text-gray-500 mt-0.5">Setujui atau tolak usulan pengadaan barang dan rehabilitasi gedung dari jurusan.</p>
+        <a href="{{ route('anggaran.index') }}" class="card-soft px-4 py-3.5 hover:border-gray-300 transition flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="text-[10.5px] font-bold uppercase tracking-[0.02em] text-[#F05A28]">2. Keputusan Anggaran</div>
+                <div class="text-[13.5px] font-semibold text-gray-900 mt-0.5 truncate">ACC / Revisi Usulan</div>
+                <p class="text-[11.5px] text-gray-500 mt-0.5 truncate">Tinjau pengadaan &amp; rehab jurusan.</p>
             </div>
-            <span class="text-gray-400 pt-0.5"><x-simas.icon name="arrow-right" class="w-4 h-4" /></span>
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FFF0EB] text-[#F05A28]"><x-simas.icon name="arrow-right" class="w-4 h-4" /></span>
         </a>
-        <a href="{{ route('laporan.index') }}" class="card-soft p-4 hover:border-gray-300 transition flex items-start justify-between gap-3">
-            <div>
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">3. Pertanggungjawaban</div>
-                <div class="text-[14px] font-semibold text-gray-900 mt-1">Unduh Laporan KIB &amp; DIR</div>
-                <p class="text-[12px] text-gray-500 mt-0.5">Ekspor laporan resmi PDF/Excel untuk audit BOS, Komite, atau Dinas.</p>
+        <a href="{{ route('laporan.index') }}" class="card-soft px-4 py-3.5 hover:border-gray-300 transition flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <div class="text-[10.5px] font-bold uppercase tracking-[0.02em] text-gray-400">3. Pertanggungjawaban</div>
+                <div class="text-[13.5px] font-semibold text-gray-900 mt-0.5 truncate">Laporan KIB &amp; DIR</div>
+                <p class="text-[11.5px] text-gray-500 mt-0.5 truncate">Ekspor resmi PDF/Excel untuk audit.</p>
             </div>
-            <span class="text-gray-400 pt-0.5"><x-simas.icon name="arrow-right" class="w-4 h-4" /></span>
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F8F9FB] text-gray-500"><x-simas.icon name="arrow-right" class="w-4 h-4" /></span>
         </a>
     </div>
 
-    <section class="card-soft p-5">
-        <h2 class="text-[15px] font-semibold text-[#111827] mb-4">Antrean Persetujuan Usulan Anggaran</h2>
-        <div class="flex flex-col gap-3">
-            @forelse ($pendingProposals as $item)
-                <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#F8F9FB] p-4 border border-gray-100">
-                    <div>
-                        <div class="text-[11px] font-semibold text-[#F05A28] tabular-nums">{{ $item->proposal_number }} • {{ $item->department?->name ?? '-' }} • {{ $item->priorityLabel() }}</div>
-                        <div class="text-[14px] font-semibold text-gray-900 mt-0.5">{{ $item->title }}</div>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <section class="lg:col-span-6 card-soft p-5">
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+                <h2 class="text-[15px] font-semibold text-[#111827]">Antrean Menunggu ACC</h2>
+                <span class="rounded-full bg-[#FFF0EB] px-2.5 py-0.5 text-[11px] font-semibold text-[#F05A28] tabular-nums">{{ $pendingCount }} usulan</span>
+            </div>
+            <div class="flex flex-col gap-2.5">
+                @forelse ($pendingProposals as $item)
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F8F9FB] p-3.5 border border-gray-100">
+                        <div class="min-w-0">
+                            <div class="text-[11px] font-semibold text-[#F05A28] tabular-nums">{{ $item->proposal_number }} • {{ $item->department?->name ?? '-' }} • {{ $item->priorityLabel() }}</div>
+                            <div class="text-[13.5px] font-semibold text-gray-900 mt-0.5 truncate">{{ $item->title }}</div>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-[13px] font-bold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah($item->estimated_total_cost) }}</span>
+                            @if (auth()->user()?->hasRole('kepala_sekolah'))
+                                <button
+                                    type="button"
+                                    data-modal-open="modalApprovalKepsek"
+                                    data-decide-url="{{ route('anggaran.decide', $item) }}"
+                                    data-proposal-title="{{ $item->proposal_number }} — {{ $item->title }}"
+                                    data-proposal-amount="{{ (int) $item->estimated_total_cost }}"
+                                    class="approve-kepsek-btn rounded-full bg-[#1A1A1A] px-3.5 py-1.5 text-[11.5px] font-medium text-white hover:bg-black"
+                                >
+                                    Tinjau
+                                </button>
+                            @endif
+                        </div>
                     </div>
-                    <div class="flex items-center gap-3">
-                        <span class="text-[14px] font-bold text-gray-900 tabular-nums mr-2">{{ \App\Support\SimasFormat::rupiah($item->estimated_total_cost) }}</span>
-                        @if (auth()->user()?->hasRole('kepala_sekolah'))
-                            <button
-                                type="button"
-                                data-modal-open="modalApprovalKepsek"
-                                data-decide-url="{{ route('anggaran.decide', $item) }}"
-                                data-proposal-title="{{ $item->proposal_number }} — {{ $item->title }}"
-                                data-proposal-amount="{{ (int) $item->estimated_total_cost }}"
-                                class="approve-kepsek-btn rounded-full bg-[#1A1A1A] px-4 py-2 text-[12px] font-medium text-white hover:bg-black"
-                            >
-                                Tinjau &amp; Putuskan
-                            </button>
-                        @endif
+                @empty
+                    <div class="rounded-2xl bg-[#F8F9FB] p-6 border border-gray-100 text-center text-[12.5px] text-gray-400">
+                        Tidak ada antrean usulan yang menunggu ACC.
                     </div>
-                </div>
-            @empty
-                <div class="rounded-2xl bg-[#F8F9FB] p-6 border border-gray-100 text-center text-[12.5px] text-gray-400">
-                    Seluruh usulan anggaran sudah ditinjau.
-                </div>
-            @endforelse
-        </div>
-    </section>
+                @endforelse
+            </div>
+        </section>
+
+        <section class="lg:col-span-6 card-soft p-5">
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+                <h2 class="text-[15px] font-semibold text-[#111827]">Daftar Usulan Terbaru</h2>
+                <a href="{{ route('anggaran.index') }}" class="inline-flex items-center gap-1 rounded-full bg-[#F8F9FB] border border-gray-200 px-3 py-1 text-[11.5px] font-medium text-gray-700 hover:bg-gray-100 transition">
+                    <span>Semua Usulan</span>
+                    <x-simas.icon name="arrow-right" class="w-3 h-3" />
+                </a>
+            </div>
+            <div class="flex flex-col gap-2.5">
+                @forelse ($recentProposals as $prop)
+                    @php
+                        $propBadge = match ($prop->status) {
+                            'disetujui' => 'bg-emerald-50 text-emerald-700',
+                            'ditolak' => 'bg-rose-50 text-rose-700',
+                            'direview' => 'bg-amber-50 text-amber-700',
+                            default => 'bg-sky-50 text-sky-700',
+                        };
+                    @endphp
+                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F8F9FB] p-3.5 border border-gray-100">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 text-[11px] text-gray-500 tabular-nums">
+                                <span class="font-semibold text-gray-700">{{ $prop->proposal_number }}</span>
+                                <span>•</span>
+                                <span class="truncate">{{ $prop->department?->name ?? '-' }}</span>
+                            </div>
+                            <div class="text-[13.5px] font-semibold text-gray-900 mt-0.5 truncate">{{ $prop->title }}</div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-[12.5px] font-bold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah($prop->approved_amount ?: $prop->estimated_total_cost) }}</span>
+                            <span class="rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold {{ $propBadge }}">{{ $prop->statusLabel() }}</span>
+                        </div>
+                    </div>
+                @empty
+                    <div class="rounded-2xl bg-[#F8F9FB] p-6 border border-gray-100 text-center text-[12.5px] text-gray-400">
+                        Belum ada usulan anggaran yang tercatat.
+                    </div>
+                @endforelse
+            </div>
+        </section>
+    </div>
 
     @if (auth()->user()?->hasRole('kepala_sekolah'))
         <x-simas.modal id="modalApprovalKepsek" title="Keputusan Persetujuan Anggaran" subtitle="Keputusan akan langsung diteruskan ke Waka Sarpras & Bendahara">
