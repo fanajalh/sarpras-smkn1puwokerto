@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lupa Kata Sandi — E-Sarpras</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -12,9 +13,7 @@
 <body class="min-h-screen w-full bg-[#F6F7F9] flex items-center justify-center p-4 antialiased font-sans text-[#111827]">
     <div class="w-full max-w-[440px] card-soft p-7 md:p-8">
         <div class="flex items-center gap-2.5 mb-6">
-            <span class="flex h-10 w-10 items-center justify-center rounded-full bg-[#F05A28] text-white shadow-sm">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M17 7H8M17 7V16"/></svg>
-            </span>
+            <x-simas.logo size="w-10 h-10" />
             <div>
                 <div class="text-[18px] font-bold tracking-tight leading-none">E-SARPRAS</div>
                 <div class="text-[11.5px] text-gray-400 mt-1">SMK Negeri 1 Purwokerto</div>

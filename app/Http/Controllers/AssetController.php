@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\AssetMutation;
 use App\Models\Category;
-use App\Models\Department;
 use App\Models\Room;
 use App\Models\Setting;
 use App\Models\User;
@@ -627,6 +626,11 @@ class AssetController extends Controller
             $schoolName = Setting::getValue('school_name', 'SMK Negeri 1 Purwokerto');
             $pdf = Pdf::loadView('exports.qr-pdf', compact('assets', 'schoolName'));
 
+            activity('Inventaris Aset')
+                ->causedBy($request->user())
+                ->event('print_qr')
+                ->log(($request->user()?->name ?? 'Petugas').' mengunduh PDF Stiker QR ('.$assets->count().' stiker)');
+
             return $pdf->download('stiker-qr-esarpras.pdf');
         }
 
@@ -636,9 +640,8 @@ class AssetController extends Controller
     public function scan(Request $request): View
     {
         $initialCode = trim((string) $request->query('code', ''));
-        $firstAsset = Asset::query()->with('room.building')->first();
 
-        return view('pages.publik.scan', compact('initialCode', 'firstAsset'));
+        return view('pages.publik.scan', compact('initialCode'));
     }
 
     public function scanLookup(Request $request): JsonResponse

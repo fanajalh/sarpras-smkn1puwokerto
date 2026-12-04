@@ -10,7 +10,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 use Spatie\Activitylog\Models\Activity;
 
@@ -63,18 +62,30 @@ class SettingController extends Controller
             MonitoringPeriod::query()->where('id', $validated['active_period_id'])->update(['status' => 'aktif', 'closed_at' => null]);
         }
 
+        activity('Pengaturan')
+            ->causedBy($request->user())
+            ->event('updated')
+            ->log(($request->user()?->name ?? 'Waka Sarpras').' memperbarui profil sekolah, kop laporan & periode aktif');
+
         return back()->with('success', 'Konfigurasi sekolah dan periode aktif berhasil disimpan.');
     }
 
     public function storeUser(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
+        $validated = $request->validateWithBag('createUser', [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', 'in:waka_sarpras,operator_sarpras,teknisi,kepala_sekolah'],
-            'password' => ['required', Password::min(8)],
+            'password' => ['required', 'string', 'min:8'],
         ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
+            'role.required' => 'Role sistem wajib dipilih.',
+            'role.in' => 'Role sistem tidak valid.',
+            'password.required' => 'Password wajib diisi minimal 8 karakter.',
+            'password.min' => 'Password minimal harus diisi 8 karakter.',
         ]);
 
         $user = User::query()->create([
@@ -94,22 +105,28 @@ class SettingController extends Controller
 
     public function updateUser(Request $request, User $user): RedirectResponse
     {
-        $validated = $request->validate([
+        $validated = $request->validateWithBag('editUser', [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', 'in:waka_sarpras,operator_sarpras,teknisi,kepala_sekolah'],
             'is_active' => ['required', 'boolean'],
-            'password' => ['nullable', Password::min(8)],
+            'password' => ['nullable', 'string', 'min:8'],
         ], [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah digunakan pengguna lain.',
+            'role.required' => 'Role sistem wajib dipilih.',
+            'role.in' => 'Role sistem tidak valid.',
+            'password.min' => 'Password baru minimal harus diisi 8 karakter.',
         ]);
 
         if ($user->id === $request->user()?->id) {
             if (! (bool) $validated['is_active']) {
-                return back()->withErrors(['is_active' => 'Tidak dapat menonaktifkan akun yang sedang Anda gunakan.']);
+                return back()->withInput()->withErrors(['is_active' => 'Tidak dapat menonaktifkan akun yang sedang Anda gunakan.'], 'editUser');
             }
             if ($validated['role'] !== 'waka_sarpras') {
-                return back()->withErrors(['role' => 'Tidak dapat menurunkan role akun Waka Sarpras Anda sendiri.']);
+                return back()->withInput()->withErrors(['role' => 'Tidak dapat menurunkan role akun Waka Sarpras Anda sendiri.'], 'editUser');
             }
         }
 
@@ -146,13 +163,25 @@ class SettingController extends Controller
     public function auditLog(Request $request): View
     {
         $module = trim((string) $request->query('module', ''));
+        $role = trim((string) $request->query('role', ''));
         $date = trim((string) $request->query('date', ''));
         $search = trim((string) $request->query('search', ''));
 
-        $logsQuery = Activity::query()->with('causer')->latest('created_at');
+        $logsQuery = Activity::query()
+            ->with(['causer.roles'])
+            ->latest('created_at')
+            ->latest('id');
 
         if ($module !== '') {
             $logsQuery->where('log_name', $module);
+        }
+
+        if ($role !== '') {
+            if ($role === 'sistem') {
+                $logsQuery->whereNull('causer_id');
+            } else {
+                $logsQuery->whereHasMorph('causer', [User::class], fn ($q) => $q->role($role));
+            }
         }
 
         if ($date !== '') {
@@ -170,6 +199,6 @@ class SettingController extends Controller
         $logs = $logsQuery->paginate(20)->withQueryString();
         $modules = Activity::query()->select('log_name')->distinct()->pluck('log_name')->filter()->values();
 
-        return view('pages.sistem.audit-log', compact('logs', 'modules', 'module', 'date', 'search'));
+        return view('pages.sistem.audit-log', compact('logs', 'modules', 'module', 'role', 'date', 'search'));
     }
 }

@@ -6,7 +6,11 @@
                 <span>Kembali ke Pengaturan</span>
             </a>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight mt-1">Audit Log Aktivitas</h1>
-            <p class="text-[13.5px] text-gray-500 mt-1">Rekam jejak seluruh perubahan data aset, tiket, dan persetujuan anggaran.</p>
+            <p class="text-[13.5px] text-gray-500 mt-1">Rekam jejak seluruh aktivitas pengguna dari semua role secara realtime (WIB).</p>
+        </div>
+        <div class="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-[12px] font-semibold text-emerald-800 tabular-nums">
+            <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="realtimeAuditClock">{{ now()->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i:s') }} WIB</span>
         </div>
     </div>
 
@@ -18,6 +22,14 @@
                     @foreach ($modules as $mod)
                         <option value="{{ $mod }}" @selected($module === $mod)>{{ $mod }}</option>
                     @endforeach
+                </select>
+                <select name="role" onchange="this.form.submit()" class="simas-select rounded-full px-4 py-1.5 text-[12px] font-medium">
+                    <option value="">Semua Role</option>
+                    <option value="waka_sarpras" @selected(($role ?? '') === 'waka_sarpras')>Waka Sarpras</option>
+                    <option value="operator_sarpras" @selected(($role ?? '') === 'operator_sarpras')>Operator Sarpras</option>
+                    <option value="teknisi" @selected(($role ?? '') === 'teknisi')>Teknisi</option>
+                    <option value="kepala_sekolah" @selected(($role ?? '') === 'kepala_sekolah')>Kepala Sekolah</option>
+                    <option value="sistem" @selected(($role ?? '') === 'sistem')>Sistem / Publik</option>
                 </select>
                 <input type="date" name="date" value="{{ $date }}" onchange="this.form.submit()" class="rounded-full border border-gray-200 bg-[#F8F9FB] px-3.5 py-1.5 text-[12px] text-gray-700 focus:outline-none" />
             </div>
@@ -40,12 +52,31 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100 text-[12.5px]">
                     @forelse ($logs as $l)
+                        @php
+                            $causerName = $l->causer?->name ?? 'Sistem / Publik';
+                            $causerRole = $l->causer instanceof \App\Models\User ? $l->causer->primaryRoleLabel() : 'Sistem / Publik';
+                            $isGenericEvent = in_array(strtolower((string) $l->description), ['created', 'updated', 'deleted', 'restored'], true);
+                            $activityText = $isGenericEvent && $l->subject_type
+                                ? match (strtolower((string) $l->description)) {
+                                    'created' => 'Menambahkan '.class_basename((string) $l->subject_type).' #'.$l->subject_id,
+                                    'updated' => 'Memperbarui '.class_basename((string) $l->subject_type).' #'.$l->subject_id,
+                                    'deleted' => 'Menghapus '.class_basename((string) $l->subject_type).' #'.$l->subject_id,
+                                    default => ucfirst((string) $l->description).' '.class_basename((string) $l->subject_type).' #'.$l->subject_id,
+                                }
+                                : (string) $l->description;
+                            $subjectLabel = $l->subject_type
+                                ? class_basename((string) $l->subject_type).' #'.$l->subject_id
+                                : ($l->event ?? '-');
+                        @endphp
                         <tr class="hover:bg-gray-50/70 transition">
-                            <td class="py-3.5 pl-4 pr-3 text-gray-500 tabular-nums whitespace-nowrap">{{ $l->created_at?->translatedFormat('d M Y, H:i') }}</td>
-                            <td class="py-3.5 px-3 font-semibold text-gray-900">{{ $l->causer?->name ?? 'Sistem' }}</td>
+                            <td class="py-3.5 pl-4 pr-3 text-gray-500 tabular-nums whitespace-nowrap">{{ $l->created_at?->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i:s') }} WIB</td>
+                            <td class="py-3.5 px-3">
+                                <div class="font-semibold text-gray-900">{{ $causerName }}</div>
+                                <div class="text-[11px] text-gray-400">{{ $causerRole }}</div>
+                            </td>
                             <td class="py-3.5 px-3"><span class="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-medium text-gray-700">{{ $l->log_name }}</span></td>
-                            <td class="py-3.5 px-3 text-gray-700">{{ ucfirst($l->description) }} {{ class_basename((string) $l->subject_type) }} #{{ $l->subject_id }}</td>
-                            <td class="py-3.5 pr-4 text-right text-gray-400 tabular-nums">{{ $l->event ?? '-' }}</td>
+                            <td class="py-3.5 px-3 text-gray-700">{{ $activityText }}</td>
+                            <td class="py-3.5 pr-4 text-right text-gray-400 tabular-nums whitespace-nowrap">{{ $subjectLabel }}</td>
                         </tr>
                     @empty
                         <tr>
@@ -60,4 +91,28 @@
             <div class="mt-4">{{ $logs->links() }}</div>
         @endif
     </section>
+
+    <script>
+        (function () {
+            const clockEl = document.getElementById('realtimeAuditClock');
+            if (!clockEl) return;
+
+            const fmt = new Intl.DateTimeFormat('id-ID', {
+                timeZone: 'Asia/Jakarta',
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false,
+            });
+
+            const updateClock = () => {
+                clockEl.textContent = fmt.format(new Date()).replace(/\./g, ':') + ' WIB';
+            };
+            updateClock();
+            setInterval(updateClock, 1000);
+        })();
+    </script>
 </x-simas.app-shell>

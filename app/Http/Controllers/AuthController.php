@@ -52,11 +52,26 @@ class AuthController extends Controller
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
+        activity('Autentikasi')
+            ->causedBy($user)
+            ->performedOn($user)
+            ->event('login')
+            ->log($user->name.' masuk ke sistem ('.$user->primaryRoleLabel().')');
+
         return redirect()->intended($this->homeRouteFor($user));
     }
 
     public function logout(Request $request): RedirectResponse
     {
+        $user = $request->user();
+        if ($user) {
+            activity('Autentikasi')
+                ->causedBy($user)
+                ->performedOn($user)
+                ->event('logout')
+                ->log($user->name.' keluar dari sistem ('.$user->primaryRoleLabel().')');
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -112,6 +127,12 @@ class AuthController extends Controller
                     'password' => $password,
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                activity('Autentikasi')
+                    ->causedBy($user)
+                    ->performedOn($user)
+                    ->event('password_reset')
+                    ->log($user->name.' melakukan reset kata sandi');
             },
         );
 

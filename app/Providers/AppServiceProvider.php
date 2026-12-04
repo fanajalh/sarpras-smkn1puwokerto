@@ -46,7 +46,18 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('scan-lookup', function (Request $request): Limit {
-            return Limit::perMinute(60)->by((string) $request->ip());
+            $key = $request->user()?->id
+                ? 'user:'.$request->user()->id
+                : 'ip:'.$request->ip();
+
+            return Limit::perMinute(60)
+                ->by($key)
+                ->response(function () {
+                    return response()->json([
+                        'found' => false,
+                        'message' => 'Terlalu sering memindai QR. Mohon tunggu beberapa detik sebelum memindai QR berikutnya.',
+                    ], 429);
+                });
         });
 
         RateLimiter::for('heavy-export', function (Request $request): Limit {

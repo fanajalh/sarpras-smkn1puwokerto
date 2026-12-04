@@ -23,7 +23,7 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
             </x-slot:icon>
         </x-simas.kpi-card>
-        <x-simas.kpi-card title="Menunggu Review" :value="(string) $pendingReviewCount" trend="Pending" :trend-up="false" subtitle="Waka & Kepsek">
+        <x-simas.kpi-card title="Menunggu Review" :value="(string) $pendingReviewCount" trend="Pending" :trend-up="false" subtitle="Menunggu Kepsek">
             <x-slot:icon>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             </x-slot:icon>
@@ -98,7 +98,7 @@
                                 </span>
                             </td>
                             <td class="py-3.5 pr-4 text-right whitespace-nowrap">
-                                @if (auth()->user()?->hasAnyRole(['kepala_sekolah', 'waka_sarpras']))
+                                @if (auth()->user()?->hasRole('kepala_sekolah'))
                                     <button
                                         type="button"
                                         data-modal-open="modalDecideAnggaran"
@@ -111,7 +111,7 @@
                                         Review
                                     </button>
                                 @else
-                                    <span class="text-[11px] text-gray-400">-</span>
+                                    <span class="text-[11px] text-gray-400">Menunggu Kepsek</span>
                                 @endif
                             </td>
                         </tr>
@@ -203,44 +203,46 @@
         </form>
     </x-simas.modal>
 
-    <x-simas.modal id="modalDecideAnggaran" title="Review & Keputusan Usulan" subtitle="Tetapkan status persetujuan dan nominal anggaran">
-        <form id="decideProposalForm" action="#" method="POST" class="flex flex-col gap-3.5">
-            @csrf
-            <div id="decideProposalBadge" class="rounded-xl bg-[#F8F9FB] px-3.5 py-2 text-[12px] font-semibold text-gray-800 border border-gray-100"></div>
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Keputusan</label>
-                    <select id="decideProposalStatus" name="status" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option value="direview">Direview</option>
-                        <option value="disetujui">Disetujui</option>
-                        <option value="direalisasikan">Direalisasikan</option>
-                        <option value="ditolak">Ditolak</option>
-                    </select>
+    @if (auth()->user()?->hasRole('kepala_sekolah'))
+        <x-simas.modal id="modalDecideAnggaran" title="Review & Keputusan Usulan" subtitle="Tetapkan status persetujuan dan nominal anggaran">
+            <form id="decideProposalForm" action="#" method="POST" class="flex flex-col gap-3.5">
+                @csrf
+                <div id="decideProposalBadge" class="rounded-xl bg-[#F8F9FB] px-3.5 py-2 text-[12px] font-semibold text-gray-800 border border-gray-100"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Keputusan</label>
+                        <select id="decideProposalStatus" name="status" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                            <option value="direview">Direview</option>
+                            <option value="disetujui">Disetujui</option>
+                            <option value="direalisasikan">Direalisasikan</option>
+                            <option value="ditolak">Ditolak</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Nominal Disetujui (Rp)</label>
+                        <input id="decideProposalAmount" type="text" data-rupiah-input name="approved_amount" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" />
+                    </div>
                 </div>
                 <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Nominal Disetujui (Rp)</label>
-                    <input id="decideProposalAmount" type="text" data-rupiah-input name="approved_amount" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" />
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Catatan Kepala Sekolah</label>
+                    <textarea rows="2" name="revision_notes" placeholder="Catatan persetujuan atau revisi..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]"></textarea>
                 </div>
-            </div>
-            <div>
-                <label class="block text-[12px] font-medium text-gray-600 mb-1">Catatan Pimpinan / Sarpras</label>
-                <textarea rows="2" name="revision_notes" placeholder="Catatan persetujuan atau revisi..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]"></textarea>
-            </div>
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
-                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Keputusan</button>
-            </div>
-        </form>
-    </x-simas.modal>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                    <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Keputusan</button>
+                </div>
+            </form>
+        </x-simas.modal>
 
-    <script>
-        document.querySelectorAll('.decide-proposal-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.getElementById('decideProposalForm').action = btn.dataset.decideUrl;
-                document.getElementById('decideProposalBadge').textContent = btn.dataset.proposalTitle;
-                document.getElementById('decideProposalAmount').value = btn.dataset.proposalAmount;
-                document.getElementById('decideProposalStatus').value = btn.dataset.proposalStatus;
+        <script>
+            document.querySelectorAll('.decide-proposal-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('decideProposalForm').action = btn.dataset.decideUrl;
+                    document.getElementById('decideProposalBadge').textContent = btn.dataset.proposalTitle;
+                    document.getElementById('decideProposalAmount').value = btn.dataset.proposalAmount;
+                    document.getElementById('decideProposalStatus').value = btn.dataset.proposalStatus;
+                });
             });
-        });
-    </script>
+        </script>
+    @endif
 </x-simas.app-shell>

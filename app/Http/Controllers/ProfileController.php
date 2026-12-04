@@ -55,6 +55,12 @@ class ProfileController extends Controller
             'password' => $validated['password'],
         ]);
 
+        activity('Profil')
+            ->causedBy($user)
+            ->performedOn($user)
+            ->event('password_changed')
+            ->log($user->name.' mengubah kata sandi akun');
+
         return back()->with('success', 'Kata sandi akun berhasil diperbarui.');
     }
 }
