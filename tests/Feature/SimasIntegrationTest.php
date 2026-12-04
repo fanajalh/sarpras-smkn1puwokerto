@@ -42,9 +42,9 @@ class SimasIntegrationTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('Pelaporan Kerusakan Fasilitas')
+            ->assertSee('Lapor Kerusakan')
             ->assertDontSee('Login Petugas');
-        $this->get('/pelaporan')->assertOk()->assertSee('Pelaporan Kerusakan Fasilitas');
+        $this->get('/pelaporan')->assertOk()->assertSee('Lapor Kerusakan');
         $this->get('/scan')
             ->assertOk()
             ->assertDontSee('Simulasi Scan')
@@ -490,11 +490,27 @@ class SimasIntegrationTest extends TestCase
             'name' => 'Arfan Pratama, S.T',
         ]);
 
+        $this->post(route('pengaturan.periods.store'), [
+            'name' => 'Triwulan I 2027',
+            'period_type' => 'triwulan',
+            'academic_year' => '2026/2027',
+            'start_date' => '2027-01-01',
+            'end_date' => '2027-03-31',
+            'activate_now' => '1',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('monitoring_periods', [
+            'name' => 'Triwulan I 2027',
+            'period_type' => 'triwulan',
+            'status' => 'aktif',
+        ]);
+
         $this->get(route('audit-log'))
             ->assertOk()
             ->assertSee('realtimeAuditClock')
             ->assertSee('WIB')
             ->assertSee('memperbarui profil sekolah')
+            ->assertSee('Triwulan I 2027')
             ->assertSee('Hendra Teknisi');
 
         $this->get(route('audit-log', ['role' => 'teknisi']))

@@ -142,6 +142,7 @@ Route::middleware('auth')->group(function (): void {
     Route::middleware('role:waka_sarpras')->group(function (): void {
         Route::get('/pengaturan', [SettingController::class, 'index'])->name('pengaturan.index');
         Route::post('/pengaturan', [SettingController::class, 'updateSettings'])->name('pengaturan.update');
+        Route::post('/pengaturan/periods', [SettingController::class, 'storePeriod'])->name('pengaturan.periods.store');
         Route::post('/pengaturan/users', [SettingController::class, 'storeUser'])->name('pengaturan.users.store');
         Route::put('/pengaturan/users/{user}', [SettingController::class, 'updateUser'])->whereNumber('user')->name('pengaturan.users.update');
         Route::delete('/pengaturan/users/{user}', [SettingController::class, 'destroyUser'])->whereNumber('user')->name('pengaturan.users.destroy');

@@ -36,7 +36,12 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-[11.5px] font-medium text-gray-500 mb-1">Periode Pemeriksaan Aktif</label>
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <label class="block text-[11.5px] font-medium text-gray-500">Periode Pemeriksaan Aktif</label>
+                        <button type="button" data-modal-open="modalTambahPeriode" class="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#F05A28] hover:text-[#DF4819] transition">
+                            <span>+ Periode Baru</span>
+                        </button>
+                    </div>
                     <select name="active_period_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px] font-medium">
                         @foreach ($periods as $period)
                             <option value="{{ $period->id }}" @selected($period->status === 'aktif')>{{ $period->name }} ({{ ucfirst($period->status) }})</option>
@@ -121,6 +126,65 @@
             </div>
         </section>
     </div>
+
+    <x-simas.modal id="modalTambahPeriode" title="Buat Periode Pemeriksaan Baru" subtitle="Tambahkan periode semester, triwulan, tahunan, atau audit khusus">
+        <form action="{{ route('pengaturan.periods.store') }}" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            @if ($errors->createPeriod->any())
+                <div class="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[12px] text-rose-800">
+                    <div class="font-semibold mb-0.5">Periksa kembali input Anda:</div>
+                    <ul class="list-disc pl-4 space-y-0.5">
+                        @foreach ($errors->createPeriod->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Periode</label>
+                <input type="text" name="name" value="{{ $errors->createPeriod->any() ? old('name') : '' }}" placeholder="Contoh: Semester Genap 2026/2027 atau Triwulan I 2027" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Jenis Periode</label>
+                    @php $periodTypeOld = $errors->createPeriod->any() ? old('period_type', 'semester') : 'semester'; @endphp
+                    <select name="period_type" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        <option value="semester" @selected($periodTypeOld === 'semester')>Semester</option>
+                        <option value="triwulan" @selected($periodTypeOld === 'triwulan')>Triwulan</option>
+                        <option value="tahunan" @selected($periodTypeOld === 'tahunan')>Tahunan</option>
+                        <option value="khusus" @selected($periodTypeOld === 'khusus')>Audit Khusus</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Tahun Ajaran (Opsional)</label>
+                    <input type="text" name="academic_year" value="{{ $errors->createPeriod->any() ? old('academic_year') : date('Y').'/'.((int) date('Y') + 1) }}" placeholder="Contoh: 2026/2027" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Tanggal Mulai</label>
+                    <input type="date" name="start_date" value="{{ $errors->createPeriod->any() ? old('start_date') : date('Y-m-d') }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Tanggal Selesai</label>
+                    <input type="date" name="end_date" value="{{ $errors->createPeriod->any() ? old('end_date') : now()->addMonths(6)->toDateString() }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-[12px] text-gray-700 cursor-pointer">
+                <input type="checkbox" name="activate_now" value="1" checked class="rounded border-gray-300 text-[#1A1A1A] focus:ring-0" />
+                <span>Langsung jadikan sebagai periode pemeriksaan aktif</span>
+            </label>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Periode</button>
+            </div>
+        </form>
+    </x-simas.modal>
 
     <x-simas.modal id="modalTambahUser" title="Tambah Pengguna Baru" subtitle="Tetapkan role akses sesuai tugas di sekolah">
         <form id="createUserForm" action="{{ route('pengaturan.users.store') }}" method="POST" class="flex flex-col gap-3.5" novalidate>
@@ -342,6 +406,10 @@
             @elseif ($errors->editUser->any())
                 document.addEventListener('DOMContentLoaded', () => {
                     window.simasModal?.open('modalEditUser');
+                });
+            @elseif ($errors->createPeriod->any())
+                document.addEventListener('DOMContentLoaded', () => {
+                    window.simasModal?.open('modalTambahPeriode');
                 });
             @endif
         })();

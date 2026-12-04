@@ -70,6 +70,53 @@ class SettingController extends Controller
         return back()->with('success', 'Konfigurasi sekolah dan periode aktif berhasil disimpan.');
     }
 
+    public function storePeriod(Request $request): RedirectResponse
+    {
+        $validated = $request->validateWithBag('createPeriod', [
+            'name' => ['required', 'string', 'max:150'],
+            'period_type' => ['required', 'in:semester,triwulan,tahunan,khusus'],
+            'academic_year' => ['nullable', 'string', 'max:20'],
+            'start_date' => ['required', 'date'],
+            'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'activate_now' => ['nullable', 'boolean'],
+        ], [
+            'name.required' => 'Nama periode wajib diisi.',
+            'start_date.required' => 'Tanggal mulai wajib diisi.',
+            'end_date.required' => 'Tanggal selesai wajib diisi.',
+            'end_date.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
+        ]);
+
+        $activateNow = $request->boolean('activate_now');
+
+        if ($activateNow) {
+            MonitoringPeriod::query()
+                ->where('status', 'aktif')
+                ->update([
+                    'status' => 'ditutup',
+                    'closed_at' => now(),
+                    'closed_by' => $request->user()?->id,
+                ]);
+        }
+
+        $period = MonitoringPeriod::query()->create([
+            'name' => trim($validated['name']),
+            'period_type' => $validated['period_type'],
+            'academic_year' => ! empty($validated['academic_year']) ? trim($validated['academic_year']) : null,
+            'start_date' => $validated['start_date'],
+            'end_date' => $validated['end_date'],
+            'status' => $activateNow ? 'aktif' : 'draft',
+            'created_by' => $request->user()?->id,
+        ]);
+
+        activity('Pengaturan')
+            ->causedBy($request->user())
+            ->performedOn($period)
+            ->event('created')
+            ->log(($request->user()?->name ?? 'Waka Sarpras').' menambahkan periode pemeriksaan "'.$period->name.'"'.($activateNow ? ' (diaktifkan)' : ''));
+
+        return back()->with('success', 'Periode pemeriksaan "'.$period->name.'" berhasil ditambahkan.');
+    }
+
     public function storeUser(Request $request): RedirectResponse
     {
         $validated = $request->validateWithBag('createUser', [
