@@ -90,7 +90,7 @@
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Nominal Disetujui (Rp)</label>
-                    <input id="kepsekAmountInput" type="number" name="approved_amount" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    <input id="kepsekAmountInput" type="text" data-rupiah-input name="approved_amount" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
                 </div>
             </div>
             <div>

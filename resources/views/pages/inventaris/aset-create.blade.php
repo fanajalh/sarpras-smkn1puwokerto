@@ -52,13 +52,13 @@
                 </div>
 
                 <div id="createBatchRow" class="hidden mt-4 rounded-2xl bg-[#FFF7F3] border border-[#F05A28]/20 p-4">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                        <div>
-                            <label class="block text-[12px] font-medium text-gray-700 mb-1">Jumlah Unit dalam Set</label>
-                            <input type="number" id="createBatchInput" value="{{ max(2, (int) old('quantity', 10)) }}" min="2" max="200" class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3.5">
+                        <div class="sm:w-40 shrink-0">
+                            <label class="block text-[12px] font-medium text-gray-700 mb-1">Jumlah Unit Set</label>
+                            <input type="number" id="createBatchInput" value="{{ max(2, (int) old('quantity', 10)) }}" min="2" max="200" class="w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2 text-[13px] font-semibold tabular-nums focus:outline-none focus:border-[#1A1A1A]" />
                         </div>
-                        <p class="text-[12px] text-gray-600 leading-relaxed">
-                            Sistem otomatis membuatkan kode inventaris dan QR Code unik untuk setiap unit (mis. 1 s.d. 36 unit) lalu membuka halaman cetak stiker QR.
+                        <p class="text-[12px] text-gray-600 leading-relaxed sm:pt-4">
+                            Kode inventaris &amp; stiker QR unik otomatis dibuat per unit (2–200 unit), lalu diarahkan ke cetak stiker QR.
                         </p>
                     </div>
                 </div>
@@ -117,8 +117,8 @@
                         <input type="number" name="procurement_year" value="{{ old('procurement_year', date('Y')) }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-[#1A1A1A]" required />
                     </div>
                     <div>
-                        <label id="createCostLabel" class="block text-[12px] font-medium text-gray-600 mb-1.5">Nilai Perolehan (Rp)</label>
-                        <input type="number" name="acquisition_cost" value="{{ old('acquisition_cost', 0) }}" min="0" placeholder="7250000" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-[#1A1A1A]" required />
+                        <label id="createCostLabel" class="block text-[12px] font-medium text-gray-600 mb-1.5">Nilai Perolehan</label>
+                        <input type="text" data-rupiah-input name="acquisition_cost" value="{{ old('acquisition_cost', 0) }}" placeholder="7.250.000" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-[#1A1A1A]" required />
                     </div>
                     <div>
                         <label class="block text-[12px] font-medium text-gray-600 mb-1.5">Merek</label>
@@ -136,9 +136,9 @@
         <aside class="lg:col-span-4 flex flex-col gap-4 sticky top-5">
             <section class="card-soft p-5">
                 <h2 class="text-[15px] font-semibold text-[#111827] mb-1">3. Foto Barang</h2>
-                <p class="text-[12px] text-gray-500 mb-3.5">Unggah foto fisik barang untuk dokumentasi inventaris.</p>
+                <p class="text-[12px] text-gray-500 mb-3.5">Unggah foto fisik barang (bisa lebih dari satu).</p>
 
-                <x-simas.photo-uploader name="photo" label="Foto Barang" :max="1" :max-mb="4" :compact="false" />
+                <x-simas.photo-uploader name="photos[]" label="Foto Barang" :max="5" :max-mb="4" :compact="false" />
             </section>
 
             <section class="card-soft p-5 flex flex-col gap-2.5">

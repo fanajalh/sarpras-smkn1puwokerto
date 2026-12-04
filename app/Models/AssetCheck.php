@@ -24,6 +24,7 @@ class AssetCheck extends Model
         'is_degraded',
         'notes',
         'photo_path',
+        'photo_paths',
         'checked_at',
     ];
 
@@ -34,6 +35,7 @@ class AssetCheck extends Model
     {
         return [
             'is_degraded' => 'boolean',
+            'photo_paths' => 'array',
             'checked_at' => 'datetime',
         ];
     }

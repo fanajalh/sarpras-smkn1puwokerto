@@ -7,19 +7,26 @@
             </a>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight mt-1">{{ $asset->name }}</h1>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-            <a href="{{ route('pelaporan', ['room_id' => $asset->room_id, 'asset_id' => $asset->id]) }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50">Lapor Rusak</a>
+        <div class="flex flex-wrap items-center gap-2">
             @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
-                <a href="{{ route('aset.edit', ['asset' => $asset, 'from' => 'detail']) }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50">Edit</a>
-                <button type="button" data-modal-open="modalHapusDetailAset" class="rounded-full bg-rose-50 px-4 py-2 text-[12.5px] font-medium text-rose-600 hover:bg-rose-100">Hapus</button>
-                <button type="button" data-modal-open="modalMutasiDetail" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50">Mutasi Ruang</button>
+                <a href="{{ route('aset.edit', ['asset' => $asset, 'from' => 'detail']) }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50 transition">Edit</a>
+                <button type="button" data-modal-open="modalMutasiDetail" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50 transition">Mutasi Ruang</button>
+            @endif
+            <a href="{{ route('pelaporan', ['room_id' => $asset->room_id, 'asset_id' => $asset->id]) }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50 transition">Lapor Rusak</a>
+            @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
                 @if (! empty($asset->batch_code) && ($batchCount ?? 1) > 1)
-                    <a href="{{ route('aset.index', ['batch' => $asset->batch_code]) }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50">Lihat {{ $batchCount }} Unit Set</a>
-                    <a href="{{ route('aset.cetak-qr', ['batch' => $asset->batch_code]) }}" class="rounded-full bg-[#1A1A1A] px-4 py-2 text-[12.5px] font-medium text-white hover:bg-black">Cetak QR Set ({{ $batchCount }} Unit)</a>
+                    <a href="{{ route('aset.index', ['batch' => $asset->batch_code]) }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50 transition">Lihat {{ $batchCount }} Unit Set</a>
                 @else
-                    <button type="button" data-modal-open="modalPecahSet" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50">Pecah Jadi Set</button>
+                    <button type="button" data-modal-open="modalPecahSet" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50 transition">Pecah Jadi Set</button>
                 @endif
-                <a href="{{ route('aset.cetak-qr', ['asset_id' => $asset->id]) }}" class="rounded-full bg-[#F05A28] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-[#DF4819]">Cetak QR Unit Ini</a>
+
+                <span class="hidden sm:block h-5 w-px bg-gray-200 mx-0.5"></span>
+
+                @if (! empty($asset->batch_code) && ($batchCount ?? 1) > 1)
+                    <a href="{{ route('aset.cetak-qr', ['batch' => $asset->batch_code]) }}" class="rounded-full bg-[#1A1A1A] px-4 py-2 text-[12.5px] font-medium text-white hover:bg-black transition">Cetak QR Set ({{ $batchCount }})</a>
+                @endif
+                <a href="{{ route('aset.cetak-qr', ['asset_id' => $asset->id]) }}" class="rounded-full bg-[#F05A28] px-4 py-2 text-[12.5px] font-medium text-white hover:bg-[#DF4819] transition">Cetak QR Unit</a>
+                <button type="button" data-modal-open="modalHapusDetailAset" class="rounded-full bg-rose-50 px-4 py-2 text-[12.5px] font-medium text-rose-600 hover:bg-rose-100 transition">Hapus</button>
             @endif
         </div>
     </div>
@@ -38,9 +45,18 @@
                 </div>
             </div>
 
-            @if ($asset->photo_path)
-                <div class="rounded-2xl overflow-hidden border border-gray-100 bg-[#F8F9FB]">
-                    <img src="{{ asset('storage/'.$asset->photo_path) }}" alt="{{ $asset->name }}" class="w-full h-44 object-cover" />
+            @php $assetPhotos = $asset->allPhotoPaths(); @endphp
+            @if (count($assetPhotos) === 1)
+                <button type="button" data-lightbox-src="{{ asset('storage/'.$assetPhotos[0]) }}" data-lightbox-caption="{{ $asset->name }}" class="block w-full rounded-2xl overflow-hidden border border-gray-100 bg-[#F8F9FB] cursor-zoom-in">
+                    <img src="{{ asset('storage/'.$assetPhotos[0]) }}" alt="{{ $asset->name }}" class="w-full h-44 object-cover hover:opacity-95 transition" />
+                </button>
+            @elseif (count($assetPhotos) > 1)
+                <div class="grid grid-cols-2 gap-2">
+                    @foreach ($assetPhotos as $idx => $pPath)
+                        <button type="button" data-lightbox-src="{{ asset('storage/'.$pPath) }}" data-lightbox-caption="{{ $asset->name }} — Foto {{ $idx + 1 }}" class="block w-full rounded-xl overflow-hidden border border-gray-100 bg-[#F8F9FB] cursor-zoom-in {{ $idx === 0 ? 'col-span-2' : '' }}">
+                            <img src="{{ asset('storage/'.$pPath) }}" alt="{{ $asset->name }}" class="w-full {{ $idx === 0 ? 'h-40' : 'h-24' }} object-cover hover:opacity-95 transition" />
+                        </button>
+                    @endforeach
                 </div>
             @endif
 

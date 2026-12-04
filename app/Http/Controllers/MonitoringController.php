@@ -27,10 +27,19 @@ class MonitoringController extends Controller
             ->where('is_active', true)
             ->with([
                 'building',
-                'roomChecks' => fn ($q) => $activePeriod ? $q->where('monitoring_period_id', $activePeriod->id) : $q,
+                'roomChecks' => fn ($q) => $q->with('checker:id,name')->latest('checked_at'),
             ])
             ->orderBy('name')
             ->get();
+
+        $assetChecksByRoom = $activePeriod
+            ? AssetCheck::query()
+                ->where('monitoring_period_id', $activePeriod->id)
+                ->with(['asset:id,inventory_code,name', 'checker:id,name'])
+                ->latest('checked_at')
+                ->get()
+                ->groupBy('room_id')
+            : collect();
 
         $totalRooms = $rooms->count();
         $checkedRoomsCount = $activePeriod
@@ -60,6 +69,7 @@ class MonitoringController extends Controller
             'turunKondisiCount',
             'hilangAfkirCount',
             'assets',
+            'assetChecksByRoom',
         ));
     }
 
@@ -78,8 +88,13 @@ class MonitoringController extends Controller
             'electrical_condition' => ['nullable', 'in:baik,rusak_ringan,rusak_berat'],
             'ventilation_condition' => ['nullable', 'in:baik,rusak_ringan,rusak_berat'],
             'furniture_condition' => ['nullable', 'in:baik,rusak_ringan,rusak_berat'],
+            'extra_components' => ['nullable', 'array', 'max:20'],
+            'extra_components.*.name' => ['required', 'string', 'max:80'],
+            'extra_components.*.condition' => ['required', 'in:baik,rusak_ringan,rusak_berat'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photos' => ['nullable', 'array', 'max:5'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         $period = MonitoringPeriod::query()->where('status', 'aktif')->latest('start_date')->first();
@@ -96,12 +111,26 @@ class MonitoringController extends Controller
             ]);
         }
 
-        $photoPath = null;
-        if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('monitoring-photos', 'public');
+        $photoPaths = [];
+        if ($request->hasFile('photos')) {
+            foreach ($request->file('photos') as $file) {
+                $photoPaths[] = $file->store('monitoring-photos', 'public');
+            }
+        } elseif ($request->hasFile('photo')) {
+            $photoPaths[] = $request->file('photo')->store('monitoring-photos', 'public');
         }
+        $photoPath = $photoPaths[0] ?? null;
 
-        DB::transaction(function () use ($validated, $period, $photoPath, $request): void {
+        $extraComponents = collect($validated['extra_components'] ?? [])
+            ->map(fn (array $item): array => [
+                'name' => trim($item['name']),
+                'condition' => $item['condition'],
+            ])
+            ->filter(fn (array $item): bool => $item['name'] !== '')
+            ->values()
+            ->all();
+
+        DB::transaction(function () use ($validated, $period, $photoPath, $photoPaths, $extraComponents, $request): void {
             if ($validated['check_target'] === 'asset' && ! empty($validated['asset_id'])) {
                 $asset = Asset::query()->findOrFail($validated['asset_id']);
                 $newCondition = match ($validated['result_status']) {
@@ -113,6 +142,15 @@ class MonitoringController extends Controller
                 $rank = ['baik' => 1, 'rusak_ringan' => 2, 'rusak_berat' => 3, 'hilang' => 4];
                 $isDegraded = ($rank[$newCondition] ?? 1) > ($rank[$asset->current_condition] ?? 1);
 
+                $existingCheck = AssetCheck::query()
+                    ->where('monitoring_period_id', $period->id)
+                    ->where('asset_id', $asset->id)
+                    ->first();
+
+                $finalPaths = count($photoPaths) > 0
+                    ? $photoPaths
+                    : ($existingCheck?->photo_paths ?? ($existingCheck?->photo_path ? [$existingCheck->photo_path] : []));
+
                 AssetCheck::query()->updateOrCreate(
                     ['monitoring_period_id' => $period->id, 'asset_id' => $asset->id],
                     [
@@ -122,7 +160,8 @@ class MonitoringController extends Controller
                         'condition' => $newCondition,
                         'is_degraded' => $isDegraded,
                         'notes' => $validated['notes'] ?? null,
-                        'photo_path' => $photoPath,
+                        'photo_path' => $finalPaths[0] ?? null,
+                        'photo_paths' => $finalPaths ?: null,
                         'checked_at' => now(),
                     ],
                 );
@@ -144,6 +183,15 @@ class MonitoringController extends Controller
                 default => 'rusak_berat',
             };
 
+            $existingRoomCheck = RoomCheck::query()
+                ->where('monitoring_period_id', $period->id)
+                ->where('room_id', $room->id)
+                ->first();
+
+            $finalRoomPaths = count($photoPaths) > 0
+                ? $photoPaths
+                : ($existingRoomCheck?->photo_paths ?? ($existingRoomCheck?->photo_path ? [$existingRoomCheck->photo_path] : []));
+
             RoomCheck::query()->updateOrCreate(
                 ['monitoring_period_id' => $period->id, 'room_id' => $room->id],
                 [
@@ -155,10 +203,12 @@ class MonitoringController extends Controller
                     'electrical_condition' => $validated['electrical_condition'] ?? $componentCond,
                     'ventilation_condition' => $validated['ventilation_condition'] ?? $componentCond,
                     'furniture_condition' => $validated['furniture_condition'] ?? $componentCond,
+                    'extra_components' => $extraComponents ?: null,
                     'feasibility_score' => $validated['feasibility_score'],
                     'feasibility_status' => $feasibilityStatus,
                     'notes' => $validated['notes'] ?? null,
-                    'photo_path' => $photoPath,
+                    'photo_path' => $finalRoomPaths[0] ?? null,
+                    'photo_paths' => $finalRoomPaths ?: null,
                     'checked_at' => now(),
                 ],
             );

@@ -180,7 +180,7 @@
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Estimasi Total (Rp)</label>
-                    <input type="number" name="estimated_total_cost" placeholder="15000000" min="0" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="text" data-rupiah-input name="estimated_total_cost" placeholder="15.000.000" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Sumber Dana</label>
@@ -219,7 +219,7 @@
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Nominal Disetujui (Rp)</label>
-                    <input id="decideProposalAmount" type="number" name="approved_amount" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" />
+                    <input id="decideProposalAmount" type="text" data-rupiah-input name="approved_amount" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" />
                 </div>
             </div>
             <div>

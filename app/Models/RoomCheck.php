@@ -30,6 +30,7 @@ class RoomCheck extends Model
         'feasibility_status',
         'notes',
         'photo_path',
+        'photo_paths',
         'checked_at',
     ];
 
@@ -40,6 +41,7 @@ class RoomCheck extends Model
     {
         return [
             'extra_components' => 'array',
+            'photo_paths' => 'array',
             'feasibility_score' => 'decimal:2',
             'checked_at' => 'datetime',
         ];

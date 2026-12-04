@@ -214,14 +214,21 @@ class AssetController extends Controller
             'brand' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photos' => ['nullable', 'array', 'max:5'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ], [
             'inventory_code.unique' => 'Kode inventaris sudah digunakan.',
         ]);
 
-        $photoPath = null;
-        if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('assets', 'public');
+        $photoPaths = [];
+        if ($request->hasFile('photos')) {
+            foreach ($request->file('photos') as $file) {
+                $photoPaths[] = $file->store('assets', 'public');
+            }
+        } elseif ($request->hasFile('photo')) {
+            $photoPaths[] = $request->file('photo')->store('assets', 'public');
         }
+        $photoPath = $photoPaths[0] ?? null;
 
         $room = Room::query()->find($validated['room_id']);
         $quantity = max(1, (int) ($validated['quantity'] ?? 1));
@@ -242,6 +249,7 @@ class AssetController extends Controller
                 'current_condition' => $validated['initial_condition'],
                 'status' => $validated['initial_condition'] === 'hilang' ? 'hilang' : 'aktif',
                 'photo_path' => $photoPath,
+                'photo_paths' => $photoPaths ?: null,
                 'created_by' => $request->user()?->id,
             ]);
 
@@ -250,7 +258,7 @@ class AssetController extends Controller
 
         $batchCode = 'SET-'.now()->format('ymdHis').'-'.Str::upper(Str::random(3));
 
-        DB::transaction(function () use ($validated, $quantity, $batchCode, $room, $photoPath, $request): void {
+        DB::transaction(function () use ($validated, $quantity, $batchCode, $room, $photoPath, $photoPaths, $request): void {
             $prefix = Setting::getValue('asset_code_prefix', 'AST-SMK1-');
             $nextNumber = (Asset::withTrashed()->max('id') ?? 0) + 1;
             $padWidth = max(2, strlen((string) $quantity));
@@ -284,6 +292,7 @@ class AssetController extends Controller
                     'current_condition' => $validated['initial_condition'],
                     'status' => $validated['initial_condition'] === 'hilang' ? 'hilang' : 'aktif',
                     'photo_path' => $photoPath,
+                    'photo_paths' => $photoPaths ?: null,
                     'created_by' => $request->user()?->id,
                 ]);
             }
@@ -310,22 +319,36 @@ class AssetController extends Controller
             'serial_number' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photos' => ['nullable', 'array', 'max:5'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'remove_photo' => ['nullable', 'boolean'],
+            'remove_photos' => ['nullable', 'array'],
+            'remove_photos.*' => ['string'],
         ], [
             'inventory_code.unique' => 'Kode inventaris sudah digunakan aset lain.',
         ]);
 
-        $photoPath = $asset->photo_path;
-        if ($request->boolean('remove_photo') && $photoPath) {
-            Storage::disk('public')->delete($photoPath);
-            $photoPath = null;
+        $currentPaths = $asset->allPhotoPaths();
+        $removeList = $request->input('remove_photos', []);
+        if ($request->boolean('remove_photo')) {
+            $removeList = $currentPaths;
         }
-        if ($request->hasFile('photo')) {
-            if ($photoPath) {
-                Storage::disk('public')->delete($photoPath);
+        foreach ($removeList as $delPath) {
+            if (in_array($delPath, $currentPaths, true)) {
+                Storage::disk('public')->delete($delPath);
             }
-            $photoPath = $request->file('photo')->store('assets', 'public');
         }
+        $remainingPaths = array_values(array_diff($currentPaths, $removeList));
+
+        if ($request->hasFile('photos')) {
+            foreach ($request->file('photos') as $file) {
+                $remainingPaths[] = $file->store('assets', 'public');
+            }
+        } elseif ($request->hasFile('photo')) {
+            $remainingPaths[] = $request->file('photo')->store('assets', 'public');
+        }
+        $remainingPaths = array_slice(array_values($remainingPaths), 0, 5);
+        $photoPath = $remainingPaths[0] ?? null;
 
         $room = Room::query()->find($validated['room_id']);
 
@@ -344,6 +367,7 @@ class AssetController extends Controller
             'status' => $validated['status'],
             'notes' => $validated['notes'] ?? null,
             'photo_path' => $photoPath,
+            'photo_paths' => $remainingPaths ?: null,
         ]);
 
         $redirectTarget = $request->input('from') === 'index'

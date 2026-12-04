@@ -34,6 +34,7 @@ class Asset extends Model
         'current_condition',
         'status',
         'photo_path',
+        'photo_paths',
         'specifications',
         'notes',
         'created_by',
@@ -64,7 +65,21 @@ class Asset extends Model
         return [
             'procurement_year' => 'integer',
             'acquisition_cost' => 'decimal:2',
+            'photo_paths' => 'array',
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function allPhotoPaths(): array
+    {
+        $paths = is_array($this->photo_paths) ? $this->photo_paths : [];
+        if ($this->photo_path && ! in_array($this->photo_path, $paths, true)) {
+            array_unshift($paths, $this->photo_path);
+        }
+
+        return array_values(array_filter($paths));
     }
 
     public function getActivitylogOptions(): LogOptions

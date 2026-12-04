@@ -45,7 +45,7 @@ class DashboardController extends Controller
             ->sum('acquisition_cost');
 
         $ticketStatusCounts = DamageTicket::query()
-            ->whereIn('status', ['dilaporkan', 'diverifikasi', 'dalam_perbaikan'])
+            ->whereIn('status', ['dilaporkan', 'diverifikasi', 'dalam_perbaikan', 'selesai'])
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -53,6 +53,8 @@ class DashboardController extends Controller
         $waitingReviewCount = (int) ($ticketStatusCounts['dilaporkan'] ?? 0);
         $verifiedQueueCount = (int) ($ticketStatusCounts['diverifikasi'] ?? 0);
         $inRepairCount = (int) ($ticketStatusCounts['dalam_perbaikan'] ?? 0);
+        $inProgressFlowCount = $verifiedQueueCount + $inRepairCount;
+        $completedTotalCount = (int) ($ticketStatusCounts['selesai'] ?? 0);
 
         $pendingReports = DamageTicket::query()
             ->with(['reporter', 'room', 'asset'])
@@ -71,11 +73,12 @@ class DashboardController extends Controller
         $baikCount = (int) ($conditionCounts['baik'] ?? 0);
         $rusakRinganCount = (int) ($conditionCounts['rusak_ringan'] ?? 0);
         $rusakBeratCount = (int) ($conditionCounts['rusak_berat'] ?? 0);
-        $ticketsDoneMonthCount = DamageTicket::query()
-            ->where('status', 'selesai')
-            ->whereMonth('completed_at', now()->month)
-            ->whereYear('completed_at', now()->year)
-            ->count();
+        $totalActiveAssets = $baikCount + $rusakRinganCount + $rusakBeratCount;
+        $baikPercent = $totalActiveAssets > 0 ? (int) round(($baikCount / $totalActiveAssets) * 100) : 0;
+
+        $totalActiveRooms = Room::query()->where('is_active', true)->count();
+        $layakRoomsCount = Room::query()->where('is_active', true)->where('last_feasibility_status', 'layak')->count();
+        $layakRoomPercent = $totalActiveRooms > 0 ? (int) round(($layakRoomsCount / $totalActiveRooms) * 100) : 0;
 
         $windowStart = Carbon::now()->subMonths(7)->startOfMonth();
         $masukByMonth = DamageTicket::query()
@@ -95,21 +98,29 @@ class DashboardController extends Controller
             ->mapWithKeys(fn ($row) => ["{$row->yr}-{$row->mo}" => (int) $row->total]);
 
         $monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-        $chartSeries = [];
+        $rawChartRows = [];
+        $maxCombined = 0;
         for ($i = 7; $i >= 0; $i--) {
             $monthDate = Carbon::now()->subMonths($i);
             $ymKey = "{$monthDate->year}-{$monthDate->month}";
             $masuk = $masukByMonth[$ymKey] ?? 0;
             $selesai = $selesaiByMonth[$ymKey] ?? 0;
+            $maxCombined = max($maxCombined, $masuk + $selesai);
 
-            $chartSeries[] = [
+            $rawChartRows[] = [
                 'label' => $monthNames[$monthDate->month - 1],
                 'masuk' => $masuk,
                 'selesai' => $selesai,
-                'masuk_height' => min(50, max($masuk > 0 ? 14 : 4, $masuk * 10)),
-                'selesai_height' => min(50, max($selesai > 0 ? 14 : 4, $selesai * 10)),
             ];
         }
+
+        $chartMax = max(5, (int) (ceil($maxCombined / 5) * 5));
+        $chartSeries = array_map(function (array $row) use ($chartMax): array {
+            $row['masuk_height'] = $row['masuk'] > 0 ? max(8, (int) round(($row['masuk'] / $chartMax) * 100)) : 0;
+            $row['selesai_height'] = $row['selesai'] > 0 ? max(8, (int) round(($row['selesai'] / $chartMax) * 100)) : 0;
+
+            return $row;
+        }, $rawChartRows);
 
         $budgetTotal = (float) Setting::getValue('maintenance_budget_total', 55000000);
         $budgetUsed = (float) MaintenanceTask::query()
@@ -165,13 +176,20 @@ class DashboardController extends Controller
             'waitingReviewCount' => $waitingReviewCount,
             'verifiedQueueCount' => $verifiedQueueCount,
             'inRepairCount' => $inRepairCount,
+            'inProgressFlowCount' => $inProgressFlowCount,
+            'completedTotalCount' => $completedTotalCount,
             'pendingReports' => $pendingReports,
             'technicians' => $technicians,
             'baikCount' => number_format($baikCount, 0, ',', '.'),
+            'baikPercent' => $baikPercent,
+            'totalActiveAssetsFormatted' => number_format($totalActiveAssets, 0, ',', '.'),
             'rusakRinganCount' => number_format($rusakRinganCount, 0, ',', '.'),
             'rusakBeratCount' => number_format($rusakBeratCount, 0, ',', '.'),
-            'ticketsDoneMonthCount' => number_format($ticketsDoneMonthCount, 0, ',', '.'),
+            'layakRoomsCount' => number_format($layakRoomsCount, 0, ',', '.'),
+            'totalActiveRooms' => number_format($totalActiveRooms, 0, ',', '.'),
+            'layakRoomPercent' => $layakRoomPercent,
             'chartSeries' => $chartSeries,
+            'chartMax' => $chartMax,
             'budgetUsedLabel' => SimasFormat::rupiahCompact($budgetUsed),
             'budgetTotalLabel' => SimasFormat::rupiahCompact($budgetTotal),
             'budgetPercent' => $budgetPercent,
@@ -264,16 +282,29 @@ class DashboardController extends Controller
             'total_cost' => ['nullable', 'numeric', 'min:0'],
             'action_notes' => ['nullable', 'string', 'max:2000'],
             'after_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'after_photos' => ['nullable', 'array', 'max:5'],
+            'after_photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         DB::transaction(function () use ($request, $task, $validated, $user): void {
-            $photoPath = $task->after_photo_path;
-            if ($request->hasFile('after_photo')) {
-                if ($photoPath) {
-                    Storage::disk('public')->delete($photoPath);
-                }
-                $photoPath = $request->file('after_photo')->store('maintenance-photos', 'public');
+            $uploadedAfterFiles = [];
+            if ($request->hasFile('after_photos')) {
+                $uploadedAfterFiles = $request->file('after_photos');
+            } elseif ($request->hasFile('after_photo')) {
+                $uploadedAfterFiles = [$request->file('after_photo')];
             }
+
+            $newAfterPaths = [];
+            foreach ($uploadedAfterFiles as $file) {
+                $newAfterPaths[] = [
+                    'path' => $file->store('maintenance-photos', 'public'),
+                    'name' => $file->getClientOriginalName(),
+                    'mime' => $file->getClientMimeType() ?? 'image/jpeg',
+                    'size' => $file->getSize() ?? 0,
+                ];
+            }
+
+            $photoPath = $newAfterPaths[0]['path'] ?? $task->after_photo_path;
 
             $taskStatus = $validated['status'];
             $costAmount = isset($validated['total_cost']) ? (float) $validated['total_cost'] : (float) $task->total_cost;
@@ -312,14 +343,13 @@ class DashboardController extends Controller
                 'completed_at' => $newTicketStatus === 'selesai' ? now() : null,
             ]);
 
-            if ($photoPath && $request->hasFile('after_photo')) {
-                $file = $request->file('after_photo');
+            foreach ($newAfterPaths as $item) {
                 $ticket->photos()->create([
                     'photo_type' => 'after_repair',
-                    'file_path' => $photoPath,
-                    'original_name' => $file->getClientOriginalName(),
-                    'mime_type' => $file->getClientMimeType() ?? 'image/jpeg',
-                    'file_size' => $file->getSize() ?? 0,
+                    'file_path' => $item['path'],
+                    'original_name' => $item['name'],
+                    'mime_type' => $item['mime'],
+                    'file_size' => $item['size'],
                     'uploaded_by' => $user->id,
                 ]);
             }

@@ -472,3 +472,85 @@ window.Html5Qrcode = Html5Qrcode;
         boot();
     }
 })();
+
+(function initSimasRupiahInputs() {
+    const nativeInputValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+
+    const toDigits = (val) => {
+        const str = String(val ?? '').trim();
+        if (!str) return '';
+        const cleaned = str.replace(/[^\d]/g, '');
+        return cleaned.replace(/^0+(?=\d)/, '');
+    };
+
+    const formatId = (digits) => (digits ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '');
+
+    const setupRupiah = (input) => {
+        if (input.dataset.rupiahReady === '1') return;
+        input.dataset.rupiahReady = '1';
+
+        const fieldName = input.getAttribute('name');
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        if (fieldName) {
+            hidden.name = fieldName;
+            input.removeAttribute('name');
+        }
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'relative flex items-center w-full';
+
+        const prefix = document.createElement('span');
+        prefix.className = 'pointer-events-none absolute left-3.5 text-[12.5px] font-semibold text-gray-500 select-none';
+        prefix.textContent = 'Rp';
+
+        input.type = 'text';
+        input.inputMode = 'numeric';
+        input.removeAttribute('min');
+        input.removeAttribute('step');
+        input.classList.add('pl-9', 'tabular-nums');
+
+        input.parentNode.insertBefore(wrapper, input);
+        wrapper.appendChild(prefix);
+        wrapper.appendChild(input);
+        wrapper.appendChild(hidden);
+
+        const applyValue = (raw) => {
+            const digits = toDigits(raw);
+            hidden.value = digits === '' && input.required ? '0' : digits;
+            nativeInputValue.set.call(input, formatId(digits));
+        };
+
+        if (nativeInputValue && nativeInputValue.set && nativeInputValue.get) {
+            Object.defineProperty(input, 'value', {
+                configurable: true,
+                get() {
+                    return nativeInputValue.get.call(this);
+                },
+                set(val) {
+                    applyValue(val);
+                },
+            });
+        }
+
+        // Handle decimal initial values like "40000000.00" cleanly without multiplying by 100
+        const initRaw = nativeInputValue ? nativeInputValue.get.call(input) : input.defaultValue;
+        const initClean = String(initRaw ?? '').replace(/\.00$/, '');
+        applyValue(initClean);
+
+        input.addEventListener('input', () => {
+            const rawText = nativeInputValue.get.call(input);
+            applyValue(rawText);
+        });
+    };
+
+    const boot = () => {
+        document.querySelectorAll('input[data-rupiah-input]').forEach(setupRupiah);
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+})();

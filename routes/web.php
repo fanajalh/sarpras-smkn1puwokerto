@@ -22,9 +22,10 @@ Route::get('/', function (Request $request, AuthController $auth, MaintenanceCon
     return $maintenance->pelaporan($request);
 })->name('home');
 
-// Halaman Publik: Portal Pelaporan Kerusakan, Scan QR, & Landing QR Aset Role-Aware
+// Halaman Publik: Portal Pelaporan Kerusakan, Papan Tiket Publik, Scan QR, & Landing QR Aset Role-Aware
 Route::get('/pelaporan', [MaintenanceController::class, 'pelaporan'])->name('pelaporan');
 Route::post('/pelaporan', [MaintenanceController::class, 'store'])->middleware('throttle:public-report')->name('pelaporan.store');
+Route::get('/tiket', [MaintenanceController::class, 'publicTickets'])->name('tiket.index');
 Route::get('/scan', [AssetController::class, 'scan'])->name('scan');
 Route::get('/scan/lookup', [AssetController::class, 'scanLookup'])->middleware('throttle:scan-lookup')->name('scan.lookup');
 Route::get('/aset/{asset}', [AssetController::class, 'show'])->whereNumber('asset')->name('aset.show');
@@ -83,11 +84,15 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/teknisi/tasks/{task}/update', [DashboardController::class, 'updateTeknisiTask'])->whereNumber('task')->name('teknisi.tasks.update');
     });
 
-    // Master Lokasi & Inventaris Aset (Waka & Operator Sarpras)
+    // Master Lokasi, Inventaris Aset, & Manajemen Tiket Admin (Waka & Operator Sarpras)
     Route::middleware('role:waka_sarpras|operator_sarpras')->group(function (): void {
         Route::get('/lokasi', [LocationController::class, 'index'])->name('lokasi.index');
         Route::post('/lokasi/gedung', [LocationController::class, 'storeBuilding'])->name('lokasi.gedung.store');
+        Route::put('/lokasi/gedung/{building}', [LocationController::class, 'updateBuilding'])->whereNumber('building')->name('lokasi.gedung.update');
+        Route::delete('/lokasi/gedung/{building}', [LocationController::class, 'destroyBuilding'])->whereNumber('building')->name('lokasi.gedung.destroy');
         Route::post('/lokasi/ruangan', [LocationController::class, 'storeRoom'])->name('lokasi.ruangan.store');
+        Route::put('/lokasi/ruangan/{room}', [LocationController::class, 'updateRoom'])->whereNumber('room')->name('lokasi.ruangan.update');
+        Route::delete('/lokasi/ruangan/{room}', [LocationController::class, 'destroyRoom'])->whereNumber('room')->name('lokasi.ruangan.destroy');
 
         Route::get('/aset', [AssetController::class, 'index'])->name('aset.index');
         Route::get('/aset/tambah', [AssetController::class, 'create'])->name('aset.create');
@@ -98,19 +103,20 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/aset/{asset}/split', [AssetController::class, 'split'])->whereNumber('asset')->name('aset.split');
         Route::post('/aset/mutasi', [AssetController::class, 'mutate'])->name('aset.mutasi');
         Route::get('/aset/cetak-qr', [AssetController::class, 'printQr'])->middleware('throttle:heavy-export')->name('aset.cetak-qr');
+
+        Route::get('/laporan-masuk', [MaintenanceController::class, 'laporanMasuk'])->name('laporan-masuk.index');
+        Route::get('/perbaikan/buat', [MaintenanceController::class, 'create'])->name('perbaikan.create');
+        Route::post('/perbaikan/{ticket}/kelola', [MaintenanceController::class, 'manage'])->whereNumber('ticket')->name('perbaikan.manage');
     });
 
-    // Monitoring & Manajemen Perbaikan
+    // Monitoring & Lihat/Detail Perbaikan (Teknisi hanya bisa lihat tugasnya & update via teknisi.tasks.update)
     Route::middleware('role:waka_sarpras|operator_sarpras|teknisi')->group(function (): void {
         Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
         Route::post('/monitoring', [MonitoringController::class, 'store'])->name('monitoring.store');
 
-        Route::get('/laporan-masuk', [MaintenanceController::class, 'laporanMasuk'])->name('laporan-masuk.index');
         Route::get('/perbaikan', [MaintenanceController::class, 'index'])->name('perbaikan.index');
-        Route::get('/perbaikan/buat', [MaintenanceController::class, 'create'])->name('perbaikan.create');
         Route::get('/perbaikan/detail', [MaintenanceController::class, 'show'])->name('perbaikan.detail');
         Route::get('/perbaikan/{ticket}', [MaintenanceController::class, 'show'])->whereNumber('ticket')->name('perbaikan.show');
-        Route::post('/perbaikan/{ticket}/kelola', [MaintenanceController::class, 'manage'])->whereNumber('ticket')->name('perbaikan.manage');
     });
 
     // Pengaturan & Audit Log (Waka Sarpras)

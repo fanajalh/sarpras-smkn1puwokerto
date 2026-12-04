@@ -36,29 +36,31 @@
     <!-- A4 Printable Sticker Grid -->
     <section class="card-soft p-6">
         @if (! empty($selectedRoom) && ! empty($roomDoorQrSvg))
-            <div class="mb-5 rounded-2xl border border-dashed border-[#F05A28]/40 bg-[#FFF8F5] p-4 flex items-center gap-4">
-                <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-white border border-gray-200 p-1 text-gray-900">
-                    {!! $roomDoorQrSvg !!}
-                </div>
-                <div>
+            <div class="mb-5 rounded-2xl border border-dashed border-[#F05A28]/40 bg-[#FFF8F5] p-4 flex items-center justify-between gap-4">
+                <img src="{{ asset('images/logo-smkn1pwt.png') }}" alt="Logo SMKN 1 Purwokerto" class="h-[74px] w-auto shrink-0 object-contain" />
+                <div class="flex-1 min-w-0">
                     <div class="text-[10.5px] font-semibold uppercase tracking-wider text-[#F05A28]">QR Pintu Ruangan • Scan Lapor Ruangan</div>
                     <div class="text-[15px] font-bold text-gray-900 mt-0.5">{{ $selectedRoom->name }} ({{ $selectedRoom->code }})</div>
                     <div class="text-[12px] text-gray-500 mt-0.5">Scan untuk melapor kerusakan fisik ruangan atau barang di {{ $selectedRoom->name }} tanpa harus cari stiker aset.</div>
+                </div>
+                <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-white border border-gray-200 p-1 text-gray-900">
+                    {!! $roomDoorQrSvg !!}
                 </div>
             </div>
         @endif
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             @forelse ($assets as $st)
-                <div class="flex items-center gap-3.5 rounded-2xl border border-gray-200 bg-white p-3.5">
-                    <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-white border border-gray-100 p-1 text-gray-900">
-                        {!! $st->qr_svg !!}
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-[10px] font-semibold uppercase tracking-wider text-[#F05A28]">E-Sarpras • SMKN 1 PWT</div>
-                        <div class="text-[13px] font-bold text-gray-900 tabular-nums mt-0.5">{{ $st->inventory_code }}</div>
+                <div class="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-3.5">
+                    <img src="{{ asset('images/logo-smkn1pwt.png') }}" alt="Logo SMKN 1 Purwokerto" class="h-[70px] w-auto shrink-0 object-contain" />
+                    <div class="flex-1 min-w-0">
+                        <div class="text-[9.5px] font-semibold uppercase tracking-wider text-[#F05A28] truncate">E-Sarpras • SMKN 1 PWT</div>
+                        <div class="text-[13px] font-bold text-gray-900 tabular-nums mt-0.5 truncate">{{ $st->inventory_code }}</div>
                         <div class="text-[12px] font-medium text-gray-700 truncate">{{ $st->name }}</div>
-                        <div class="text-[11px] text-gray-400 mt-0.5">{{ $st->room?->name ?? '-' }}</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5 truncate">{{ $st->room?->name ?? '-' }}</div>
+                    </div>
+                    <div class="flex h-[74px] w-[74px] shrink-0 items-center justify-center rounded-xl bg-white border border-gray-100 p-1 text-gray-900">
+                        {!! $st->qr_svg !!}
                     </div>
                 </div>
             @empty

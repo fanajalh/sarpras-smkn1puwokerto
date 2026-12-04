@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\SimasLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class LocationController extends Controller
@@ -20,6 +21,7 @@ class LocationController extends Controller
 
         $buildings = Building::query()
             ->where('is_active', true)
+            ->withCount(['rooms' => fn ($q) => $q->where('is_active', true)])
             ->orderBy('code')
             ->get();
 
@@ -79,7 +81,7 @@ class LocationController extends Controller
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:30', 'unique:buildings,code'],
             'name' => ['required', 'string', 'max:255'],
-            'floors_count' => ['required', 'integer', 'min:1', 'max:10'],
+            'floors_count' => ['required', 'integer', 'min:1', 'max:20'],
             'description' => ['nullable', 'string', 'max:1000'],
         ], [
             'code.unique' => 'Kode gedung sudah terdaftar.',
@@ -91,21 +93,39 @@ class LocationController extends Controller
         return redirect()->route('lokasi.index')->with('success', 'Gedung baru berhasil ditambahkan.');
     }
 
-    public function storeRoom(Request $request): RedirectResponse
+    public function updateBuilding(Request $request, Building $building): RedirectResponse
     {
         $validated = $request->validate([
-            'building_id' => ['required', 'exists:buildings,id'],
-            'floor' => ['required', 'integer', 'min:1', 'max:10'],
-            'code' => ['required', 'string', 'max:50', 'unique:rooms,code'],
-            'type' => ['required', 'in:kelas,lab,bengkel,kantor,gudang,lainnya'],
+            'code' => ['required', 'string', 'max:30', Rule::unique('buildings', 'code')->ignore($building->id)],
             'name' => ['required', 'string', 'max:255'],
-            'area_sqm' => ['nullable', 'numeric', 'min:1'],
-            'capacity' => ['nullable', 'integer', 'min:1'],
-            'department_id' => ['nullable', 'exists:departments,id'],
-            'pic_user_id' => ['nullable', 'exists:users,id'],
+            'floors_count' => ['required', 'integer', 'min:1', 'max:20'],
+            'description' => ['nullable', 'string', 'max:1000'],
         ], [
-            'code.unique' => 'Kode ruangan sudah digunakan.',
+            'code.unique' => 'Kode gedung sudah terdaftar.',
         ]);
+
+        $building->update($validated);
+        SimasLookup::flush();
+
+        return redirect()->route('lokasi.index')->with('success', 'Data gedung '.$building->name.' berhasil diperbarui.');
+    }
+
+    public function destroyBuilding(Building $building): RedirectResponse
+    {
+        if ($building->rooms()->where('is_active', true)->exists()) {
+            return back()->with('error', 'Gedung tidak dapat dihapus karena masih memiliki ruangan aktif.');
+        }
+
+        $name = $building->name;
+        $building->delete();
+        SimasLookup::flush();
+
+        return redirect()->route('lokasi.index')->with('success', 'Gedung '.$name.' berhasil dihapus.');
+    }
+
+    public function storeRoom(Request $request): RedirectResponse
+    {
+        $validated = $this->validateRoom($request);
 
         Room::query()->create($validated + [
             'last_feasibility_status' => 'layak',
@@ -115,6 +135,50 @@ class LocationController extends Controller
         SimasLookup::flush();
 
         return redirect()->route('lokasi.index')->with('success', 'Ruangan baru dan QR Code berhasil dibuat.');
+    }
+
+    public function updateRoom(Request $request, Room $room): RedirectResponse
+    {
+        $validated = $this->validateRoom($request, $room);
+
+        $room->update($validated);
+        SimasLookup::flush();
+
+        return redirect()->route('lokasi.index')->with('success', 'Data ruangan '.$room->name.' berhasil diperbarui.');
+    }
+
+    public function destroyRoom(Room $room): RedirectResponse
+    {
+        if ($room->assets()->exists()) {
+            return back()->with('error', 'Ruangan tidak dapat dihapus karena masih memiliki aset terdaftar. Mutasikan atau hapus aset terlebih dahulu.');
+        }
+
+        $name = $room->name;
+        $room->delete();
+        SimasLookup::flush();
+
+        return redirect()->route('lokasi.index')->with('success', 'Ruangan '.$name.' berhasil dihapus.');
+    }
+
+    private function validateRoom(Request $request, ?Room $room = null): array
+    {
+        $building = Building::query()->find($request->input('building_id'));
+        $maxFloor = max(1, (int) ($building?->floors_count ?? 20));
+
+        return $request->validate([
+            'building_id' => ['required', 'exists:buildings,id'],
+            'floor' => ['required', 'integer', 'min:1', 'max:'.$maxFloor],
+            'code' => ['required', 'string', 'max:50', Rule::unique('rooms', 'code')->ignore($room?->id)],
+            'type' => ['required', 'in:kelas,lab,bengkel,kantor,gudang,lainnya'],
+            'name' => ['required', 'string', 'max:255'],
+            'area_sqm' => ['nullable', 'numeric', 'min:1'],
+            'capacity' => ['nullable', 'integer', 'min:1'],
+            'department_id' => ['nullable', 'exists:departments,id'],
+            'pic_user_id' => ['nullable', 'exists:users,id'],
+        ], [
+            'code.unique' => 'Kode ruangan sudah digunakan.',
+            'floor.max' => 'Lantai melebihi jumlah lantai gedung yang dipilih (maks. '.$maxFloor.' lantai).',
+        ]);
     }
 
     public function denah(): View

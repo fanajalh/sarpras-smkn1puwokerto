@@ -1,36 +1,41 @@
 <x-simas.app-shell title="Denah Ruang Interaktif — E-Sarpras" active-nav="denah">
-    <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 mb-4">
         <div>
-            <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Denah Ruang SMKN 1 Purwokerto</h1>
-            <p class="text-[13.5px] text-gray-500 mt-1">Tata letak resmi Gedung A–E. Klik ruangan untuk melihat aset, kelayakan fisik, dan laporan kerusakan.</p>
+            <h1 class="text-[21px] sm:text-[28px] font-semibold tracking-tight text-[#111827] leading-tight">Denah Ruang SMKN 1 Purwokerto</h1>
+            <p class="text-[12.5px] sm:text-[13.5px] text-gray-500 mt-0.5">Tata letak Gedung A–E. Klik ruangan untuk melihat aset, kelayakan, dan laporan.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-            <input id="mapSearch" type="text" placeholder="Cari ruang (mis. RPL1, BI01, UKS)..." class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-[#1A1A1A] w-56" />
-            <select id="floorFilter" class="simas-select rounded-full px-4 py-2 text-[12.5px] font-medium">
-                <option value="all">Semua Lantai</option>
-                <option value="1">Lantai 1 (Kode I / Umum)</option>
-                <option value="2">Lantai 2 (Kode II / L.2)</option>
-            </select>
-            @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
-                <a href="{{ route('lokasi.index') }}" class="inline-flex items-center gap-1.5 rounded-full bg-[#1A1A1A] px-4 py-2 text-[12.5px] font-medium text-white hover:bg-black transition">
-                    <x-simas.icon name="plus" class="w-3.5 h-3.5" />
-                    <span>Kelola / Tambah Ruang</span>
-                </a>
-            @endif
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto">
+            <div class="relative flex-1 sm:w-60">
+                <x-simas.icon name="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input id="mapSearch" type="text" placeholder="Cari ruang (RPL1, BI01, UKS)..." class="h-10 w-full rounded-full border border-gray-200 bg-white pl-9 pr-4 text-[12.5px] text-gray-700 placeholder:text-gray-400 focus:outline-none focus:border-[#1A1A1A]" />
+            </div>
+            <div class="flex items-center gap-2">
+                <select id="floorFilter" class="simas-select h-10 flex-1 sm:flex-initial rounded-full px-4 text-[12.5px] font-medium">
+                    <option value="all">Semua Lantai</option>
+                    <option value="1">Lantai 1 (Kode I / Umum)</option>
+                    <option value="2">Lantai 2 (Kode II / L.2)</option>
+                </select>
+                @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
+                    <a href="{{ route('lokasi.index') }}" class="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[#1A1A1A] px-4 text-[12.5px] font-medium text-white hover:bg-black transition">
+                        <x-simas.icon name="plus" class="w-3.5 h-3.5" />
+                        <span>Kelola Ruang</span>
+                    </a>
+                @endif
+            </div>
         </div>
     </div>
 
     <!-- Legend Bar -->
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-4 px-1">
-        <div class="flex flex-wrap items-center gap-4 text-[11.5px] text-gray-600">
-            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-white border border-gray-400"></span> Lantai 1</span>
-            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-amber-200 border border-amber-500"></span> Lantai 2 / Kuning PDF</span>
-            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-orange-100 border border-orange-300"></span> R. Guru / Staf</span>
-            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-emerald-100 border border-emerald-400"></span> Layak (DB)</span>
-            <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-rose-100 border border-rose-400"></span> Perhatian / Rusak (DB)</span>
-            <span class="flex items-center gap-1.5"><span class="text-[10px] font-bold text-rose-600">Tangga</span> Akses Tangga</span>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4 px-0.5">
+        <div class="flex items-center gap-3 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap text-[11px] sm:text-[11.5px] text-gray-600">
+            <span class="shrink-0 flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-white border border-gray-400"></span> Lantai 1</span>
+            <span class="shrink-0 flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-amber-200 border border-amber-500"></span> Lantai 2</span>
+            <span class="shrink-0 flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-orange-100 border border-orange-300"></span> R. Guru / Staf</span>
+            <span class="shrink-0 flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-emerald-100 border border-emerald-400"></span> Layak</span>
+            <span class="shrink-0 flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-rose-100 border border-rose-400"></span> Perhatian / Rusak</span>
+            <span class="shrink-0 flex items-center gap-1.5"><span class="text-[10px] font-bold text-rose-600">Tangga</span> Akses Tangga</span>
         </div>
-        <span class="text-[11px] text-gray-400">Utara ↑ • Jl. Dr. Soeparno No. 29 Purwokerto</span>
+        <span class="inline-flex items-center gap-1 text-[11px] text-gray-400 shrink-0">Utara <x-simas.icon name="arrow-up" class="w-3 h-3" /> • Jl. Dr. Soeparno No. 29 Purwokerto</span>
     </div>
 
     @php

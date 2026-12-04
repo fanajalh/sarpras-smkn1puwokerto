@@ -96,8 +96,8 @@
                         <input type="number" name="procurement_year" value="{{ old('procurement_year', $asset->procurement_year) }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2.5 text-[13px] tabular-nums focus:outline-none focus:border-[#1A1A1A]" required />
                     </div>
                     <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1.5">Nilai Perolehan (Rp)</label>
-                        <input type="number" name="acquisition_cost" value="{{ old('acquisition_cost', (float) $asset->acquisition_cost) }}" min="0" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2.5 text-[13px] tabular-nums focus:outline-none focus:border-[#1A1A1A]" required />
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1.5">Nilai Perolehan</label>
+                        <input type="text" data-rupiah-input name="acquisition_cost" value="{{ old('acquisition_cost', (int) round((float) $asset->acquisition_cost)) }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2.5 text-[13px] focus:outline-none focus:border-[#1A1A1A]" required />
                     </div>
                     <div>
                         <label class="block text-[12px] font-medium text-gray-600 mb-1.5">Merek</label>
@@ -120,20 +120,27 @@
         <aside class="lg:col-span-4 flex flex-col gap-4 sticky top-5">
             <section class="card-soft p-5">
                 <h2 class="text-[15px] font-semibold text-[#111827] mb-1">2. Foto Barang</h2>
-                <p class="text-[12px] text-gray-500 mb-3.5">Unggah foto baru jika ingin mengganti dokumentasi barang.</p>
+                <p class="text-[12px] text-gray-500 mb-3.5">Kelola atau tambah foto dokumentasi barang.</p>
 
-                @if ($asset->photo_path)
+                @php $existingPhotos = $asset->allPhotoPaths(); @endphp
+                @if (count($existingPhotos) > 0)
                     <div class="mb-3.5 rounded-2xl border border-gray-200 bg-[#F8F9FB] p-3">
-                        <div class="text-[11px] font-medium text-gray-500 mb-2">Foto Saat Ini</div>
-                        <img src="{{ asset('storage/'.$asset->photo_path) }}" alt="{{ $asset->name }}" class="w-full h-36 rounded-xl object-cover border border-gray-100" />
-                        <label class="mt-2.5 inline-flex items-center gap-2 text-[12px] text-rose-600 font-medium cursor-pointer">
-                            <input type="checkbox" name="remove_photo" value="1" class="rounded border-gray-300 text-rose-600 focus:ring-0" @checked(old('remove_photo')) />
-                            <span>Hapus foto saat ini</span>
-                        </label>
+                        <div class="text-[11px] font-medium text-gray-500 mb-2">Foto Saat Ini ({{ count($existingPhotos) }})</div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            @foreach ($existingPhotos as $pPath)
+                                <div class="rounded-xl bg-white p-1.5 border border-gray-100">
+                                    <img src="{{ asset('storage/'.$pPath) }}" alt="{{ $asset->name }}" class="w-full h-24 rounded-lg object-cover" />
+                                    <label class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-rose-600 font-medium cursor-pointer">
+                                        <input type="checkbox" name="remove_photos[]" value="{{ $pPath }}" class="rounded border-gray-300 text-rose-600 focus:ring-0" />
+                                        <span>Hapus</span>
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 @endif
 
-                <x-simas.photo-uploader name="photo" label="Upload / Ganti Foto Barang" :max="1" :max-mb="4" :compact="false" />
+                <x-simas.photo-uploader name="photos[]" label="Tambah Foto Barang" :max="5" :max-mb="4" :compact="false" />
             </section>
 
             <section class="card-soft p-5 flex flex-col gap-2.5">

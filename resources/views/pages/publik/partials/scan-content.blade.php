@@ -1,91 +1,78 @@
-<div class="mb-5">
-    <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Scan QR Code</h1>
-    <p class="text-[13.5px] text-gray-500 mt-1">Arahkan kamera ke stiker QR pada barang atau pintu ruangan untuk membuka informasi dan pelaporan cepat.</p>
-</div>
+<div class="max-w-[580px] mx-auto flex flex-col gap-3.5">
+    <div class="card-soft border-t-4 border-t-[#F05A28] p-5">
+        <h1 class="text-[22px] sm:text-[26px] font-bold tracking-tight text-[#111827] leading-tight">Scan QR Code</h1>
+        <p class="text-[12.5px] text-gray-500 mt-1">Arahkan kamera ke stiker QR barang atau pintu ruangan.</p>
+    </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-    <!-- Camera Scanner Area -->
-    <section class="lg:col-span-6 card-soft p-5 flex flex-col justify-between">
-        <div>
-            <div class="flex items-center justify-between mb-3">
-                <h2 class="text-[15px] font-semibold text-[#111827]">Pemindai Kamera</h2>
-                <span id="scannerBadge" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">Siap Scan</span>
-            </div>
-
-            <div id="qr-reader" class="w-full min-h-[280px] rounded-2xl bg-[#1A1A1A] flex flex-col items-center justify-center text-white p-6 text-center overflow-hidden">
-                <svg class="w-12 h-12 text-[#F05A28] mb-3" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="10" x="7" y="7" rx="1"/></svg>
-                <p class="text-[13px] font-medium">Area Kamera Pemindai QR</p>
-                <p class="text-[11.5px] text-gray-400 mt-1">Klik tombol di bawah untuk mengaktifkan kamera perangkat.</p>
-            </div>
+    <!-- Pemindai Kamera -->
+    <section class="card-soft p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-[14px] font-semibold text-[#111827]">Kamera</h2>
+            <span id="scannerBadge" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">Siap Scan</span>
         </div>
 
-        <div class="flex flex-wrap gap-2.5 mt-4">
-            <button type="button" id="startScanBtn" class="flex-1 rounded-full bg-[#1A1A1A] py-2.5 px-4 text-[13px] font-medium text-white hover:bg-black transition">
+        <div id="qr-reader" class="w-full min-h-[240px] rounded-2xl bg-[#1A1A1A] flex flex-col items-center justify-center text-white p-6 text-center overflow-hidden">
+            <svg class="w-11 h-11 text-[#F05A28] mb-2.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="10" x="7" y="7" rx="1"/></svg>
+            <p class="text-[13px] font-medium">Kamera belum aktif</p>
+            <p class="text-[11.5px] text-gray-400 mt-0.5">Tekan tombol di bawah untuk mulai scan.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mt-3.5">
+            <button type="button" id="startScanBtn" class="rounded-full bg-[#1A1A1A] py-2.5 px-4 text-[13px] font-medium text-white hover:bg-black transition whitespace-nowrap">
                 Aktifkan Kamera
             </button>
-            <button type="button" id="demoScanBtn" class="rounded-full border border-gray-200 bg-white py-2.5 px-4 text-[13px] font-medium text-gray-800 hover:bg-gray-50 transition">
+            <button type="button" id="demoScanBtn" class="rounded-full border border-gray-200 bg-white py-2.5 px-4 text-[13px] font-medium text-gray-800 hover:bg-gray-50 transition whitespace-nowrap">
                 Simulasi Scan
             </button>
         </div>
     </section>
 
-    <!-- Scan Result & Quick Actions -->
-    <section class="lg:col-span-6 card-soft p-5 flex flex-col justify-between">
+    <!-- Cari Kode Manual & Hasil -->
+    <section class="card-soft p-4 sm:p-5 flex flex-col gap-3.5">
         <div>
-            <h2 class="text-[15px] font-semibold text-[#111827] mb-3">Hasil Pemindaian &amp; Aksi Cepat</h2>
-
-            <div class="mb-4">
-                <label class="block text-[12px] font-medium text-gray-500 mb-1.5">Atau Masukkan Kode Inventaris / Kode Ruang</label>
-                <div class="flex gap-2">
-                    <input id="manualQrInput" type="text" value="{{ $initialCode ?: ($firstAsset?->inventory_code ?? 'AST-RPL-0042') }}" placeholder="Contoh: AST-RPL-0042 atau RPL1" class="flex-1 rounded-full border border-gray-200 bg-[#F8F9FB] px-4 py-2 text-[13px] focus:outline-none focus:border-[#1A1A1A]" />
-                    <button type="button" id="lookupBtn" class="rounded-full bg-[#1A1A1A] px-4 py-2 text-[12.5px] font-medium text-white hover:bg-black">Cari</button>
-                </div>
-                <p id="lookupMessage" class="text-[11.5px] text-rose-600 mt-1.5 hidden"></p>
+            <label class="block text-[13px] font-semibold text-[#111827] mb-2">Atau Cari Kode Manual</label>
+            <div class="flex gap-2">
+                <input id="manualQrInput" type="text" value="{{ $initialCode ?: ($firstAsset?->inventory_code ?? 'AST-RPL-0042') }}" placeholder="Kode aset / ruang" class="flex-1 min-w-0 rounded-full border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[14px] focus:bg-white focus:outline-none focus:border-[#F05A28]" />
+                <button type="button" id="lookupBtn" class="shrink-0 rounded-full bg-[#1A1A1A] px-5 py-2.5 text-[13px] font-medium text-white hover:bg-black">Cari</button>
             </div>
+            <p id="lookupMessage" class="text-[11.5px] text-rose-600 mt-1.5 hidden"></p>
+        </div>
 
-            <!-- Detected Item Preview -->
-            <div id="scanResultCard" class="rounded-2xl bg-[#F8F9FB] p-4 border border-gray-100">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <span id="scanConditionBadge" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                            Kondisi: {{ $firstAsset?->conditionLabel() ?? 'Baik' }}
-                        </span>
-                        <h3 id="scanItemName" class="text-[16px] font-bold text-gray-900 mt-2">{{ $firstAsset?->name ?? 'Proyektor Epson EB-X500' }}</h3>
-                        <p id="scanItemMeta" class="text-[12px] text-gray-500 mt-0.5 tabular-nums">
-                            {{ $firstAsset ? $firstAsset->inventory_code.' • '.($firstAsset->room?->name ?? '-').' ('.($firstAsset->room?->building?->name ?? '-').')' : '-' }}
-                        </p>
-                    </div>
-                </div>
+        <!-- Preview Hasil -->
+        <div id="scanResultCard" class="rounded-2xl bg-[#F8F9FB] p-4 border border-gray-100">
+            <span id="scanConditionBadge" class="inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                Kondisi: {{ $firstAsset?->conditionLabel() ?? 'Baik' }}
+            </span>
+            <h3 id="scanItemName" class="text-[16px] font-bold text-gray-900 mt-2">{{ $firstAsset?->name ?? 'Proyektor Epson EB-X500' }}</h3>
+            <p id="scanItemMeta" class="text-[12px] text-gray-500 mt-0.5 tabular-nums">
+                {{ $firstAsset ? $firstAsset->inventory_code.' • '.($firstAsset->room?->name ?? '-').' ('.($firstAsset->room?->building?->name ?? '-').')' : '-' }}
+            </p>
 
-                @php $canMonitor = auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi']) ?? false; @endphp
-                <div class="grid grid-cols-1 {{ $canMonitor ? 'sm:grid-cols-3' : 'sm:grid-cols-2' }} gap-2.5 mt-4">
-                    <a id="scanDetailUrl" href="{{ $firstAsset ? route('aset.show', $firstAsset) : route('scan') }}" class="flex items-center justify-center rounded-full bg-[#1A1A1A] py-2 px-3 text-[12px] font-medium text-white hover:bg-black transition">
-                        Lihat Detail
+            @php $canMonitor = auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi']) ?? false; @endphp
+            <div class="grid grid-cols-2 {{ $canMonitor ? 'sm:grid-cols-3' : '' }} gap-2.5 mt-4">
+                <a id="scanDetailUrl" href="{{ $firstAsset ? route('aset.show', $firstAsset) : route('scan') }}" class="flex items-center justify-center rounded-full bg-[#1A1A1A] py-2.5 px-3 text-[12.5px] font-medium text-white hover:bg-black transition">
+                    Lihat Detail
+                </a>
+                @if ($canMonitor)
+                    <a id="scanMonitoringUrl" href="{{ route('monitoring.index') }}" class="flex items-center justify-center rounded-full border border-gray-200 bg-white py-2.5 px-3 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50 transition">
+                        Cek Kondisi
                     </a>
-                    @if ($canMonitor)
-                        <a id="scanMonitoringUrl" href="{{ route('monitoring.index') }}" class="flex items-center justify-center rounded-full border border-gray-200 bg-white py-2 px-3 text-[12px] font-medium text-gray-800 hover:bg-gray-50 transition">
-                            Cek Kondisi
-                        </a>
-                    @endif
-                    <a id="scanReportUrl" href="{{ route('pelaporan', $firstAsset ? ['room_id' => $firstAsset->room_id, 'asset_id' => $firstAsset->id] : []) }}" class="flex items-center justify-center rounded-full bg-[#F05A28] py-2 px-3 text-[12px] font-medium text-white hover:bg-[#DF4819] transition">
-                        Lapor Rusak
-                    </a>
-                </div>
-            </div>
-
-            <!-- Jalur Alternatif Tanpa QR -->
-            <div class="mt-4 rounded-2xl border border-dashed border-gray-300 bg-white p-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <div class="text-[12.5px] font-semibold text-gray-900">Barang belum punya stiker QR atau stiker rusak?</div>
-                    <p class="text-[11.5px] text-gray-500 mt-0.5">Tetap bisa melapor secara manual dengan memilih ruangan &amp; nama barang/fasilitasnya.</p>
-                </div>
-                <a href="{{ auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ? route('perbaikan.create') : route('pelaporan') }}" class="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#1A1A1A] px-4 py-2 text-[12px] font-medium text-white hover:bg-black transition">
-                    <span>Lapor Tanpa QR</span>
-                    <x-simas.icon name="arrow-right" />
+                @endif
+                <a id="scanReportUrl" href="{{ route('pelaporan', $firstAsset ? ['room_id' => $firstAsset->room_id, 'asset_id' => $firstAsset->id] : []) }}" class="{{ $canMonitor ? 'col-span-2 sm:col-span-1' : '' }} flex items-center justify-center rounded-full bg-[#F05A28] py-2.5 px-3 text-[12.5px] font-medium text-white hover:bg-[#DF4819] transition">
+                    Lapor Rusak
                 </a>
             </div>
         </div>
     </section>
+
+    <!-- Jalur Alternatif Tanpa QR -->
+    <div class="card-soft px-4 py-3.5 flex items-center justify-between gap-3">
+        <span class="text-[12.5px] font-medium text-gray-700">Tidak ada stiker QR?</span>
+        <a href="{{ auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ? route('perbaikan.create') : route('pelaporan') }}" class="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#1A1A1A] px-4 py-2 text-[12px] font-medium text-white hover:bg-black transition">
+            <span>Lapor Manual</span>
+            <x-simas.icon name="arrow-right" />
+        </a>
+    </div>
 </div>
 
 <script>

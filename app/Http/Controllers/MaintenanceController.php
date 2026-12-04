@@ -29,10 +29,17 @@ class MaintenanceController extends Controller
 
     public function index(Request $request): View
     {
+        $user = $request->user();
+        $isPureTeknisi = $user->hasRole('teknisi') && ! $user->hasAnyRole(['waka_sarpras', 'operator_sarpras']);
         $search = trim((string) $request->query('search', ''));
         $status = trim((string) $request->query('status', ''));
 
-        $ticketsQuery = DamageTicket::query()
+        $baseScope = DamageTicket::query();
+        if ($isPureTeknisi) {
+            $baseScope->whereHas('maintenanceTask', fn ($q) => $q->where('technician_id', $user->id));
+        }
+
+        $ticketsQuery = (clone $baseScope)
             ->with(['reporter', 'room', 'asset', 'maintenanceTask.technician'])
             ->latest('reported_at');
 
@@ -55,13 +62,15 @@ class MaintenanceController extends Controller
 
         $tickets = $ticketsQuery->paginate(12)->withQueryString();
 
-        $ticketStats = DamageTicket::query()
+        $ticketStats = (clone $baseScope)
             ->selectRaw("
                 COUNT(*) as total_all,
                 SUM(CASE WHEN urgency = 'darurat' AND status NOT IN ('selesai', 'ditolak') THEN 1 ELSE 0 END) as urgent_open,
                 SUM(CASE WHEN status = 'dilaporkan' THEN 1 ELSE 0 END) as waiting_verify,
                 SUM(CASE WHEN status = 'dalam_perbaikan' THEN 1 ELSE 0 END) as in_progress,
-                SUM(CASE WHEN status IN ('diverifikasi', 'dalam_perbaikan') THEN 1 ELSE 0 END) as active_tickets
+                SUM(CASE WHEN status IN ('diverifikasi', 'dalam_perbaikan') THEN 1 ELSE 0 END) as active_tickets,
+                SUM(CASE WHEN status = 'selesai' THEN 1 ELSE 0 END) as completed_count,
+                SUM(CASE WHEN status = 'ditolak' THEN 1 ELSE 0 END) as rejected_count
             ")
             ->first();
 
@@ -69,11 +78,15 @@ class MaintenanceController extends Controller
         $waitingVerifyCount = (int) ($ticketStats?->waiting_verify ?? 0);
         $inProgressCount = (int) ($ticketStats?->in_progress ?? 0);
         $activeTicketCount = (int) ($ticketStats?->active_tickets ?? 0);
+        $completedCount = (int) ($ticketStats?->completed_count ?? 0);
+        $rejectedCount = (int) ($ticketStats?->rejected_count ?? 0);
         $allTicketsCount = (int) ($ticketStats?->total_all ?? 0);
         $monthlyCost = (float) MaintenanceTask::query()
             ->whereMonth('updated_at', now()->month)
             ->whereYear('updated_at', now()->year)
             ->sum('total_cost');
+
+        ['reported' => $globalReported, 'in_progress' => $globalInProgress, 'completed' => $globalCompleted] = $this->globalTicketBuckets($baseScope);
 
         $rooms = SimasLookup::activeRooms();
         $assets = SimasLookup::assetOptions();
@@ -83,11 +96,17 @@ class MaintenanceController extends Controller
             'tickets' => $tickets,
             'search' => $search,
             'status' => $status,
+            'isPureTeknisi' => $isPureTeknisi,
             'urgentOpenCount' => $urgentOpenCount,
             'waitingVerifyCount' => $waitingVerifyCount,
             'inProgressCount' => $inProgressCount,
             'activeTicketCount' => $activeTicketCount,
+            'completedCount' => $completedCount,
+            'rejectedCount' => $rejectedCount,
             'allTicketsCount' => $allTicketsCount,
+            'globalReported' => $globalReported,
+            'globalInProgress' => $globalInProgress,
+            'globalCompleted' => $globalCompleted,
             'monthlyCostCompact' => SimasFormat::rupiahCompact($monthlyCost),
             'rooms' => $rooms,
             'assets' => $assets,
@@ -95,10 +114,17 @@ class MaintenanceController extends Controller
         ]);
     }
 
-    public function show(?DamageTicket $ticket = null): View
+    public function show(Request $request, ?DamageTicket $ticket = null): View
     {
+        $user = $request->user();
+        $isPureTeknisi = $user->hasRole('teknisi') && ! $user->hasAnyRole(['waka_sarpras', 'operator_sarpras']);
+
         if (! $ticket) {
-            $ticket = DamageTicket::query()->latest('reported_at')->firstOrFail();
+            $query = DamageTicket::query()->latest('reported_at');
+            if ($isPureTeknisi) {
+                $query->whereHas('maintenanceTask', fn ($q) => $q->where('technician_id', $user->id));
+            }
+            $ticket = $query->firstOrFail();
         }
 
         $ticket->load([
@@ -111,9 +137,13 @@ class MaintenanceController extends Controller
             'maintenanceTask.costs',
         ]);
 
+        if ($isPureTeknisi && $ticket->maintenanceTask?->technician_id !== $user->id) {
+            abort(403, 'Anda hanya dapat melihat tiket yang ditugaskan kepada Anda.');
+        }
+
         $technicians = SimasLookup::activeTechnicians();
 
-        return view('pages.perbaikan.detail', compact('ticket', 'technicians'));
+        return view('pages.perbaikan.detail', compact('ticket', 'technicians', 'isPureTeknisi'));
     }
 
     public function create(Request $request): View
@@ -176,6 +206,105 @@ class MaintenanceController extends Controller
             'selectedRoomId',
             'selectedAssetId',
         ));
+    }
+
+    public function publicTickets(Request $request): View
+    {
+        $status = trim((string) $request->query('status', ''));
+        $lookupCode = trim((string) $request->query('kode', ''));
+        $newTicketNumber = trim((string) $request->query('baru', ''));
+
+        $baseScope = DamageTicket::query();
+        $stats = (clone $baseScope)
+            ->selectRaw("
+                COUNT(*) as total_all,
+                SUM(CASE WHEN status = 'dilaporkan' THEN 1 ELSE 0 END) as reported_count,
+                SUM(CASE WHEN status IN ('diverifikasi', 'dalam_perbaikan') THEN 1 ELSE 0 END) as in_progress_count,
+                SUM(CASE WHEN status = 'selesai' THEN 1 ELSE 0 END) as completed_count
+            ")
+            ->first();
+
+        ['reported' => $globalReported, 'in_progress' => $globalInProgress, 'completed' => $globalCompleted] = $this->globalTicketBuckets($baseScope);
+
+        $ticketsQuery = (clone $baseScope)
+            ->with(['room:id,name', 'asset:id,inventory_code,name', 'maintenanceTask:damage_ticket_id,assignee_type,technician_id,vendor_name,action_notes', 'maintenanceTask.technician:id,name'])
+            ->latest('reported_at');
+
+        if ($status === 'proses') {
+            $ticketsQuery->whereIn('status', ['diverifikasi', 'dalam_perbaikan']);
+        } elseif ($status !== '') {
+            $ticketsQuery->where('status', $status);
+        }
+
+        if ($lookupCode !== '') {
+            $ticketsQuery->where(function ($q) use ($lookupCode): void {
+                $q->where('ticket_number', 'like', "%{$lookupCode}%")
+                    ->orWhere('title', 'like', "%{$lookupCode}%");
+            });
+        }
+
+        $tickets = $ticketsQuery->paginate(10)->withQueryString();
+
+        $user = $request->user();
+        if ($user) {
+            $myTickets = DamageTicket::query()
+                ->with(['room:id,name', 'asset:id,inventory_code,name'])
+                ->where('reporter_id', $user->id)
+                ->latest('reported_at')
+                ->limit(10)
+                ->get();
+        } else {
+            $sessionTicketIds = array_values(array_filter(array_map('intval', (array) $request->session()->get('public_ticket_ids', []))));
+            $myTickets = count($sessionTicketIds) > 0
+                ? DamageTicket::query()
+                    ->with(['room:id,name', 'asset:id,inventory_code,name'])
+                    ->whereIn('id', $sessionTicketIds)
+                    ->latest('reported_at')
+                    ->get()
+                : collect();
+        }
+
+        return view('pages.publik.tiket', [
+            'tickets' => $tickets,
+            'myTickets' => $myTickets,
+            'status' => $status,
+            'lookupCode' => $lookupCode,
+            'newTicketNumber' => $newTicketNumber,
+            'reportedCount' => (int) ($stats?->reported_count ?? 0),
+            'inProgressCount' => (int) ($stats?->in_progress_count ?? 0),
+            'completedCount' => (int) ($stats?->completed_count ?? 0),
+            'totalAllCount' => (int) ($stats?->total_all ?? 0),
+            'globalReported' => $globalReported,
+            'globalInProgress' => $globalInProgress,
+            'globalCompleted' => $globalCompleted,
+        ]);
+    }
+
+    /**
+     * Fetch lightweight 3-bucket preview lists for global ticket boards.
+     */
+    private function globalTicketBuckets($baseScope): array
+    {
+        return [
+            'reported' => (clone $baseScope)
+                ->with(['room:id,name', 'asset:id,inventory_code,name'])
+                ->where('status', 'dilaporkan')
+                ->latest('reported_at')
+                ->limit(3)
+                ->get(['id', 'ticket_number', 'title', 'room_id', 'asset_id', 'status']),
+            'in_progress' => (clone $baseScope)
+                ->with(['room:id,name', 'asset:id,inventory_code,name'])
+                ->whereIn('status', ['diverifikasi', 'dalam_perbaikan'])
+                ->latest('reported_at')
+                ->limit(3)
+                ->get(['id', 'ticket_number', 'title', 'room_id', 'asset_id', 'status']),
+            'completed' => (clone $baseScope)
+                ->with(['room:id,name', 'asset:id,inventory_code,name'])
+                ->where('status', 'selesai')
+                ->latest('completed_at')
+                ->limit(3)
+                ->get(['id', 'ticket_number', 'title', 'room_id', 'asset_id', 'status']),
+        ];
     }
 
     public function store(Request $request): RedirectResponse
@@ -276,7 +405,9 @@ class MaintenanceController extends Controller
             return redirect()->route('perbaikan.index')->with('success', 'Laporan kerusakan '.$ticket->ticket_number.' berhasil dikirim.');
         }
 
-        return back()->with('success', 'Laporan kerusakan '.$ticket->ticket_number.' berhasil dikirim. Simpan kode tiket '.$ticket->ticket_number.' untuk memantau progres perbaikan.');
+        return redirect()
+            ->route('tiket.index', ['baru' => $ticket->ticket_number])
+            ->with('success', 'Laporan '.$ticket->ticket_number.' berhasil dikirim. Simpan kode tiket untuk memantau progres.');
     }
 
     public function manage(Request $request, DamageTicket $ticket): RedirectResponse

@@ -63,17 +63,17 @@
                     </a>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
-                    <a href="{{ route('laporan-masuk.index') }}" class="rounded-xl bg-white p-2.5 border border-gray-100 hover:border-gray-300 transition">
-                        <div class="text-[10.5px] font-medium text-gray-500">Perlu Review</div>
+                    <a href="{{ route('perbaikan.index', ['status' => 'dilaporkan']) }}" class="rounded-xl bg-white p-2.5 border border-gray-100 hover:border-gray-300 transition">
+                        <div class="text-[10.5px] font-medium text-gray-500">Tiket</div>
                         <div class="text-[18px] font-bold text-[#F05A28] tabular-nums mt-0.5">{{ $waitingReviewCount }}</div>
                     </a>
-                    <a href="{{ route('perbaikan.index', ['status' => 'diverifikasi']) }}" class="rounded-xl bg-white p-2.5 border border-gray-100 hover:border-gray-300 transition">
-                        <div class="text-[10.5px] font-medium text-gray-500">Siap Tiket</div>
-                        <div class="text-[18px] font-bold text-gray-900 tabular-nums mt-0.5">{{ $verifiedQueueCount }}</div>
-                    </a>
-                    <a href="{{ route('perbaikan.index', ['status' => 'dalam_perbaikan']) }}" class="rounded-xl bg-white p-2.5 border border-gray-100 hover:border-gray-300 transition">
+                    <a href="{{ route('perbaikan.index', ['status' => 'proses']) }}" class="rounded-xl bg-white p-2.5 border border-gray-100 hover:border-gray-300 transition">
                         <div class="text-[10.5px] font-medium text-gray-500">Dikerjakan</div>
-                        <div class="text-[18px] font-bold text-emerald-600 tabular-nums mt-0.5">{{ $inRepairCount }}</div>
+                        <div class="text-[18px] font-bold text-gray-900 tabular-nums mt-0.5">{{ $inProgressFlowCount }}</div>
+                    </a>
+                    <a href="{{ route('perbaikan.index', ['status' => 'selesai']) }}" class="rounded-xl bg-white p-2.5 border border-gray-100 hover:border-gray-300 transition">
+                        <div class="text-[10.5px] font-medium text-gray-500">Sukses</div>
+                        <div class="text-[18px] font-bold text-emerald-600 tabular-nums mt-0.5">{{ $completedTotalCount }}</div>
                     </a>
                 </div>
             </div>
@@ -81,7 +81,7 @@
 
         <!-- Col 2: 2x2 KPI Grid -->
         <section class="lg:col-span-4 grid grid-cols-2 gap-3.5">
-            <x-simas.kpi-card title="Aset Kondisi Baik" :value="$baikCount" trend="Baik" :trend-up="true" subtitle="Terdata aktif" variant="orange">
+            <x-simas.kpi-card title="Aset Kondisi Baik" :value="$baikCount" :trend="$baikPercent.'%'" :trend-up="true" :subtitle="'Dari '.$totalActiveAssetsFormatted.' aset aktif'" variant="orange">
                 <x-slot:icon>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
                 </x-slot:icon>
@@ -99,15 +99,15 @@
                 </x-slot:icon>
             </x-simas.kpi-card>
 
-            <x-simas.kpi-card title="Tiket Selesai" :value="$ticketsDoneMonthCount" trend="Bulan ini" :trend-up="true" subtitle="Terselesaikan">
+            <x-simas.kpi-card title="Ruangan Layak" :value="$layakRoomsCount" :trend="$layakRoomPercent.'%'" :trend-up="true" :subtitle="'Dari '.$totalActiveRooms.' ruang aktif'">
                 <x-slot:icon>
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                 </x-slot:icon>
             </x-simas.kpi-card>
         </section>
 
         <!-- Col 3: Stacked Chart -->
-        <x-simas.stacked-chart class="lg:col-span-4" :series="$chartSeries" />
+        <x-simas.stacked-chart class="lg:col-span-4" :series="$chartSeries" :max-value="$chartMax" />
     </div>
 
     <!-- Row 2: Asymmetric Bento -->
@@ -249,7 +249,7 @@
                     </div>
                     <div>
                         <label class="block text-[12px] font-medium text-gray-600 mb-1">Estimasi Biaya (Rp)</label>
-                        <input type="number" name="total_cost" value="0" min="0" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" />
+                        <input type="text" data-rupiah-input name="total_cost" value="0" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px]" />
                     </div>
                 </div>
                 <div>

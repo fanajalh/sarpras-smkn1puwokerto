@@ -24,6 +24,48 @@
         <x-simas.kpi-card title="Perlu Perhatian" :value="(string) $attentionRooms" :trend="($totalRooms > 0 ? round(($attentionRooms / $totalRooms) * 100) : 0).'%'" :trend-up="false" subtitle="Butuh cek/rehab" />
     </div>
 
+    <!-- Buildings List Card -->
+    <section class="card-soft p-5 mb-5">
+        <div class="flex items-center justify-between gap-3 mb-3">
+            <h2 class="text-[15px] font-semibold text-[#111827]">Daftar Gedung</h2>
+            <span class="text-[12px] text-gray-400">{{ $buildings->count() }} gedung aktif</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            @forelse ($buildings as $b)
+                <div class="rounded-2xl border border-gray-100 bg-[#F8F9FB] p-3.5 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="rounded-full bg-white border border-gray-200 px-2 py-0.5 text-[10.5px] font-semibold text-gray-700 tabular-nums">{{ $b->code }}</span>
+                            <span class="text-[11px] text-gray-500">{{ $b->floors_count }} Lt • {{ $b->rooms_count }} Ruang</span>
+                        </div>
+                        <div class="text-[13.5px] font-semibold text-gray-900 mt-1 truncate">{{ $b->name }}</div>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1">
+                        <button
+                            type="button"
+                            data-modal-open="modalEditGedung"
+                            data-edit-building="{{ json_encode([
+                                'action' => route('lokasi.gedung.update', $b),
+                                'code' => $b->code,
+                                'name' => $b->name,
+                                'floors_count' => $b->floors_count,
+                                'description' => $b->description ?? '',
+                            ]) }}"
+                            class="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50"
+                        >Edit</button>
+                        <form action="{{ route('lokasi.gedung.destroy', $b) }}" method="POST" data-confirm-title="Hapus Gedung" data-confirm="Yakin ingin menghapus gedung {{ $b->name }}?">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100">Hapus</button>
+                        </form>
+                    </div>
+                </div>
+            @empty
+                <p class="text-[12.5px] text-gray-400">Belum ada gedung terdaftar.</p>
+            @endforelse
+        </div>
+    </section>
+
     <!-- Rooms Table Card -->
     <section class="card-soft p-5">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -77,9 +119,33 @@
                                     <span class="h-1.5 w-1.5 rounded-full {{ $badge[1] }}"></span>{{ $r->feasibilityLabel() }}
                                 </span>
                             </td>
-                            <td class="py-3.5 pr-4 text-right space-x-1">
-                                <a href="{{ route('aset.index', ['room_id' => $r->id]) }}" class="inline-block rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Aset</a>
-                                <a href="{{ route('aset.cetak-qr', ['room_id' => $r->id]) }}" class="inline-block rounded-full border border-gray-200 bg-white px-3 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Cetak QR</a>
+                            <td class="py-3.5 pr-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1">
+                                    <a href="{{ route('aset.index', ['room_id' => $r->id]) }}" class="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">Aset</a>
+                                    <a href="{{ route('aset.cetak-qr', ['room_id' => $r->id]) }}" class="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50">QR</a>
+                                    <button
+                                        type="button"
+                                        data-modal-open="modalEditRuangan"
+                                        data-edit-room="{{ json_encode([
+                                            'action' => route('lokasi.ruangan.update', $r),
+                                            'building_id' => $r->building_id,
+                                            'floor' => $r->floor,
+                                            'code' => $r->code,
+                                            'type' => $r->type,
+                                            'name' => $r->name,
+                                            'area_sqm' => $r->area_sqm,
+                                            'capacity' => $r->capacity,
+                                            'department_id' => $r->department_id,
+                                            'pic_user_id' => $r->pic_user_id,
+                                        ]) }}"
+                                        class="rounded-full bg-[#1A1A1A] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-black"
+                                    >Edit</button>
+                                    <form action="{{ route('lokasi.ruangan.destroy', $r) }}" method="POST" data-confirm-title="Hapus Ruangan" data-confirm="Yakin ingin menghapus ruangan {{ $r->name }}?">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -106,7 +172,7 @@
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Jumlah Lantai</label>
-                    <input type="number" name="floors_count" min="1" value="2" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="number" name="floors_count" min="1" max="20" value="2" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
             </div>
             <div>
@@ -130,18 +196,16 @@
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Gedung</label>
-                    <select name="building_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                    <select name="building_id" data-floor-source class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
                         @foreach ($buildings as $b)
-                            <option value="{{ $b->id }}">{{ $b->name }}</option>
+                            <option value="{{ $b->id }}" data-floors="{{ $b->floors_count }}">{{ $b->name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Lantai</label>
-                    <select name="floor" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                    <select name="floor" data-floor-target class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
                         <option value="1">Lantai 1</option>
-                        <option value="2">Lantai 2</option>
-                        <option value="3">Lantai 3</option>
                     </select>
                 </div>
             </div>
@@ -200,4 +264,168 @@
             </div>
         </form>
     </x-simas.modal>
+
+    <x-simas.modal id="modalEditGedung" title="Edit Data Gedung" subtitle="Perbarui informasi gedung sekolah">
+        <form id="formEditGedung" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            @method('PUT')
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Gedung</label>
+                    <input type="text" name="code" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Jumlah Lantai</label>
+                    <input type="number" name="floors_count" min="1" max="20" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Gedung</label>
+                <input type="text" name="name" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Keterangan</label>
+                <textarea rows="2" name="description" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Perubahan</button>
+            </div>
+        </form>
+    </x-simas.modal>
+
+    <x-simas.modal id="modalEditRuangan" title="Edit Data Ruangan" subtitle="Perbarui lokasi, kapasitas, dan penanggung jawab ruangan">
+        <form id="formEditRuangan" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            @method('PUT')
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Gedung</label>
+                    <select name="building_id" data-floor-source class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        @foreach ($buildings as $b)
+                            <option value="{{ $b->id }}" data-floors="{{ $b->floors_count }}">{{ $b->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Lantai</label>
+                    <select name="floor" data-floor-target class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        <option value="1">Lantai 1</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Ruang</label>
+                    <input type="text" name="code" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Jenis Ruang</label>
+                    <select name="type" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        <option value="kelas">Ruang Kelas</option>
+                        <option value="lab">Laboratorium</option>
+                        <option value="bengkel">Bengkel SMK</option>
+                        <option value="kantor">Kantor / TU</option>
+                        <option value="gudang">Gudang</option>
+                        <option value="lainnya">Lainnya</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Ruangan</label>
+                <input type="text" name="name" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Luas (m²)</label>
+                    <input type="number" step="0.01" name="area_sqm" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kapasitas</label>
+                    <input type="number" name="capacity" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Unit / Jurusan</label>
+                    <select name="department_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option value="">Umum</option>
+                        @foreach ($departments as $dept)
+                            <option value="{{ $dept->id }}">{{ $dept->code }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Penanggung Jawab (PJ)</label>
+                <select name="pic_user_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                    <option value="">Pilih Penanggung Jawab</option>
+                    @foreach ($users as $u)
+                        <option value="{{ $u->id }}">{{ $u->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Perubahan</button>
+            </div>
+        </form>
+    </x-simas.modal>
+
+    <script>
+        (function () {
+            const syncFloorOptions = (buildingSelect, floorSelect, preferredFloor = null) => {
+                if (!buildingSelect || !floorSelect) return;
+                const selectedOpt = buildingSelect.options[buildingSelect.selectedIndex];
+                const maxFloors = Math.max(1, parseInt(selectedOpt?.dataset.floors || '1', 10));
+                const currentVal = parseInt(preferredFloor ?? (floorSelect.value || '1'), 10);
+
+                floorSelect.innerHTML = '';
+                for (let i = 1; i <= maxFloors; i++) {
+                    floorSelect.add(new Option(`Lantai ${i}`, String(i)));
+                }
+                const targetFloor = currentVal >= 1 && currentVal <= maxFloors ? currentVal : 1;
+                floorSelect.value = String(targetFloor);
+            };
+
+            document.querySelectorAll('form').forEach((form) => {
+                const buildingSel = form.querySelector('[data-floor-source]');
+                const floorSel = form.querySelector('[data-floor-target]');
+                if (!buildingSel || !floorSel) return;
+                buildingSel.addEventListener('change', () => syncFloorOptions(buildingSel, floorSel));
+                syncFloorOptions(buildingSel, floorSel);
+            });
+
+            document.querySelectorAll('[data-edit-building]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const data = JSON.parse(btn.dataset.editBuilding || '{}');
+                    const form = document.getElementById('formEditGedung');
+                    if (!form) return;
+                    form.action = data.action || '';
+                    form.querySelector('[name="code"]').value = data.code ?? '';
+                    form.querySelector('[name="name"]').value = data.name ?? '';
+                    form.querySelector('[name="floors_count"]').value = data.floors_count ?? 1;
+                    form.querySelector('[name="description"]').value = data.description ?? '';
+                });
+            });
+
+            document.querySelectorAll('[data-edit-room]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const data = JSON.parse(btn.dataset.editRoom || '{}');
+                    const form = document.getElementById('formEditRuangan');
+                    if (!form) return;
+                    form.action = data.action || '';
+                    const buildingSel = form.querySelector('[name="building_id"]');
+                    const floorSel = form.querySelector('[name="floor"]');
+                    buildingSel.value = data.building_id ?? '';
+                    syncFloorOptions(buildingSel, floorSel, data.floor ?? '1');
+                    form.querySelector('[name="code"]').value = data.code ?? '';
+                    form.querySelector('[name="type"]').value = data.type ?? 'kelas';
+                    form.querySelector('[name="name"]').value = data.name ?? '';
+                    form.querySelector('[name="area_sqm"]').value = data.area_sqm ?? '';
+                    form.querySelector('[name="capacity"]').value = data.capacity ?? '';
+                    form.querySelector('[name="department_id"]').value = data.department_id ?? '';
+                    form.querySelector('[name="pic_user_id"]').value = data.pic_user_id ?? '';
+                });
+            });
+        })();
+    </script>
 </x-simas.app-shell>

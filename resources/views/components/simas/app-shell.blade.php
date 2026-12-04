@@ -37,15 +37,10 @@
         'lokasi' => ['label' => 'Ruangan', 'route' => route('lokasi.index'), 'visible' => $isWakaOrOperator],
         'denah' => ['label' => $isTeknisiOnly ? 'Denah Lokasi' : 'Denah', 'route' => route('denah.index'), 'visible' => true],
         'aset' => ['label' => 'Aset', 'route' => route('aset.index'), 'visible' => $isWakaOrOperator],
-        'monitoring' => ['label' => 'Cek Kondisi', 'route' => route('monitoring.index'), 'visible' => $isWakaOrOperator],
-        'laporan_masuk' => [
-            'label' => 'Laporan Masuk',
-            'route' => route('laporan-masuk.index'),
-            'visible' => $isWakaOrOperator,
-        ],
+        'monitoring' => ['label' => 'Cek Kondisi', 'route' => route('monitoring.index'), 'visible' => $isWakaOrOperator || $isTeknisiOnly],
         'perbaikan' => [
-            'label' => 'Perbaikan',
-            'route' => route('perbaikan.index', ['status' => 'proses']),
+            'label' => 'Tiket & Perbaikan',
+            'route' => route('perbaikan.index'),
             'visible' => $isWakaOrOperator,
         ],
         'anggaran' => ['label' => $isKepsekOnly ? 'ACC Anggaran' : 'Anggaran', 'route' => route('anggaran.index'), 'visible' => $isWakaOrOperator || $isKepsekOnly],
@@ -68,9 +63,9 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen w-full bg-[#F6F7F9] antialiased text-[#111827] font-sans">
-    <div class="min-h-screen w-full px-4 py-4 md:px-7 md:py-5 flex flex-col">
+    <div class="min-h-screen w-full px-4 py-4 md:px-7 md:py-5 {{ $isTeknisiOnly ? 'pb-24 md:pb-5' : '' }} flex flex-col">
         <!-- Top Floating Pill Header -->
-        <header class="flex flex-wrap items-center justify-between gap-4 mb-6 print:hidden">
+        <header class="flex flex-wrap items-center justify-between gap-4 {{ $isTeknisiOnly ? 'mb-4 md:mb-6' : 'mb-6' }} print:hidden">
             <div class="flex items-center gap-3">
                 <a href="{{ $homeRoute }}" class="flex items-center gap-2.5 pl-1">
                     <span class="flex h-9 w-9 items-center justify-center rounded-full bg-[#F05A28] text-white shadow-sm">
@@ -84,7 +79,7 @@
                 @foreach ($navItems as $key => $item)
                     <a href="{{ $item['route'] }}" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12.5px] font-medium whitespace-nowrap transition {{ $activeNav === $key ? 'bg-[#1A1A1A] text-white px-4' : 'text-gray-500 hover:text-gray-900' }}">
                         <span>{{ $item['label'] }}</span>
-                        @if ($key === 'laporan_masuk' && $incomingReportCount > 0)
+                        @if ($key === 'perbaikan' && $incomingReportCount > 0)
                             <span class="rounded-full bg-[#F05A28] px-1.5 py-0.5 text-[10px] font-semibold text-white leading-none">{{ $incomingReportCount }}</span>
                         @endif
                     </a>
@@ -122,8 +117,8 @@
             </div>
         </header>
 
-        <!-- Mobile Quick Nav -->
-        <nav class="flex xl:hidden items-center gap-1.5 overflow-x-auto pb-3 mb-2 print:hidden">
+        <!-- Mobile / Tablet Quick Nav (untuk teknisi di HP diganti Bottom Nav ala APK) -->
+        <nav class="{{ $isTeknisiOnly ? 'hidden md:flex' : 'flex' }} xl:hidden items-center gap-1.5 overflow-x-auto pb-3 mb-2 print:hidden">
             @foreach ($navItems as $key => $item)
                 <a href="{{ $item['route'] }}" class="shrink-0 rounded-full px-4 py-1.5 text-[12.5px] font-medium {{ $activeNav === $key ? 'bg-[#1A1A1A] text-white' : 'bg-white text-gray-600 border border-gray-100' }}">
                     {{ $item['label'] }}
@@ -141,7 +136,7 @@
                     <div>
                         <!-- Sidebar Header & Collapse Toggle -->
                         <div class="flex items-center justify-between px-2 pt-1 pb-2.5 mb-2 border-b border-gray-100">
-                            <span class="sidebar-label text-[11px] font-semibold uppercase tracking-wider text-gray-400">Menu Utama</span>
+                            <span class="sidebar-label text-[11px] font-bold uppercase tracking-[0.02em] text-gray-500">Menu Utama</span>
                             <button id="sidebarToggleBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-xl bg-[#F3F4F6] text-gray-600 hover:bg-gray-200 hover:text-gray-900 transition" title="Perkecil / Perbesar Menu">
                                 <svg id="sidebarToggleIcon" class="w-4 h-4 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
                             </button>
@@ -155,7 +150,7 @@
                             @endphp
 
                             <div>
-                                <button type="button" data-sidebar-group="utama" class="sidebar-group-toggle sidebar-label flex w-full items-center justify-between px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition">
+                                <button type="button" data-sidebar-group="utama" class="sidebar-group-toggle sidebar-label flex w-full items-center justify-between px-3 pt-1 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.02em] text-gray-500 hover:text-gray-800 transition">
                                     <span>Utama</span>
                                     <x-simas.icon name="chevron-down" class="sidebar-group-chevron w-3.5 h-3.5 transition-transform duration-150" />
                                 </button>
@@ -179,7 +174,7 @@
 
                             <div class="my-1 border-t border-gray-100"></div>
                             <div>
-                                <button type="button" data-sidebar-group="inventaris" class="sidebar-group-toggle sidebar-label flex w-full items-center justify-between px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition">
+                                <button type="button" data-sidebar-group="inventaris" class="sidebar-group-toggle sidebar-label flex w-full items-center justify-between px-3 pt-1 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.02em] text-gray-500 hover:text-gray-800 transition">
                                     <span>Inventaris &amp; Lokasi</span>
                                     <x-simas.icon name="chevron-down" class="sidebar-group-chevron w-3.5 h-3.5 transition-transform duration-150" />
                                 </button>
@@ -201,6 +196,9 @@
                                             <x-simas.icon name="qr-grid" />
                                             <span class="sidebar-label ml-3 whitespace-nowrap">Aset</span>
                                         </a>
+                                    @endif
+
+                                    @if ($isWakaOrOperator || $isTeknisiOnly)
                                         <a href="{{ route('monitoring.index') }}" class="sidebar-item flex items-center h-9 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'monitoring' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Cek Kondisi">
                                             <x-simas.icon name="calendar" />
                                             <span class="sidebar-label ml-3 whitespace-nowrap">Cek Kondisi</span>
@@ -212,23 +210,19 @@
                             @if ($isWakaOrOperator)
                                 <div class="my-1 border-t border-gray-100"></div>
                                 <div>
-                                    <button type="button" data-sidebar-group="aduan" class="sidebar-group-toggle sidebar-label flex w-full items-center justify-between px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition">
+                                    <button type="button" data-sidebar-group="aduan" class="sidebar-group-toggle sidebar-label flex w-full items-center justify-between px-3 pt-1 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.02em] text-gray-500 hover:text-gray-800 transition">
                                         <span>Aduan &amp; Perbaikan</span>
                                         <x-simas.icon name="chevron-down" class="sidebar-group-chevron w-3.5 h-3.5 transition-transform duration-150" />
                                     </button>
                                     <div class="sidebar-group-items flex flex-col gap-0.5" data-sidebar-group-panel="aduan">
-                                        <a href="{{ route('laporan-masuk.index') }}" class="sidebar-item flex items-center justify-between h-9 px-3 rounded-xl text-[13px] font-medium transition {{ $isLaporanMasukRoute ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Laporan Masuk">
+                                        <a href="{{ route('perbaikan.index') }}" class="sidebar-item flex items-center justify-between h-9 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'perbaikan' ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Tiket & Perbaikan">
                                             <span class="flex items-center">
-                                                <x-simas.icon name="message" />
-                                                <span class="sidebar-label ml-3 whitespace-nowrap">Laporan Masuk</span>
+                                                <x-simas.icon name="wrench" />
+                                                <span class="sidebar-label ml-3 whitespace-nowrap">Tiket &amp; Perbaikan</span>
                                             </span>
                                             @if ($incomingReportCount > 0)
                                                 <span class="sidebar-label rounded-full bg-[#F05A28] px-1.5 py-0.5 text-[10px] font-semibold text-white leading-none">{{ $incomingReportCount }}</span>
                                             @endif
-                                        </a>
-                                        <a href="{{ route('perbaikan.index', ['status' => 'proses']) }}" class="sidebar-item flex items-center h-9 px-3 rounded-xl text-[13px] font-medium transition {{ $activeNav === 'perbaikan' && ! $isLaporanMasukRoute ? 'bg-[#1A1A1A] text-white shadow-sm' : 'text-gray-600 hover:bg-[#F3F4F6] hover:text-gray-900' }}" title="Perbaikan">
-                                            <x-simas.icon name="wrench" />
-                                            <span class="sidebar-label ml-3 whitespace-nowrap">Perbaikan</span>
                                         </a>
                                     </div>
                                 </div>
@@ -237,7 +231,7 @@
                             @if ($isWakaOrOperator || $isKepsekOnly)
                                 <div class="my-1 border-t border-gray-100"></div>
                                 <div>
-                                    <button type="button" data-sidebar-group="keuangan" class="sidebar-group-toggle sidebar-label flex w-full items-center justify-between px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition">
+                                    <button type="button" data-sidebar-group="keuangan" class="sidebar-group-toggle sidebar-label flex w-full items-center justify-between px-3 pt-1 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.02em] text-gray-500 hover:text-gray-800 transition">
                                         <span>Anggaran &amp; Rekap</span>
                                         <x-simas.icon name="chevron-down" class="sidebar-group-chevron w-3.5 h-3.5 transition-transform duration-150" />
                                     </button>
@@ -256,7 +250,7 @@
 
                             <div class="my-1 border-t border-gray-100"></div>
                             <div>
-                                <button type="button" data-sidebar-group="sistem" class="sidebar-group-toggle sidebar-label flex w-full items-center justify-between px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition">
+                                <button type="button" data-sidebar-group="sistem" class="sidebar-group-toggle sidebar-label flex w-full items-center justify-between px-3 pt-1 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.02em] text-gray-500 hover:text-gray-800 transition">
                                     <span>Alat &amp; Sistem</span>
                                     <x-simas.icon name="chevron-down" class="sidebar-group-chevron w-3.5 h-3.5 transition-transform duration-150" />
                                 </button>
@@ -318,6 +312,34 @@
             </main>
         </div>
     </div>
+
+    @if ($isTeknisiOnly)
+        @php
+            $teknisiBottomNav = [
+                'overview' => ['label' => 'Tugas', 'route' => route('teknisi.dashboard'), 'icon' => 'dashboard'],
+                'denah' => ['label' => 'Denah', 'route' => route('denah.index'), 'icon' => 'map'],
+                'monitoring' => ['label' => 'Kondisi', 'route' => route('monitoring.index'), 'icon' => 'calendar'],
+                'scan' => ['label' => 'Scan QR', 'route' => route('scan'), 'icon' => 'scan'],
+            ];
+        @endphp
+        <nav class="fixed inset-x-4 bottom-[calc(0.85rem+env(safe-area-inset-bottom))] z-40 md:hidden print:hidden" aria-label="Navigasi Bawah Teknisi">
+            <div class="mx-auto max-w-sm rounded-full bg-white/95 backdrop-blur-md border border-gray-200/80 shadow-[0_12px_32px_rgba(15,23,42,0.12)] px-2.5 py-2 flex items-center justify-between gap-1">
+                @foreach ($teknisiBottomNav as $navKey => $navItem)
+                    @php
+                        $isBottomActive = $navKey === 'scan'
+                            ? request()->routeIs('scan')
+                            : ($activeNav === $navKey && ! request()->routeIs('scan') && ! request()->routeIs('notifikasi.*'));
+                    @endphp
+                    <a href="{{ $navItem['route'] }}" aria-label="{{ $navItem['label'] }}" class="inline-flex items-center justify-center rounded-full transition-all duration-200 active:scale-95 {{ $isBottomActive ? 'bg-[#1A1A1A] text-white px-4 py-2.5 gap-2 font-semibold shadow-sm' : 'text-gray-700 hover:text-[#111827] px-3.5 py-2.5' }}">
+                        <x-simas.icon :name="$navItem['icon']" class="w-5 h-5 shrink-0" />
+                        @if ($isBottomActive)
+                            <span class="text-[12.5px] leading-none whitespace-nowrap">{{ $navItem['label'] }}</span>
+                        @endif
+                    </a>
+                @endforeach
+            </div>
+        </nav>
+    @endif
 
     <script>
         (function () {
@@ -403,6 +425,8 @@
 
         // Global Modal Controller
         (function () {
+            let pendingConfirmForm = null;
+
             document.querySelectorAll('.simas-modal').forEach(m => {
                 if (m.parentElement !== document.body) {
                     document.body.appendChild(m);
@@ -428,9 +452,42 @@
                     m.classList.remove('flex');
                 });
                 document.body.classList.remove('overflow-hidden');
+                pendingConfirmForm = null;
             };
 
+            document.addEventListener('submit', (e) => {
+                const form = e.target.closest('form[data-confirm]');
+                if (!form || form.dataset.confirmed === '1') return;
+                e.preventDefault();
+                pendingConfirmForm = form;
+                const titleEl = document.getElementById('simasConfirmModal-title');
+                const msgEl = document.getElementById('simasConfirmMessage');
+                const okEl = document.getElementById('simasConfirmOk');
+                if (titleEl) titleEl.textContent = form.dataset.confirmTitle || 'Konfirmasi Hapus';
+                if (msgEl) msgEl.textContent = form.dataset.confirm || 'Yakin ingin melanjutkan tindakan ini?';
+                if (okEl) okEl.textContent = form.dataset.confirmOk || 'Ya, Hapus';
+                openModal('simasConfirmModal');
+            });
+
+            document.getElementById('simasConfirmOk')?.addEventListener('click', () => {
+                if (!pendingConfirmForm) return;
+                const formToSubmit = pendingConfirmForm;
+                formToSubmit.dataset.confirmed = '1';
+                closeAll();
+                formToSubmit.submit();
+            });
+
             document.addEventListener('click', (e) => {
+                const lbTrigger = e.target.closest('[data-lightbox-src]');
+                if (lbTrigger) {
+                    e.preventDefault();
+                    const lbImg = document.getElementById('simasLightboxImg');
+                    const lbCap = document.getElementById('simasLightboxCaption');
+                    if (lbImg) lbImg.src = lbTrigger.getAttribute('data-lightbox-src');
+                    if (lbCap) lbCap.textContent = lbTrigger.getAttribute('data-lightbox-caption') || '';
+                    openModal('simasImageLightbox');
+                    return;
+                }
                 const trigger = e.target.closest('[data-modal-open]');
                 if (trigger) {
                     e.preventDefault();
@@ -449,5 +506,21 @@
             });
         })();
     </script>
+
+    <x-simas.modal id="simasConfirmModal" title="Konfirmasi Hapus" maxWidth="max-w-md">
+        <div class="flex flex-col gap-4">
+            <p id="simasConfirmMessage" class="text-[13.5px] text-gray-600 leading-relaxed"></p>
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="button" id="simasConfirmOk" class="rounded-full bg-rose-600 px-5 py-2 text-[12.5px] font-medium text-white hover:bg-rose-700 transition">Ya, Hapus</button>
+            </div>
+        </div>
+    </x-simas.modal>
+    <x-simas.modal id="simasImageLightbox" title="Pratinjau Foto" maxWidth="max-w-3xl">
+        <div class="flex flex-col items-center gap-3">
+            <img id="simasLightboxImg" src="" alt="Pratinjau Foto" class="max-h-[72vh] w-auto rounded-2xl object-contain bg-[#F8F9FB] border border-gray-100" />
+            <p id="simasLightboxCaption" class="text-[12px] text-gray-500 text-center empty:hidden"></p>
+        </div>
+    </x-simas.modal>
 </body>
 </html>
