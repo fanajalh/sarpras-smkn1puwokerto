@@ -66,11 +66,11 @@
 <body class="min-h-screen w-full bg-[#F6F7F9] antialiased text-[#111827] font-sans">
     <div id="simasAppRoot" class="min-h-screen w-full px-4 py-4 md:px-7 md:py-5 {{ $isTeknisiOnly ? 'pb-24 md:pb-5' : '' }} flex flex-col">
         <!-- Top Floating Pill Header -->
-        <header class="flex flex-wrap items-center justify-between gap-4 {{ $isTeknisiOnly ? 'mb-4 md:mb-6' : 'mb-6' }} print:hidden">
-            <div class="flex items-center gap-3">
-                <a href="{{ $homeRoute }}" class="flex items-center gap-2.5 pl-1">
-                    <x-simas.logo size="w-9 h-9" />
-                    <span class="text-[18px] font-bold tracking-tight text-[#111827]">E-Sarpras</span>
+        <header class="flex items-center justify-between gap-2 sm:gap-4 {{ $isTeknisiOnly ? 'mb-4 md:mb-6' : 'mb-6' }} print:hidden">
+            <div class="flex items-center gap-2 min-w-0">
+                <a href="{{ $homeRoute }}" class="flex items-center gap-2 pl-0.5 min-w-0">
+                    <x-simas.logo size="w-8 h-8 sm:w-9 sm:h-9 shrink-0" />
+                    <span class="text-[15.5px] sm:text-[18px] font-bold tracking-tight text-[#111827] whitespace-nowrap truncate">E-Sarpras</span>
                 </a>
             </div>
 
@@ -85,8 +85,8 @@
                 @endforeach
             </nav>
 
-            <div class="flex items-center gap-2.5">
-                <div class="flex items-center gap-1 rounded-full bg-white p-1.5 shadow-[0_2px_8px_rgba(0,0,0,0.03)] border border-gray-100">
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <div class="flex items-center gap-0.5 sm:gap-1 rounded-full bg-white p-1 sm:p-1.5 shadow-[0_2px_8px_rgba(0,0,0,0.03)] border border-gray-100">
                     <a href="{{ route('scan') }}" class="flex h-8 w-8 items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 transition" title="Scan QR Aset & Ruang">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="10" x="7" y="7" rx="1"/></svg>
                     </a>
@@ -103,7 +103,7 @@
                     @endif
                 </div>
 
-                <a href="{{ route('profil') }}" class="flex items-center gap-2.5 rounded-full bg-white py-1.5 pl-1.5 pr-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.03)] border border-gray-100 hover:bg-gray-50 transition">
+                <a href="{{ route('profil') }}" class="flex items-center gap-2.5 rounded-full bg-white p-1 sm:py-1.5 sm:pl-1.5 sm:pr-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.03)] border border-gray-100 hover:bg-gray-50 transition">
                     <div class="flex h-8 w-8 items-center justify-center rounded-full bg-[#1A1A1A] text-xs font-semibold text-white">
                         {{ strtoupper(substr($userName, 0, 2)) }}
                     </div>
@@ -111,7 +111,7 @@
                         <div class="text-[12.5px] font-semibold text-gray-900">{{ $userName }}</div>
                         <div class="text-[10.5px] text-gray-400">{{ $userEmail }}</div>
                     </div>
-                    <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                    <svg class="hidden sm:block w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
                 </a>
 
                 <form action="{{ route('logout') }}" method="POST" class="md:hidden">
