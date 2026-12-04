@@ -412,7 +412,7 @@ class DashboardController extends Controller
             ->get();
 
         return view('pages.dashboard.pimpinan', [
-            'totalAssetValueCompact' => SimasFormat::rupiahCompact($totalAssetValue),
+            'totalAssetValueCompact' => SimasFormat::rupiah($totalAssetValue),
             'baikPercent' => $baikPercent,
             'baikAssets' => $baikAssets,
             'totalAssets' => $totalAssets,
