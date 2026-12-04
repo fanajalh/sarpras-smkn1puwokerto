@@ -45,7 +45,11 @@ class SimasIntegrationTest extends TestCase
             ->assertSee('Pelaporan Kerusakan Fasilitas')
             ->assertDontSee('Login Petugas');
         $this->get('/pelaporan')->assertOk()->assertSee('Pelaporan Kerusakan Fasilitas');
-        $this->get('/scan')->assertOk();
+        $this->get('/scan')
+            ->assertOk()
+            ->assertDontSee('Simulasi Scan')
+            ->assertDontSee('Proyektor Epson EB-X500')
+            ->assertSee('Belum ada QR atau kode yang dipindai');
 
         $asset = Asset::query()->where('inventory_code', 'AST-RPL-0042')->firstOrFail();
 
@@ -371,6 +375,7 @@ class SimasIntegrationTest extends TestCase
     public function test_budget_proposal_submission_and_principal_approval(): void
     {
         $waka = User::query()->where('email', 'waka.sarpras@smk.sch.id')->firstOrFail();
+        $operator = User::query()->where('email', 'operator.tu@smk.sch.id')->firstOrFail();
         $kepsek = User::query()->where('email', 'kepsek@smk.sch.id')->firstOrFail();
 
         $this->actingAs($waka)->post(route('anggaran.store'), [
@@ -384,6 +389,32 @@ class SimasIntegrationTest extends TestCase
         ])->assertRedirect(route('anggaran.index'));
 
         $proposal = BudgetProposal::query()->where('title', 'Pengadaan UPS Lab RPL')->firstOrFail();
+
+        // Waka Sarpras and Operator cannot review/decide budget proposals; only Kepala Sekolah can.
+        $this->actingAs($waka)->get(route('anggaran.index'))
+            ->assertOk()
+            ->assertDontSee('modalDecideAnggaran');
+        $this->actingAs($waka)->post(route('anggaran.decide', $proposal), [
+            'status' => 'disetujui',
+            'approved_amount' => 6000000,
+        ])->assertForbidden();
+        $this->actingAs($operator)->post(route('anggaran.decide', $proposal), [
+            'status' => 'ditolak',
+        ])->assertForbidden();
+
+        // Kepala Sekolah cannot submit a proposal via store, only review & decide.
+        $this->actingAs($kepsek)->post(route('anggaran.store'), [
+            'proposal_type' => 'pengadaan_baru',
+            'priority' => 'P2',
+            'title' => 'Usulan Tidak Sah Kepsek',
+            'volume' => 1,
+            'estimated_total_cost' => 1000000,
+            'planned_funding_source' => 'bos',
+        ])->assertForbidden();
+
+        $this->actingAs($kepsek)->get(route('anggaran.index'))
+            ->assertOk()
+            ->assertSee('modalDecideAnggaran');
 
         $this->actingAs($kepsek)->post(route('anggaran.decide', $proposal), [
             'status' => 'disetujui',
@@ -403,11 +434,20 @@ class SimasIntegrationTest extends TestCase
         $waka = User::query()->where('email', 'waka.sarpras@smk.sch.id')->firstOrFail();
         $this->actingAs($waka);
 
-        $this->get(route('laporan.pdf', ['type' => 'kib']))
+        $this->get(route('laporan.index'))
+            ->assertOk()
+            ->assertSee('Semua Tahun')
+            ->assertSee('Custom Tahun / Rentang');
+
+        $this->get(route('laporan.pdf', ['type' => 'kib', 'year' => '2026']))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
 
-        $this->get(route('laporan.excel', ['type' => 'dir']))
+        $this->get(route('laporan.pdf', ['type' => 'biaya', 'year_from' => '2024', 'year_to' => '2026']))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->get(route('laporan.excel', ['type' => 'dir', 'year_from' => '2025']))
             ->assertOk();
 
         $this->get(route('aset.cetak-qr', ['download' => 'pdf']))
@@ -417,11 +457,20 @@ class SimasIntegrationTest extends TestCase
 
     public function test_settings_audit_log_and_profile_pages_work(): void
     {
+        $this->assertSame('Asia/Jakarta', config('app.timezone'));
+
         $waka = User::query()->where('email', 'waka.sarpras@smk.sch.id')->firstOrFail();
+        $teknisi = User::query()->where('email', 'teknisi@smk.sch.id')->firstOrFail();
+
+        // Login activity for another role (Teknisi) is also logged
+        $this->post('/login', [
+            'identity' => $teknisi->email,
+            'password' => 'password',
+        ])->assertRedirect();
+
         $this->actingAs($waka);
 
         $this->get(route('pengaturan.index'))->assertOk();
-        $this->get(route('audit-log'))->assertOk();
         $this->get(route('profil'))->assertOk();
 
         $this->put(route('profil.update'), [
@@ -430,10 +479,27 @@ class SimasIntegrationTest extends TestCase
             'phone' => '081226001099',
         ])->assertRedirect();
 
+        $this->post(route('pengaturan.update'), [
+            'school_name' => 'SMK Negeri 1 Purwokerto',
+            'school_npsn' => '20301928',
+            'asset_code_prefix' => 'AST-SMK1-',
+        ])->assertRedirect();
+
         $this->assertDatabaseHas('users', [
             'id' => $waka->id,
             'name' => 'Arfan Pratama, S.T',
         ]);
+
+        $this->get(route('audit-log'))
+            ->assertOk()
+            ->assertSee('realtimeAuditClock')
+            ->assertSee('WIB')
+            ->assertSee('memperbarui profil sekolah')
+            ->assertSee('Hendra Teknisi');
+
+        $this->get(route('audit-log', ['role' => 'teknisi']))
+            ->assertOk()
+            ->assertSee('Hendra Teknisi');
     }
 
     public function test_asset_full_crud_with_photo_upload_update_and_delete(): void
@@ -495,6 +561,19 @@ class SimasIntegrationTest extends TestCase
     {
         $waka = User::query()->where('email', 'waka.sarpras@smk.sch.id')->firstOrFail();
         $this->actingAs($waka);
+
+        $this->from(route('pengaturan.index'))
+            ->followingRedirects()
+            ->post(route('pengaturan.users.store'), [
+                'name' => 'Teknisi Sandi Pendek',
+                'email' => 'pendek@smk.sch.id',
+                'role' => 'teknisi',
+                'password' => '12345',
+            ])
+            ->assertOk()
+            ->assertSee('Password minimal harus diisi 8 karakter.')
+            ->assertDontSee('validation.min.string')
+            ->assertSee("window.simasModal?.open('modalTambahUser')", false);
 
         $this->post(route('pengaturan.users.store'), [
             'name' => 'Teknisi Baru',

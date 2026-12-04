@@ -430,6 +430,11 @@
                 document.body.classList.remove('overflow-hidden');
             };
 
+            window.simasModal = {
+                open: openModal,
+                closeAll: closeAll,
+            };
+
             document.addEventListener('click', (e) => {
                 const trigger = e.target.closest('[data-modal-open]');
                 if (trigger) {

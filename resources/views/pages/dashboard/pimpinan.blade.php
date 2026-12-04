@@ -55,16 +55,18 @@
                     </div>
                     <div class="flex items-center gap-3">
                         <span class="text-[14px] font-bold text-gray-900 tabular-nums mr-2">{{ \App\Support\SimasFormat::rupiah($item->estimated_total_cost) }}</span>
-                        <button
-                            type="button"
-                            data-modal-open="modalApprovalKepsek"
-                            data-decide-url="{{ route('anggaran.decide', $item) }}"
-                            data-proposal-title="{{ $item->proposal_number }} — {{ $item->title }}"
-                            data-proposal-amount="{{ (int) $item->estimated_total_cost }}"
-                            class="approve-kepsek-btn rounded-full bg-[#1A1A1A] px-4 py-2 text-[12px] font-medium text-white hover:bg-black"
-                        >
-                            Tinjau &amp; Putuskan
-                        </button>
+                        @if (auth()->user()?->hasRole('kepala_sekolah'))
+                            <button
+                                type="button"
+                                data-modal-open="modalApprovalKepsek"
+                                data-decide-url="{{ route('anggaran.decide', $item) }}"
+                                data-proposal-title="{{ $item->proposal_number }} — {{ $item->title }}"
+                                data-proposal-amount="{{ (int) $item->estimated_total_cost }}"
+                                class="approve-kepsek-btn rounded-full bg-[#1A1A1A] px-4 py-2 text-[12px] font-medium text-white hover:bg-black"
+                            >
+                                Tinjau &amp; Putuskan
+                            </button>
+                        @endif
                     </div>
                 </div>
             @empty
@@ -75,42 +77,44 @@
         </div>
     </section>
 
-    <x-simas.modal id="modalApprovalKepsek" title="Keputusan Persetujuan Anggaran" subtitle="Keputusan akan langsung diteruskan ke Waka Sarpras & Bendahara">
-        <form id="kepsekDecisionForm" action="#" method="POST" class="flex flex-col gap-3.5">
-            @csrf
-            <div id="kepsekProposalBadge" class="rounded-xl bg-[#F8F9FB] px-3.5 py-2 text-[12px] font-semibold text-gray-800 border border-gray-100"></div>
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Keputusan</label>
-                    <select name="status" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        <option value="disetujui">Disetujui</option>
-                        <option value="direview">Perlu Revisi</option>
-                        <option value="ditolak">Ditolak</option>
-                    </select>
+    @if (auth()->user()?->hasRole('kepala_sekolah'))
+        <x-simas.modal id="modalApprovalKepsek" title="Keputusan Persetujuan Anggaran" subtitle="Keputusan akan langsung diteruskan ke Waka Sarpras & Bendahara">
+            <form id="kepsekDecisionForm" action="#" method="POST" class="flex flex-col gap-3.5">
+                @csrf
+                <div id="kepsekProposalBadge" class="rounded-xl bg-[#F8F9FB] px-3.5 py-2 text-[12px] font-semibold text-gray-800 border border-gray-100"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Keputusan</label>
+                        <select name="status" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                            <option value="disetujui">Disetujui</option>
+                            <option value="direview">Perlu Revisi</option>
+                            <option value="ditolak">Ditolak</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[12px] font-medium text-gray-600 mb-1">Nominal Disetujui (Rp)</label>
+                        <input id="kepsekAmountInput" type="number" name="approved_amount" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    </div>
                 </div>
                 <div>
-                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Nominal Disetujui (Rp)</label>
-                    <input id="kepsekAmountInput" type="number" name="approved_amount" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Catatan Pimpinan</label>
+                    <textarea rows="2" name="revision_notes" placeholder="Setuju, segera proses pengadaan melalui dana BOS..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
                 </div>
-            </div>
-            <div>
-                <label class="block text-[12px] font-medium text-gray-600 mb-1">Catatan Pimpinan</label>
-                <textarea rows="2" name="revision_notes" placeholder="Setuju, segera proses pengadaan melalui dana BOS..." class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]"></textarea>
-            </div>
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
-                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Keputusan</button>
-            </div>
-        </form>
-    </x-simas.modal>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                    <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Keputusan</button>
+                </div>
+            </form>
+        </x-simas.modal>
 
-    <script>
-        document.querySelectorAll('.approve-kepsek-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.getElementById('kepsekDecisionForm').action = btn.dataset.decideUrl;
-                document.getElementById('kepsekProposalBadge').textContent = btn.dataset.proposalTitle;
-                document.getElementById('kepsekAmountInput').value = btn.dataset.proposalAmount;
+        <script>
+            document.querySelectorAll('.approve-kepsek-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.getElementById('kepsekDecisionForm').action = btn.dataset.decideUrl;
+                    document.getElementById('kepsekProposalBadge').textContent = btn.dataset.proposalTitle;
+                    document.getElementById('kepsekAmountInput').value = btn.dataset.proposalAmount;
+                });
             });
-        });
-    </script>
+        </script>
+    @endif
 </x-simas.app-shell>

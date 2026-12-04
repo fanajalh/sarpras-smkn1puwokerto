@@ -7,6 +7,7 @@ use App\Models\DamageTicket;
 use App\Models\MaintenanceTask;
 use App\Models\Room;
 use App\Models\User;
+use App\Support\SimasFormat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -79,7 +80,7 @@ class NotificationController extends Controller
             $count += $taskQuery->count();
         }
 
-        if ($user->hasAnyRole(['kepala_sekolah', 'waka_sarpras'])) {
+        if ($user->hasRole('kepala_sekolah')) {
             $propQuery = BudgetProposal::query()->whereIn('status', ['diajukan', 'direview']);
             if ($readAt) {
                 $propQuery->whereRaw('COALESCE(updated_at, created_at) > ?', [$readAt]);
@@ -176,7 +177,7 @@ class NotificationController extends Controller
             }
         }
 
-        if ($user->hasAnyRole(['kepala_sekolah', 'waka_sarpras'])) {
+        if ($user->hasRole('kepala_sekolah')) {
             $proposals = BudgetProposal::query()
                 ->with('department')
                 ->whereIn('status', ['diajukan', 'direview'])
@@ -191,7 +192,7 @@ class NotificationController extends Controller
                     'category' => 'Persetujuan Anggaran',
                     'tone' => $p->priority === 'P1' ? 'rose' : 'amber',
                     'title' => "{$p->proposal_number} — {$p->title}",
-                    'body' => ($p->department?->name ?? '-').' • Estimasi '.\App\Support\SimasFormat::rupiah($p->estimated_total_cost).' • Menunggu keputusan.',
+                    'body' => ($p->department?->name ?? '-').' • Estimasi '.SimasFormat::rupiah($p->estimated_total_cost).' • Menunggu keputusan.',
                     'url' => $user->hasRole('kepala_sekolah') ? route('pimpinan.dashboard') : route('anggaran.index'),
                     'action_label' => 'Tinjau Usulan',
                     'time' => $ts,
@@ -205,4 +206,3 @@ class NotificationController extends Controller
             ->values();
     }
 }
-

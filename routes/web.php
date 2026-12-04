@@ -68,12 +68,20 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/laporan/export/pdf', [ReportController::class, 'exportPdf'])->middleware('throttle:heavy-export')->name('laporan.pdf');
         Route::get('/laporan/export/excel', [ReportController::class, 'exportExcel'])->middleware('throttle:heavy-export')->name('laporan.excel');
         Route::get('/anggaran', [BudgetProposalController::class, 'index'])->name('anggaran.index');
+    });
+
+    // Pengajuan Usulan Anggaran (Waka & Operator Sarpras)
+    Route::middleware('role:waka_sarpras|operator_sarpras')->group(function (): void {
         Route::post('/anggaran', [BudgetProposalController::class, 'store'])->name('anggaran.store');
     });
 
-    // Dashboard Pimpinan & Approval Anggaran
+    // Dashboard Pimpinan
     Route::middleware('role:kepala_sekolah|waka_sarpras')->group(function (): void {
         Route::get('/pimpinan/dashboard', [DashboardController::class, 'pimpinan'])->name('pimpinan.dashboard');
+    });
+
+    // Approval & Review Anggaran (Hanya Kepala Sekolah)
+    Route::middleware('role:kepala_sekolah')->group(function (): void {
         Route::post('/anggaran/{proposal}/decide', [BudgetProposalController::class, 'decide'])->whereNumber('proposal')->name('anggaran.decide');
     });
 

@@ -43,7 +43,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="pt-1">
+                <div class="pt-3 flex justify-end">
                     <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black transition">
                         Simpan Konfigurasi
                     </button>
@@ -123,30 +123,44 @@
     </div>
 
     <x-simas.modal id="modalTambahUser" title="Tambah Pengguna Baru" subtitle="Tetapkan role akses sesuai tugas di sekolah">
-        <form action="{{ route('pengaturan.users.store') }}" method="POST" class="flex flex-col gap-3.5">
+        <form id="createUserForm" action="{{ route('pengaturan.users.store') }}" method="POST" class="flex flex-col gap-3.5" novalidate>
             @csrf
+            <div id="createUserClientError" class="{{ $errors->createUser->any() ? '' : 'hidden ' }}rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[12px] text-rose-800">
+                <div class="font-semibold mb-0.5">Periksa kembali input Anda:</div>
+                <ul id="createUserErrorList" class="list-disc pl-4 space-y-0.5">
+                    @foreach ($errors->createUser->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Lengkap</label>
-                <input type="text" name="name" placeholder="Nama Guru / Staf / Teknisi" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                <input id="createUserName" type="text" name="name" value="{{ $errors->createUser->any() ? old('name') : '' }}" placeholder="Nama Guru / Staf / Teknisi" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Email</label>
-                    <input type="email" name="email" placeholder="nama@smk.sch.id" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input id="createUserEmail" type="email" name="email" value="{{ $errors->createUser->any() ? old('email') : '' }}" placeholder="nama@smk.sch.id" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Role Sistem</label>
+                    @php $createRoleOld = $errors->createUser->any() ? old('role', 'operator_sarpras') : 'operator_sarpras'; @endphp
                     <select name="role" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                        <option value="waka_sarpras">Waka Sarpras</option>
-                        <option value="operator_sarpras" selected>Operator Sarpras</option>
-                        <option value="teknisi">Teknisi</option>
-                        <option value="kepala_sekolah">Kepala Sekolah</option>
+                        <option value="waka_sarpras" @selected($createRoleOld === 'waka_sarpras')>Waka Sarpras</option>
+                        <option value="operator_sarpras" @selected($createRoleOld === 'operator_sarpras')>Operator Sarpras</option>
+                        <option value="teknisi" @selected($createRoleOld === 'teknisi')>Teknisi</option>
+                        <option value="kepala_sekolah" @selected($createRoleOld === 'kepala_sekolah')>Kepala Sekolah</option>
                     </select>
                 </div>
             </div>
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Kata Sandi Awal</label>
-                <input type="password" name="password" autocomplete="new-password" placeholder="Minimal 8 karakter" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                <input id="createUserPassword" type="password" name="password" autocomplete="new-password" placeholder="Minimal 8 karakter" class="w-full rounded-xl border {{ $errors->createUser->has('password') ? 'border-rose-400 bg-rose-50/40' : 'border-gray-200 bg-[#F8F9FB]' }} px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                <p id="createUserPasswordError" class="{{ $errors->createUser->has('password') ? '' : 'hidden ' }}text-[11px] font-medium text-rose-600 mt-1">
+                    {{ $errors->createUser->first('password') }}
+                </p>
+                <p class="text-[11px] text-gray-400 mt-1">Password wajib diisi minimal 8 karakter.</p>
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
@@ -156,39 +170,53 @@
     </x-simas.modal>
 
     <x-simas.modal id="modalEditUser" title="Edit Data Pengguna" subtitle="Perbarui nama, email, role, status akun, atau reset kata sandi">
-        <form id="editUserForm" action="#" method="POST" class="flex flex-col gap-3.5">
+        <form id="editUserForm" action="{{ $errors->editUser->any() ? old('_edit_action', '#') : '#' }}" method="POST" class="flex flex-col gap-3.5" novalidate>
             @csrf
             @method('PUT')
+            <input type="hidden" id="editUserActionHidden" name="_edit_action" value="{{ $errors->editUser->any() ? old('_edit_action', '') : '' }}" />
+            <div id="editUserClientError" class="{{ $errors->editUser->any() ? '' : 'hidden ' }}rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[12px] text-rose-800">
+                <div class="font-semibold mb-0.5">Periksa kembali input Anda:</div>
+                <ul id="editUserErrorList" class="list-disc pl-4 space-y-0.5">
+                    @foreach ($errors->editUser->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Lengkap</label>
-                <input id="editUserName" type="text" name="name" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                <input id="editUserName" type="text" name="name" value="{{ $errors->editUser->any() ? old('name') : '' }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Email</label>
-                    <input id="editUserEmail" type="email" name="email" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input id="editUserEmail" type="email" name="email" value="{{ $errors->editUser->any() ? old('email') : '' }}" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Role Sistem</label>
+                    @php $editRoleOld = $errors->editUser->any() ? old('role', 'operator_sarpras') : 'operator_sarpras'; @endphp
                     <select id="editUserRole" name="role" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                        <option value="waka_sarpras">Waka Sarpras</option>
-                        <option value="operator_sarpras">Operator Sarpras</option>
-                        <option value="teknisi">Teknisi</option>
-                        <option value="kepala_sekolah">Kepala Sekolah</option>
+                        <option value="waka_sarpras" @selected($editRoleOld === 'waka_sarpras')>Waka Sarpras</option>
+                        <option value="operator_sarpras" @selected($editRoleOld === 'operator_sarpras')>Operator Sarpras</option>
+                        <option value="teknisi" @selected($editRoleOld === 'teknisi')>Teknisi</option>
+                        <option value="kepala_sekolah" @selected($editRoleOld === 'kepala_sekolah')>Kepala Sekolah</option>
                     </select>
                 </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Status Akun</label>
+                    @php $editActiveOld = $errors->editUser->any() ? old('is_active', '1') : '1'; @endphp
                     <select id="editUserActive" name="is_active" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
-                        <option value="1">Aktif</option>
-                        <option value="0">Nonaktif</option>
+                        <option value="1" @selected((string) $editActiveOld === '1')>Aktif</option>
+                        <option value="0" @selected((string) $editActiveOld === '0')>Nonaktif</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Kata Sandi Baru (Opsional)</label>
-                    <input type="password" name="password" autocomplete="new-password" placeholder="Kosongkan jika tetap" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    <input id="editUserPassword" type="password" name="password" autocomplete="new-password" placeholder="Kosongkan jika tetap (min. 8 karakter)" class="w-full rounded-xl border {{ $errors->editUser->has('password') ? 'border-rose-400 bg-rose-50/40' : 'border-gray-200 bg-[#F8F9FB]' }} px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" />
+                    <p id="editUserPasswordError" class="{{ $errors->editUser->has('password') ? '' : 'hidden ' }}text-[11px] font-medium text-rose-600 mt-1">
+                        {{ $errors->editUser->first('password') }}
+                    </p>
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">
@@ -216,11 +244,16 @@
         (function () {
             document.querySelectorAll('.edit-user-btn').forEach((btn) => {
                 btn.addEventListener('click', () => {
-                    document.getElementById('editUserForm').action = btn.dataset.updateUrl;
+                    const url = btn.dataset.updateUrl || '';
+                    document.getElementById('editUserForm').action = url;
+                    document.getElementById('editUserActionHidden').value = url;
                     document.getElementById('editUserName').value = btn.dataset.userName || '';
                     document.getElementById('editUserEmail').value = btn.dataset.userEmail || '';
                     document.getElementById('editUserRole').value = btn.dataset.userRole || 'operator_sarpras';
                     document.getElementById('editUserActive').value = btn.dataset.userActive || '1';
+                    document.getElementById('editUserPassword').value = '';
+                    document.getElementById('editUserClientError')?.classList.add('hidden');
+                    document.getElementById('editUserPasswordError')?.classList.add('hidden');
                 });
             });
 
@@ -230,6 +263,87 @@
                     document.getElementById('deleteUserLabel').textContent = btn.dataset.userLabel || '';
                 });
             });
+
+            const renderErrors = (box, list, errors) => {
+                if (!box || !list) return;
+                list.innerHTML = '';
+                errors.forEach((msg) => {
+                    const li = document.createElement('li');
+                    li.textContent = msg;
+                    list.appendChild(li);
+                });
+                box.classList.toggle('hidden', errors.length === 0);
+            };
+
+            const createForm = document.getElementById('createUserForm');
+            createForm?.addEventListener('submit', (e) => {
+                const nameVal = (document.getElementById('createUserName')?.value || '').trim();
+                const emailVal = (document.getElementById('createUserEmail')?.value || '').trim();
+                const passEl = document.getElementById('createUserPassword');
+                const passVal = passEl?.value || '';
+                const passErrEl = document.getElementById('createUserPasswordError');
+                const errs = [];
+
+                if (!nameVal) errs.push('Nama lengkap wajib diisi.');
+                if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) errs.push('Format email tidak valid.');
+                if (passVal.length < 8) {
+                    const msg = 'Password minimal harus diisi 8 karakter.';
+                    errs.push(msg);
+                    if (passErrEl) {
+                        passErrEl.textContent = msg;
+                        passErrEl.classList.remove('hidden');
+                    }
+                    passEl?.classList.add('border-rose-400', 'bg-rose-50/40');
+                } else {
+                    passErrEl?.classList.add('hidden');
+                    passEl?.classList.remove('border-rose-400', 'bg-rose-50/40');
+                }
+
+                if (errs.length > 0) {
+                    e.preventDefault();
+                    renderErrors(document.getElementById('createUserClientError'), document.getElementById('createUserErrorList'), errs);
+                }
+            });
+
+            const editForm = document.getElementById('editUserForm');
+            editForm?.addEventListener('submit', (e) => {
+                const nameVal = (document.getElementById('editUserName')?.value || '').trim();
+                const emailVal = (document.getElementById('editUserEmail')?.value || '').trim();
+                const passEl = document.getElementById('editUserPassword');
+                const passVal = passEl?.value || '';
+                const passErrEl = document.getElementById('editUserPasswordError');
+                const errs = [];
+
+                if (!nameVal) errs.push('Nama lengkap wajib diisi.');
+                if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) errs.push('Format email tidak valid.');
+                if (passVal.length > 0 && passVal.length < 8) {
+                    const msg = 'Password baru minimal harus diisi 8 karakter.';
+                    errs.push(msg);
+                    if (passErrEl) {
+                        passErrEl.textContent = msg;
+                        passErrEl.classList.remove('hidden');
+                    }
+                    passEl?.classList.add('border-rose-400', 'bg-rose-50/40');
+                } else {
+                    passErrEl?.classList.add('hidden');
+                    passEl?.classList.remove('border-rose-400', 'bg-rose-50/40');
+                }
+
+                if (errs.length > 0) {
+                    e.preventDefault();
+                    renderErrors(document.getElementById('editUserClientError'), document.getElementById('editUserErrorList'), errs);
+                }
+            });
+
+            @if ($errors->createUser->any())
+                document.addEventListener('DOMContentLoaded', () => {
+                    window.simasModal?.open('modalTambahUser');
+                });
+            @elseif ($errors->editUser->any())
+                document.addEventListener('DOMContentLoaded', () => {
+                    window.simasModal?.open('modalEditUser');
+                });
+            @endif
         })();
     </script>
 </x-simas.app-shell>

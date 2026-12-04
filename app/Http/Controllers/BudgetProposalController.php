@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Asset;
 use App\Models\BudgetProposal;
 use App\Models\Department;
-use App\Models\Room;
 use App\Support\SimasFormat;
 use App\Support\SimasLookup;
 use Illuminate\Http\RedirectResponse;
@@ -85,6 +83,8 @@ class BudgetProposalController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ?? false, 403, 'Hanya Waka Sarpras atau Operator Sarpras yang dapat mengajukan usulan anggaran.');
+
         $validated = $request->validate([
             'proposal_type' => ['required', 'in:pengadaan_baru,rehabilitasi_ruang,penggantian_aset'],
             'priority' => ['required', 'in:P1,P2,P3'],
@@ -130,6 +130,8 @@ class BudgetProposalController extends Controller
 
     public function decide(Request $request, BudgetProposal $proposal): RedirectResponse
     {
+        abort_unless($request->user()?->hasRole('kepala_sekolah') ?? false, 403, 'Hanya Kepala Sekolah yang berwenang melakukan review dan keputusan anggaran.');
+
         $validated = $request->validate([
             'status' => ['required', 'in:direview,disetujui,ditolak,direalisasikan'],
             'approved_amount' => ['nullable', 'numeric', 'min:0'],

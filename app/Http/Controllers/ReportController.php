@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Exports\SarprasReportExport;
 use App\Models\Asset;
+use App\Models\BudgetProposal;
 use App\Models\DamageTicket;
 use App\Models\MonitoringPeriod;
 use App\Models\Room;
 use App\Models\Setting;
 use App\Support\SimasFormat;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -22,6 +24,20 @@ class ReportController extends Controller
     public function index(): View
     {
         $periods = MonitoringPeriod::query()->latest('start_date')->get();
+
+        $availableYears = collect([(int) date('Y')])
+            ->merge(Asset::query()->selectRaw('DISTINCT procurement_year')->pluck('procurement_year'))
+            ->merge(DamageTicket::query()->whereNotNull('reported_at')->selectRaw('DISTINCT YEAR(reported_at) as yr')->pluck('yr'))
+            ->merge(BudgetProposal::query()->selectRaw('DISTINCT fiscal_year')->pluck('fiscal_year'))
+            ->merge($periods->flatMap(fn (MonitoringPeriod $p): array => [
+                $p->start_date?->year,
+                $p->end_date?->year,
+            ]))
+            ->filter(fn ($year): bool => is_numeric($year) && (int) $year >= 1990 && (int) $year <= 2100)
+            ->map(fn ($year): int => (int) $year)
+            ->unique()
+            ->sortDesc()
+            ->values();
 
         $fundingTotals = Asset::query()
             ->where('status', '!=', 'afkir')
@@ -65,7 +81,7 @@ class ReportController extends Controller
                 'cost' => SimasFormat::rupiah($row->total_cost),
             ]);
 
-        return view('pages.keuangan.laporan', compact('periods', 'fundingBreakdown', 'topDamagedRooms'));
+        return view('pages.keuangan.laporan', compact('periods', 'availableYears', 'fundingBreakdown', 'topDamagedRooms'));
     }
 
     public function exportPdf(Request $request): Response
@@ -82,12 +98,22 @@ class ReportController extends Controller
             'schoolAddress' => Setting::getValue('school_address', 'Jl. Dr. Soeparno No. 29 Purwokerto'),
         ])->setPaper('a4', 'landscape');
 
+        activity('Laporan')
+            ->causedBy($request->user())
+            ->event('export_pdf')
+            ->log(($request->user()?->name ?? 'Pengguna').' mengunduh PDF '.$reportData['title']);
+
         return $pdf->download($reportData['filename'].'.pdf');
     }
 
     public function exportExcel(Request $request): BinaryFileResponse
     {
         $reportData = $this->buildReportData($request);
+
+        activity('Laporan')
+            ->causedBy($request->user())
+            ->event('export_excel')
+            ->log(($request->user()?->name ?? 'Pengguna').' mengunduh Excel '.$reportData['title']);
 
         return Excel::download(
             new SarprasReportExport($reportData['rows'], $reportData['headings'], $reportData['title']),
@@ -102,9 +128,19 @@ class ReportController extends Controller
     {
         $type = (string) $request->query('type', 'kib');
         $funding = (string) $request->query('funding_source', '');
+        $yearFilter = $this->resolveYearRange($request);
+        $yearFrom = $yearFilter['from'];
+        $yearTo = $yearFilter['to'];
 
         if ($type === 'dir') {
-            $roomsQuery = Room::query()->with(['building:id,name', 'picUser:id,name'])->withCount('assets')->orderBy('code');
+            $roomsQuery = Room::query()
+                ->with(['building:id,name', 'picUser:id,name'])
+                ->withCount(['assets' => function ($query) use ($yearFrom, $yearTo): void {
+                    if ($yearFrom !== null && $yearTo !== null) {
+                        $query->whereBetween('procurement_year', [$yearFrom, $yearTo]);
+                    }
+                }])
+                ->orderBy('code');
             if ($pdfLimit !== null) {
                 $roomsQuery->limit($pdfLimit);
             }
@@ -121,8 +157,8 @@ class ReportController extends Controller
 
             return [
                 'title' => 'Daftar Inventaris Ruangan (DIR)',
-                'subtitle' => 'Dicetak pada '.now()->translatedFormat('d F Y H:i'),
-                'filename' => 'laporan-dir-simas-'.date('Ymd'),
+                'subtitle' => 'Filter Periode: '.$yearFilter['label'].' • Dicetak '.now()->translatedFormat('d F Y H:i'),
+                'filename' => 'laporan-dir-simas'.$yearFilter['suffix'].'-'.date('Ymd'),
                 'headings' => ['Kode Ruang', 'Nama Ruangan', 'Gedung & Lantai', 'Jenis', 'Penanggung Jawab', 'Total Aset', 'Kelayakan'],
                 'rows' => $rows,
             ];
@@ -130,6 +166,12 @@ class ReportController extends Controller
 
         if ($type === 'biaya') {
             $ticketsQuery = DamageTicket::query()->with(['room:id,name', 'reporter:id,name', 'maintenanceTask:damage_ticket_id,assignee_type,technician_id,vendor_name,total_cost'])->latest('reported_at');
+            if ($yearFrom !== null && $yearTo !== null) {
+                $ticketsQuery->whereBetween('reported_at', [
+                    Carbon::create($yearFrom, 1, 1)->startOfDay(),
+                    Carbon::create($yearTo, 12, 31)->endOfDay(),
+                ]);
+            }
             if ($pdfLimit !== null) {
                 $ticketsQuery->limit($pdfLimit);
             }
@@ -147,8 +189,8 @@ class ReportController extends Controller
 
             return [
                 'title' => 'Rekap Biaya Pemeliharaan & Perbaikan',
-                'subtitle' => 'Dicetak pada '.now()->translatedFormat('d F Y H:i'),
-                'filename' => 'laporan-biaya-pemeliharaan-'.date('Ymd'),
+                'subtitle' => 'Filter Periode: '.$yearFilter['label'].' • Dicetak '.now()->translatedFormat('d F Y H:i'),
+                'filename' => 'laporan-biaya-pemeliharaan'.$yearFilter['suffix'].'-'.date('Ymd'),
                 'headings' => ['Kode Tiket', 'Judul Kerusakan', 'Ruangan', 'Pelapor', 'Urgensi', 'Status', 'Teknisi/Vendor', 'Total Biaya'],
                 'rows' => $rows,
             ];
@@ -157,6 +199,9 @@ class ReportController extends Controller
         $assetsQuery = Asset::query()->with(['category:id,name', 'room:id,name'])->orderBy('inventory_code');
         if ($funding !== '') {
             $assetsQuery->where('funding_source', $funding);
+        }
+        if ($yearFrom !== null && $yearTo !== null) {
+            $assetsQuery->whereBetween('procurement_year', [$yearFrom, $yearTo]);
         }
         if ($pdfLimit !== null) {
             $assetsQuery->limit($pdfLimit);
@@ -176,10 +221,71 @@ class ReportController extends Controller
 
         return [
             'title' => $type === 'kondisi' ? 'Rekap Kondisi Aset Sekolah' : 'Kartu Inventaris Barang (KIB)',
-            'subtitle' => 'Filter Sumber Dana: '.($funding !== '' ? strtoupper($funding) : 'Semua'),
-            'filename' => 'laporan-kib-simas-'.date('Ymd'),
+            'subtitle' => 'Periode: '.$yearFilter['label'].' • Sumber Dana: '.($funding !== '' ? strtoupper($funding) : 'Semua'),
+            'filename' => ($type === 'kondisi' ? 'laporan-kondisi-simas' : 'laporan-kib-simas').$yearFilter['suffix'].'-'.date('Ymd'),
             'headings' => ['Kode Aset', 'Nama Barang', 'Kategori', 'Ruangan', 'Sumber Dana', 'Tahun', 'Nilai Perolehan', 'Kondisi'],
             'rows' => $rows,
         ];
+    }
+
+    /**
+     * @return array{from: ?int, to: ?int, label: string, suffix: string}
+     */
+    private function resolveYearRange(Request $request): array
+    {
+        $singleYear = $this->sanitizeYear($request->query('year'));
+        if ($singleYear !== null) {
+            return [
+                'from' => $singleYear,
+                'to' => $singleYear,
+                'label' => 'Tahun '.$singleYear,
+                'suffix' => '-'.$singleYear,
+            ];
+        }
+
+        $yearFrom = $this->sanitizeYear($request->query('year_from'));
+        $yearTo = $this->sanitizeYear($request->query('year_to'));
+
+        if ($yearFrom === null && $yearTo === null) {
+            return [
+                'from' => null,
+                'to' => null,
+                'label' => 'Semua Tahun',
+                'suffix' => '',
+            ];
+        }
+
+        $from = $yearFrom ?? $yearTo;
+        $to = $yearTo ?? $yearFrom;
+
+        if ($from > $to) {
+            [$from, $to] = [$to, $from];
+        }
+
+        $label = $from === $to ? 'Tahun '.$from : "Tahun {$from} - {$to}";
+        $suffix = $from === $to ? '-'.$from : "-{$from}-{$to}";
+
+        return [
+            'from' => $from,
+            'to' => $to,
+            'label' => $label,
+            'suffix' => $suffix,
+        ];
+    }
+
+    private function sanitizeYear(mixed $raw): ?int
+    {
+        if (! is_scalar($raw)) {
+            return null;
+        }
+
+        $value = trim((string) $raw);
+        if (! preg_match('/^\d{4}$/', $value)) {
+            return null;
+        }
+
+        $year = (int) $value;
+
+        return ($year >= 1990 && $year <= 2100) ? $year : null;
     }
 }
