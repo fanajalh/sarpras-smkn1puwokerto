@@ -90,13 +90,9 @@ class AuthController extends Controller
             'email' => ['required', 'email'],
         ]);
 
-        $status = Password::sendResetLink(['email' => $validated['email']]);
+        Password::sendResetLink(['email' => $validated['email']]);
 
-        if ($status === Password::RESET_LINK_SENT) {
-            return back()->with('success', 'Tautan atur ulang kata sandi telah dikirim ke email Anda (cek log mail pada mode lokal).');
-        }
-
-        return back()->withErrors(['email' => 'Email tidak ditemukan atau gagal mengirim tautan reset.']);
+        return back()->with('success', 'Jika email terdaftar pada sistem, tautan atur ulang kata sandi telah dikirimkan.');
     }
 
     public function showResetPassword(Request $request, ?string $token = null): View

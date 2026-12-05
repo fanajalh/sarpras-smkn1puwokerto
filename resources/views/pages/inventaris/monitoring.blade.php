@@ -400,23 +400,30 @@
                     if (titleEl) titleEl.textContent = `Detail Pemeriksaan — ${data.room_name || ''}`;
                     if (!bodyEl) return;
 
-                    const fmtCond = (c) => ({ baik: 'Baik', rusak_ringan: 'Rusak Ringan', rusak_berat: 'Rusak Berat', hilang: 'Hilang', layak: 'Layak', perlu_perhatian: 'Perhatian' }[c] || c || '-');
+                    const escHtml = (val) => String(val ?? '').replace(/[&<>"']/g, (ch) => ({
+                        '&': '&amp;',
+                        '<': '&lt;',
+                        '>': '&gt;',
+                        '"': '&quot;',
+                        "'": '&#39;',
+                    }[ch]));
+                    const fmtCond = (c) => ({ baik: 'Baik', rusak_ringan: 'Rusak Ringan', rusak_berat: 'Rusak Berat', hilang: 'Hilang', layak: 'Layak', perlu_perhatian: 'Perhatian' }[c] || escHtml(c) || '-');
                     const pillCls = (c) => c === 'baik' || c === 'layak' ? 'bg-emerald-50 text-emerald-700' : (c === 'rusak_ringan' || c === 'perlu_perhatian' ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700');
 
                     let html = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">';
                     html += `<div class="rounded-2xl bg-[#F8F9FB] border border-gray-100 p-3.5">
                         <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-1">Pemeriksaan Sebelumnya</div>
-                        ${data.previous ? `<div class="flex items-center justify-between"><span class="text-[18px] font-bold text-gray-900">${data.previous.score}%</span><span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${pillCls(data.previous.status)}">${fmtCond(data.previous.status)}</span></div><div class="text-[11px] text-gray-500 mt-1">${data.previous.checked_at} • ${data.previous.checker}</div>` : '<p class="text-[12px] text-gray-400">Belum ada data sebelumnya.</p>'}
+                        ${data.previous ? `<div class="flex items-center justify-between"><span class="text-[18px] font-bold text-gray-900">${escHtml(data.previous.score)}%</span><span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${pillCls(data.previous.status)}">${fmtCond(data.previous.status)}</span></div><div class="text-[11px] text-gray-500 mt-1">${escHtml(data.previous.checked_at)} • ${escHtml(data.previous.checker)}</div>` : '<p class="text-[12px] text-gray-400">Belum ada data sebelumnya.</p>'}
                     </div>`;
                     html += `<div class="rounded-2xl bg-[#F8F9FB] border border-gray-200 p-3.5">
                         <div class="text-[11px] font-semibold uppercase tracking-wider text-[#F05A28] mb-1">Pemeriksaan Saat Ini</div>
-                        ${data.current ? `<div class="flex items-center justify-between"><span class="text-[18px] font-bold text-gray-900">${data.current.score}%</span><span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${pillCls(data.current.status)}">${fmtCond(data.current.status)}</span></div><div class="text-[11px] text-gray-500 mt-1">${data.current.checked_at} • ${data.current.checker}</div>${data.current.notes ? `<p class="text-[11.5px] text-gray-600 mt-1.5">${data.current.notes}</p>` : ''}` : '<p class="text-[12px] text-gray-400">Belum diperiksa pada periode aktif.</p>'}
+                        ${data.current ? `<div class="flex items-center justify-between"><span class="text-[18px] font-bold text-gray-900">${escHtml(data.current.score)}%</span><span class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${pillCls(data.current.status)}">${fmtCond(data.current.status)}</span></div><div class="text-[11px] text-gray-500 mt-1">${escHtml(data.current.checked_at)} • ${escHtml(data.current.checker)}</div>${data.current.notes ? `<p class="text-[11.5px] text-gray-600 mt-1.5">${escHtml(data.current.notes)}</p>` : ''}` : '<p class="text-[12px] text-gray-400">Belum diperiksa pada periode aktif.</p>'}
                     </div></div>`;
 
                     if (data.current?.components?.length) {
                         html += `<div><div class="text-[12px] font-semibold text-gray-800 mb-2">Rincian Komponen Ruangan</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">`;
                         data.current.components.forEach(c => {
-                            html += `<div class="flex items-center justify-between rounded-xl bg-[#F8F9FB] px-3 py-2 border border-gray-100"><span class="text-gray-700">${c.name}</span><span class="rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${pillCls(c.condition)}">${fmtCond(c.condition)}</span></div>`;
+                            html += `<div class="flex items-center justify-between rounded-xl bg-[#F8F9FB] px-3 py-2 border border-gray-100"><span class="text-gray-700">${escHtml(c.name)}</span><span class="rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${pillCls(c.condition)}">${fmtCond(c.condition)}</span></div>`;
                         });
                         html += '</div></div>';
                     }
@@ -424,7 +431,8 @@
                     if (data.current?.photos?.length) {
                         html += `<div><div class="text-[12px] font-semibold text-gray-800 mb-2">Foto Dokumentasi (${data.current.photos.length})</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">`;
                         data.current.photos.forEach((src, i) => {
-                            html += `<button type="button" data-lightbox-src="${src}" data-lightbox-caption="${data.room_name} — Foto ${i + 1}" class="block rounded-xl overflow-hidden border border-gray-200 cursor-zoom-in"><img src="${src}" class="w-full h-24 object-cover hover:opacity-95" /></button>`;
+                            const safeSrc = escHtml(src);
+                            html += `<button type="button" data-lightbox-src="${safeSrc}" data-lightbox-caption="${escHtml(data.room_name)} — Foto ${i + 1}" class="block rounded-xl overflow-hidden border border-gray-200 cursor-zoom-in"><img src="${safeSrc}" class="w-full h-24 object-cover hover:opacity-95" /></button>`;
                         });
                         html += '</div></div>';
                     }
@@ -432,7 +440,7 @@
                     if (data.asset_checks?.length) {
                         html += `<div><div class="text-[12px] font-semibold text-gray-800 mb-2">Pemeriksaan Aset di Ruangan (${data.asset_checks.length})</div><div class="flex flex-col gap-1.5">`;
                         data.asset_checks.forEach(ac => {
-                            html += `<div class="flex items-center justify-between gap-2 rounded-xl bg-[#F8F9FB] px-3 py-2 border border-gray-100"><div class="min-w-0"><span class="font-semibold text-gray-900">${ac.code}</span> <span class="text-gray-600">${ac.name}</span></div><span class="shrink-0 inline-flex items-center gap-1 text-[11px] font-medium text-gray-700">${fmtCond(ac.prev)} <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg> <strong class="${ac.degraded ? 'text-rose-600' : 'text-emerald-700'}">${fmtCond(ac.curr)}</strong></span></div>`;
+                            html += `<div class="flex items-center justify-between gap-2 rounded-xl bg-[#F8F9FB] px-3 py-2 border border-gray-100"><div class="min-w-0"><span class="font-semibold text-gray-900">${escHtml(ac.code)}</span> <span class="text-gray-600">${escHtml(ac.name)}</span></div><span class="shrink-0 inline-flex items-center gap-1 text-[11px] font-medium text-gray-700">${fmtCond(ac.prev)} <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg> <strong class="${ac.degraded ? 'text-rose-600' : 'text-emerald-700'}">${fmtCond(ac.curr)}</strong></span></div>`;
                         });
                         html += '</div></div>';
                     }

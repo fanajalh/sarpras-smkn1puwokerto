@@ -56,12 +56,6 @@ Route::middleware('auth')->group(function (): void {
     // Denah Sekolah (Akses seluruh pengguna terautentikasi)
     Route::get('/denah', [LocationController::class, 'denah'])->name('denah.index');
 
-    // Simpan Tiket Perbaikan (Admin/Petugas Terautentikasi)
-    Route::post('/perbaikan', [MaintenanceController::class, 'store'])->name('perbaikan.store');
-
-    // Detail Aset Default (untuk petugas)
-    Route::get('/aset/detail', [AssetController::class, 'show'])->name('aset.detail');
-
     // Overview Dashboard (Waka, Operator, Kepala Sekolah)
     Route::middleware('role:waka_sarpras|operator_sarpras|kepala_sekolah')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -114,6 +108,7 @@ Route::middleware('auth')->group(function (): void {
         Route::delete('/lokasi/ruangan/{room}', [LocationController::class, 'destroyRoom'])->whereNumber('room')->name('lokasi.ruangan.destroy');
 
         Route::get('/aset', [AssetController::class, 'index'])->name('aset.index');
+        Route::get('/aset/detail', [AssetController::class, 'show'])->name('aset.detail');
         Route::get('/aset/tambah', [AssetController::class, 'create'])->name('aset.create');
         Route::post('/aset', [AssetController::class, 'store'])->name('aset.store');
         Route::get('/aset/{asset}/edit', [AssetController::class, 'edit'])->whereNumber('asset')->name('aset.edit');
@@ -124,16 +119,17 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/aset/cetak-qr', [AssetController::class, 'printQr'])->middleware('throttle:heavy-export')->name('aset.cetak-qr');
 
         Route::get('/laporan-masuk', [MaintenanceController::class, 'laporanMasuk'])->name('laporan-masuk.index');
+        Route::get('/perbaikan', [MaintenanceController::class, 'index'])->name('perbaikan.index');
         Route::get('/perbaikan/buat', [MaintenanceController::class, 'create'])->name('perbaikan.create');
+        Route::post('/perbaikan', [MaintenanceController::class, 'store'])->middleware('throttle:public-report')->name('perbaikan.store');
         Route::post('/perbaikan/{ticket}/kelola', [MaintenanceController::class, 'manage'])->whereNumber('ticket')->name('perbaikan.manage');
     });
 
-    // Monitoring & Lihat/Detail Perbaikan (Teknisi hanya bisa lihat tugasnya & update via teknisi.tasks.update)
+    // Monitoring & Detail Perbaikan (Teknisi hanya bisa melihat detail tiket tugasnya sendiri)
     Route::middleware('role:waka_sarpras|operator_sarpras|teknisi')->group(function (): void {
         Route::get('/monitoring', [MonitoringController::class, 'index'])->name('monitoring.index');
         Route::post('/monitoring', [MonitoringController::class, 'store'])->name('monitoring.store');
 
-        Route::get('/perbaikan', [MaintenanceController::class, 'index'])->name('perbaikan.index');
         Route::get('/perbaikan/detail', [MaintenanceController::class, 'show'])->name('perbaikan.detail');
         Route::get('/perbaikan/{ticket}', [MaintenanceController::class, 'show'])->whereNumber('ticket')->name('perbaikan.show');
     });

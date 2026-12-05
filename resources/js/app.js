@@ -367,7 +367,15 @@ window.Html5Qrcode = Html5Qrcode;
 
                 const meta = document.createElement('div');
                 meta.className = 'min-w-0';
-                meta.innerHTML = `<div class="text-[11px] font-medium text-gray-800 truncate" title="${file.name}">${file.name}</div><div class="text-[10px] text-gray-400 tabular-nums">${(file.size / 1024).toFixed(0)} KB</div>`;
+                const nameLine = document.createElement('div');
+                nameLine.className = 'text-[11px] font-medium text-gray-800 truncate';
+                nameLine.title = file.name;
+                nameLine.textContent = file.name;
+                const sizeLine = document.createElement('div');
+                sizeLine.className = 'text-[10px] text-gray-400 tabular-nums';
+                sizeLine.textContent = `${(file.size / 1024).toFixed(0)} KB`;
+                meta.appendChild(nameLine);
+                meta.appendChild(sizeLine);
 
                 const actions = document.createElement('div');
                 actions.className = 'flex items-center gap-1 shrink-0';

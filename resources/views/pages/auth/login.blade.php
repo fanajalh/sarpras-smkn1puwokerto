@@ -39,7 +39,7 @@
             @csrf
             <div>
                 <label class="block text-[12px] font-medium text-gray-700 mb-1.5">Email / NIP</label>
-                <input type="text" name="identity" value="{{ old('identity', 'waka.sarpras@smk.sch.id') }}" placeholder="nama@smk.sch.id atau NIP" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
+                <input type="text" name="identity" value="{{ old('identity') }}" placeholder="nama@smk.sch.id atau NIP" autocomplete="username" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-4 py-2.5 text-[13px] text-gray-900 focus:outline-none focus:border-[#1A1A1A]" required />
             </div>
             <div>
                 <label class="block text-[12px] font-medium text-gray-700 mb-1.5">Kata Sandi</label>
