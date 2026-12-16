@@ -6,8 +6,11 @@ use App\Models\MonitoringPeriod;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\SimasLookup;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -15,9 +18,13 @@ use Spatie\Activitylog\Models\Activity;
 
 class SettingController extends Controller
 {
+    /** @var list<string> */
+    private const VALID_ROLES = ['waka_sarpras', 'operator_sarpras', 'teknisi', 'kepala_sekolah'];
+
     public function index(Request $request): View
     {
-        $roleFilter = trim((string) $request->query('role', ''));
+        $rawRoleFilter = trim((string) $request->query('role', ''));
+        $roleFilter = in_array($rawRoleFilter, self::VALID_ROLES, true) ? $rawRoleFilter : '';
 
         $settings = [
             'school_name' => Setting::getValue('school_name', 'SMK Negeri 1 Purwokerto'),
@@ -123,7 +130,7 @@ class SettingController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', 'in:waka_sarpras,operator_sarpras,teknisi,kepala_sekolah'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', 'min:8', 'max:255'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -147,6 +154,12 @@ class SettingController extends Controller
         $user->assignRole($validated['role']);
         SimasLookup::flush();
 
+        activity('Pengaturan')
+            ->causedBy($request->user())
+            ->performedOn($user)
+            ->event('user_created')
+            ->log(($request->user()?->name ?? 'Waka Sarpras').' menambahkan akun '.$user->name.' ('.$user->email.') dengan role '.$validated['role']);
+
         return back()->with('success', 'Pengguna '.$user->name.' berhasil ditambahkan.');
     }
 
@@ -157,7 +170,7 @@ class SettingController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['required', 'in:waka_sarpras,operator_sarpras,teknisi,kepala_sekolah'],
             'is_active' => ['required', 'boolean'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', 'string', 'min:8', 'max:255'],
         ], [
             'name.required' => 'Nama lengkap wajib diisi.',
             'email.required' => 'Email wajib diisi.',
@@ -177,19 +190,50 @@ class SettingController extends Controller
             }
         }
 
+        $oldRole = $user->getRoleNames()->first() ?? '-';
+        $wasActive = (bool) $user->is_active;
+        $newActive = (bool) $validated['is_active'];
+        $passwordChanged = ! empty($validated['password']);
+
         $updates = [
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'is_active' => (bool) $validated['is_active'],
+            'is_active' => $newActive,
         ];
 
-        if (! empty($validated['password'])) {
+        if ($passwordChanged) {
             $updates['password'] = $validated['password'];
         }
 
         $user->update($updates);
         $user->syncRoles([$validated['role']]);
+
+        if (! $newActive || $passwordChanged || $oldRole !== $validated['role']) {
+            $user->forceFill(['remember_token' => Str::random(60)])->save();
+        }
+
+        if ((! $newActive || $passwordChanged) && $user->id !== $request->user()?->id) {
+            $this->purgeUserSessions($user);
+        }
+
         SimasLookup::flush();
+
+        $changes = [];
+        if ($oldRole !== $validated['role']) {
+            $changes[] = "role {$oldRole} -> {$validated['role']}";
+        }
+        if ($wasActive !== $newActive) {
+            $changes[] = $newActive ? 'diaktifkan' : 'dinonaktifkan';
+        }
+        if ($passwordChanged) {
+            $changes[] = 'kata sandi direset';
+        }
+
+        activity('Pengaturan')
+            ->causedBy($request->user())
+            ->performedOn($user)
+            ->event('user_updated')
+            ->log(($request->user()?->name ?? 'Waka Sarpras').' memperbarui akun '.$user->name.(! empty($changes) ? ' ('.implode(', ', $changes).')' : ''));
 
         return back()->with('success', 'Data pengguna '.$user->name.' berhasil diperbarui.');
     }
@@ -200,19 +244,42 @@ class SettingController extends Controller
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
         }
 
+        if ($user->hasRole('waka_sarpras') && User::role('waka_sarpras')->where('is_active', true)->whereKeyNot($user->id)->doesntExist()) {
+            return back()->with('error', 'Tidak dapat menghapus satu-satunya akun Waka Sarpras yang aktif.');
+        }
+
         $name = $user->name;
+        $email = $user->email;
+        $this->purgeUserSessions($user);
+        $user->forceFill(['is_active' => false, 'remember_token' => Str::random(60)])->save();
         $user->delete();
         SimasLookup::flush();
+
+        activity('Pengaturan')
+            ->causedBy($request->user())
+            ->event('user_deleted')
+            ->log(($request->user()?->name ?? 'Waka Sarpras').' menghapus akun '.$name.' ('.$email.')');
 
         return back()->with('success', 'Pengguna '.$name.' berhasil dihapus.');
     }
 
+    private function purgeUserSessions(User $user): void
+    {
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->delete();
+        }
+    }
+
     public function auditLog(Request $request): View
     {
-        $module = trim((string) $request->query('module', ''));
-        $role = trim((string) $request->query('role', ''));
-        $date = trim((string) $request->query('date', ''));
-        $search = trim((string) $request->query('search', ''));
+        $module = Str::limit(trim((string) $request->query('module', '')), 80, '');
+        $rawRole = trim((string) $request->query('role', ''));
+        $role = ($rawRole === 'sistem' || in_array($rawRole, self::VALID_ROLES, true)) ? $rawRole : '';
+        $rawDate = trim((string) $request->query('date', ''));
+        $date = (preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDate) && Carbon::canBeCreatedFromFormat($rawDate, 'Y-m-d')) ? $rawDate : '';
+        $search = Str::limit(trim((string) $request->query('search', '')), 100, '');
 
         $logsQuery = Activity::query()
             ->with(['causer.roles'])
@@ -236,15 +303,24 @@ class SettingController extends Controller
         }
 
         if ($search !== '') {
-            $logsQuery->where(function ($query) use ($search): void {
-                $query->where('description', 'like', "%{$search}%")
-                    ->orWhere('log_name', 'like', "%{$search}%")
-                    ->orWhereHas('causer', fn ($c) => $c->where('name', 'like', "%{$search}%"));
+            $escapedSearch = addcslashes($search, '%_\\');
+            $logsQuery->where(function ($query) use ($escapedSearch): void {
+                $query->where('description', 'like', "%{$escapedSearch}%")
+                    ->orWhere('log_name', 'like', "%{$escapedSearch}%")
+                    ->orWhereHas('causer', fn ($c) => $c->where('name', 'like', "%{$escapedSearch}%"));
             });
         }
 
         $logs = $logsQuery->paginate(20)->withQueryString();
-        $modules = Activity::query()->select('log_name')->distinct()->pluck('log_name')->filter()->values();
+        $modules = collect(Cache::remember('simas.audit.modules', 120, function (): array {
+            return Activity::query()
+                ->select('log_name')
+                ->distinct()
+                ->pluck('log_name')
+                ->filter()
+                ->values()
+                ->all();
+        }));
 
         return view('pages.sistem.audit-log', compact('logs', 'modules', 'module', 'role', 'date', 'search'));
     }

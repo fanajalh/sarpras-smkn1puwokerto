@@ -431,6 +431,7 @@
                     if (data.current?.photos?.length) {
                         html += `<div><div class="text-[12px] font-semibold text-gray-800 mb-2">Foto Dokumentasi (${data.current.photos.length})</div><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">`;
                         data.current.photos.forEach((src, i) => {
+                            if (typeof src !== 'string' || !/^(\/|https?:\/\/)/.test(src)) return;
                             const safeSrc = escHtml(src);
                             html += `<button type="button" data-lightbox-src="${safeSrc}" data-lightbox-caption="${escHtml(data.room_name)} — Foto ${i + 1}" class="block rounded-xl overflow-hidden border border-gray-200 cursor-zoom-in"><img src="${safeSrc}" class="w-full h-24 object-cover hover:opacity-95" /></button>`;
                         });

@@ -22,7 +22,7 @@ Terdapat 4 role terautentikasi + akses publik tanpa login:
 ## 3. Peta Fungsi Kode (Controllers, Models, Support)
 
 ### Controllers (`app/Http/Controllers/`)
-- `AuthController.php`: Login, logout, redirect home sesuai role (`homeRouteFor`), lupa & reset password.
+- `AuthController.php`: Login, logout, redirect home sesuai role (`homeRouteFor`). Reset password dikelola terpusat oleh Waka Sarpras melalui `SettingController`.
 - `DashboardController.php`: Dashboard Waka/Operator (`index`), Dashboard Pimpinan (`pimpinan`), Dashboard Teknisi & update progres tugas (`teknisi`, `updateTeknisiTask`).
 - `LocationController.php`: Master gedung & ruangan (`index`, `storeBuilding`, `storeRoom`) serta **Denah Sekolah** interaktif (`denah`).
 - `AssetController.php`: Daftar aset terkelompok batch/set & satuan (`index`), tambah/edit/hapus (`create`, `store`, `edit`, `update`, `destroy`), pecah unit set (`split`), mutasi lokasi/kondisi (`mutate`), detail & scan QR (`show`, `scan`, `scanLookup`), cetak label QR (`printQr`).
@@ -45,7 +45,7 @@ Terdapat 4 role terautentikasi + akses publik tanpa login:
 - `app/Support/SimasLookup.php`: Query lookup ringan untuk dropdown (`activeRooms`, `activeCategories`, `activeDepartments`, `activeUsers`, `activeTechnicians`, `assetOptions`, `damagedAssetOptions`).
   - **Penting:** Cache wajib menyimpan **plain `array`** (`->toBase()->get()->map(...)`) lalu di-hydrate via `$modelClass::hydrate($rows)` karena `config/cache.php` mengaktifkan `'serializable_classes' => false`. Jangan pernah cache `Eloquent\Collection` langsung agar tidak kena `__PHP_Incomplete_Class`.
 - `app/Models/Setting.php`: Cache pengaturan aplikasi berbentuk `array` (`Setting::flushCache()` saat update).
-- `app/Providers/AppServiceProvider.php`: Rate limiter (`login`, `password-reset`, `public-report`, `scan-lookup`, `heavy-export`).
+- `app/Providers/AppServiceProvider.php`: Rate limiter (`login`, `password-update`, `public-report`, `public-read`, `scan-lookup`, `heavy-export`, `admin-mutation`).
 - `routes/web.php`: Semua parameter numerik wajib dijaga `->whereNumber(...)` dan endpoint sensitif wajib di dalam middleware `role:...` & `throttle:...`.
 
 ---

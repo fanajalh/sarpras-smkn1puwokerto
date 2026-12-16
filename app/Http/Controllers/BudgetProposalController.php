@@ -8,6 +8,7 @@ use App\Support\SimasFormat;
 use App\Support\SimasLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class BudgetProposalController extends Controller
@@ -114,6 +115,8 @@ class BudgetProposalController extends Controller
             'status' => 'diajukan',
         ]);
 
+        NotificationController::bumpCacheVersion();
+
         return redirect()->route('anggaran.index')->with('success', 'Usulan '.$proposal->proposal_number.' berhasil diajukan.');
     }
 
@@ -121,8 +124,8 @@ class BudgetProposalController extends Controller
     {
         abort_unless($request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ?? false, 403, 'Hanya Waka Sarpras atau Operator Sarpras yang dapat mengubah usulan anggaran.');
 
-        if ($proposal->status === 'direalisasikan') {
-            return back()->with('error', 'Usulan yang sudah direalisasikan tidak dapat diubah.');
+        if (in_array($proposal->status, ['disetujui', 'direalisasikan'], true)) {
+            return back()->with('error', 'Usulan yang sudah disetujui atau direalisasikan tidak dapat diubah.');
         }
 
         $validated = $this->validateProposal($request);
@@ -144,6 +147,8 @@ class BudgetProposalController extends Controller
             'priority' => $validated['priority'],
         ]);
 
+        NotificationController::bumpCacheVersion();
+
         return back()->with('success', 'Usulan '.$proposal->proposal_number.' berhasil diperbarui.');
     }
 
@@ -151,12 +156,14 @@ class BudgetProposalController extends Controller
     {
         abort_unless($request->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ?? false, 403, 'Hanya Waka Sarpras atau Operator Sarpras yang dapat menghapus usulan anggaran.');
 
-        if ($proposal->status === 'direalisasikan') {
-            return back()->with('error', 'Usulan yang sudah direalisasikan tidak dapat dihapus.');
+        if (in_array($proposal->status, ['disetujui', 'direalisasikan'], true)) {
+            return back()->with('error', 'Usulan yang sudah disetujui atau direalisasikan tidak dapat dihapus.');
         }
 
         $number = $proposal->proposal_number;
         $proposal->delete();
+
+        NotificationController::bumpCacheVersion();
 
         return back()->with('success', 'Usulan '.$number.' berhasil dihapus.');
     }
@@ -173,8 +180,8 @@ class BudgetProposalController extends Controller
             'volume' => ['required', 'numeric', 'min:1'],
             'estimated_total_cost' => ['required', 'numeric', 'min:0'],
             'planned_funding_source' => ['required', 'in:bos,apbd,komite,hibah,lainnya'],
-            'department_id' => ['nullable', 'exists:departments,id'],
-            'room_id' => ['nullable', 'exists:rooms,id'],
+            'department_id' => ['nullable', Rule::exists('departments', 'id')->where('is_active', true)],
+            'room_id' => ['nullable', Rule::exists('rooms', 'id')->where('is_active', true)],
             'asset_id' => ['nullable', 'exists:assets,id'],
             'description' => ['nullable', 'string', 'max:2000'],
         ]);
@@ -183,6 +190,10 @@ class BudgetProposalController extends Controller
     public function decide(Request $request, BudgetProposal $proposal): RedirectResponse
     {
         abort_unless($request->user()?->hasRole('kepala_sekolah') ?? false, 403, 'Hanya Kepala Sekolah yang berwenang melakukan review dan keputusan anggaran.');
+
+        if ($proposal->status === 'direalisasikan') {
+            return back()->with('error', 'Usulan yang sudah direalisasikan tidak dapat diubah keputusannya.');
+        }
 
         $validated = $request->validate([
             'status' => ['required', 'in:direview,disetujui,ditolak,direalisasikan'],
@@ -222,6 +233,14 @@ class BudgetProposalController extends Controller
 
         $proposal->update($updates);
 
+        activity('Anggaran')
+            ->causedBy($user)
+            ->performedOn($proposal)
+            ->event('decided')
+            ->log($user->name.' menetapkan keputusan "'.$proposal->statusLabel().'" pada usulan '.$proposal->proposal_number);
+
+        NotificationController::bumpCacheVersion();
+
         return back()->with('success', 'Keputusan untuk usulan '.$proposal->proposal_number.' berhasil disimpan.');
     }
 
@@ -238,6 +257,14 @@ class BudgetProposalController extends Controller
             'realized_at' => now(),
             'approved_amount' => $proposal->approved_amount ?? $proposal->estimated_total_cost,
         ]);
+
+        activity('Anggaran')
+            ->causedBy($request->user())
+            ->performedOn($proposal)
+            ->event('realized')
+            ->log(($request->user()?->name ?? 'Waka Sarpras').' menandai realisasi usulan '.$proposal->proposal_number);
+
+        NotificationController::bumpCacheVersion();
 
         return back()->with('success', 'Usulan '.$proposal->proposal_number.' berhasil ditandai direalisasikan.');
     }

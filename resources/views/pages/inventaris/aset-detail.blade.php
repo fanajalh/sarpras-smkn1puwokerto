@@ -1,9 +1,17 @@
 <x-simas.app-shell title="Detail Aset — E-Sarpras" active-nav="aset">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
-            <a href="{{ route('aset.index') }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900">
+            @php
+                $detailBackUrl = ($isStaffAdmin ?? false)
+                    ? route('aset.index')
+                    : (($isPureTeknisi ?? false) ? route('teknisi.dashboard') : route('pimpinan.dashboard'));
+                $detailBackLabel = ($isStaffAdmin ?? false)
+                    ? 'Kembali ke Daftar Aset'
+                    : (($isPureTeknisi ?? false) ? 'Kembali ke Tugas Saya' : 'Kembali ke Ringkasan');
+            @endphp
+            <a href="{{ $detailBackUrl }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900">
                 <x-simas.icon name="arrow-left" class="w-3.5 h-3.5" />
-                <span>Kembali ke Daftar Aset</span>
+                <span>{{ $detailBackLabel }}</span>
             </a>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight mt-1">{{ $asset->name }}</h1>
         </div>
@@ -65,7 +73,9 @@
                 <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Merek / SN</span><span class="font-semibold text-gray-900">{{ trim(($asset->brand ?? '-').' / '.($asset->serial_number ?? '-')) }}</span></div>
                 <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Sumber Dana</span><span class="font-semibold text-gray-900">{{ $asset->fundingSourceLabel() }}</span></div>
                 <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Tahun Beli / Pengadaan</span><span class="font-semibold text-gray-900 tabular-nums">{{ $asset->procurement_year ?? '-' }}</span></div>
-                <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Nilai Perolehan</span><span class="font-semibold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah($asset->acquisition_cost) }}</span></div>
+                @if ($canViewFinancials ?? false)
+                    <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Nilai Perolehan</span><span class="font-semibold text-gray-900 tabular-nums">{{ \App\Support\SimasFormat::rupiah($asset->acquisition_cost) }}</span></div>
+                @endif
                 <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Unit Pemilik</span><span class="font-semibold text-gray-900">{{ $asset->department?->name ?? '-' }}</span></div>
                 <div class="flex justify-between py-2 border-b border-gray-100"><span class="text-gray-500">Diinput Oleh</span><span class="font-semibold text-gray-900">{{ $asset->creator?->name ?? 'Sistem / Impor Awal' }}</span></div>
                 <div class="flex justify-between py-2"><span class="text-gray-500">Tanggal Input</span><span class="font-semibold text-gray-900 tabular-nums">{{ $asset->created_at?->translatedFormat('d M Y, H:i') ?? '-' }}</span></div>
@@ -84,7 +94,9 @@
                                 <th class="py-2.5 px-2">Pelapor</th>
                                 <th class="py-2.5 px-2">Tgl Rusak</th>
                                 <th class="py-2.5 px-2">Tgl Diperbaiki</th>
-                                <th class="py-2.5 px-2">Biaya Servis</th>
+                                @if ($canViewFinancials ?? false)
+                                    <th class="py-2.5 px-2">Biaya Servis</th>
+                                @endif
                                 <th class="py-2.5 pr-3 rounded-r-xl text-right">Status</th>
                             </tr>
                         </thead>
@@ -92,20 +104,26 @@
                             @forelse ($asset->damageTickets as $ticket)
                                 <tr>
                                     <td class="py-2.5 pl-3 pr-2">
-                                        <a href="{{ route('perbaikan.show', $ticket) }}" class="font-semibold text-gray-900 hover:text-[#F05A28]">{{ $ticket->ticket_number }}</a>
+                                        @if ($canViewTicketDetails ?? false)
+                                            <a href="{{ route('perbaikan.show', $ticket) }}" class="font-semibold text-gray-900 hover:text-[#F05A28]">{{ $ticket->ticket_number }}</a>
+                                        @else
+                                            <span class="font-semibold text-gray-900">{{ $ticket->ticket_number }}</span>
+                                        @endif
                                         <div class="text-[11.5px] text-gray-600">{{ $ticket->title }}</div>
                                     </td>
                                     <td class="py-2.5 px-2 text-gray-700">{{ $ticket->reporterDisplayName() }}</td>
                                     <td class="py-2.5 px-2 text-gray-600 tabular-nums whitespace-nowrap">{{ $ticket->reported_at?->translatedFormat('d M Y H:i') ?? '-' }}</td>
                                     <td class="py-2.5 px-2 text-gray-600 tabular-nums whitespace-nowrap">{{ $ticket->completed_at?->translatedFormat('d M Y H:i') ?? 'Belum selesai' }}</td>
-                                    <td class="py-2.5 px-2 font-semibold text-gray-900 tabular-nums whitespace-nowrap">{{ \App\Support\SimasFormat::rupiah($ticket->maintenanceTask?->total_cost ?? 0) }}</td>
+                                    @if ($canViewFinancials ?? false)
+                                        <td class="py-2.5 px-2 font-semibold text-gray-900 tabular-nums whitespace-nowrap">{{ \App\Support\SimasFormat::rupiah($ticket->maintenanceTask?->total_cost ?? 0) }}</td>
+                                    @endif
                                     <td class="py-2.5 pr-3 text-right">
                                         <span class="rounded-full bg-[#F3F4F6] px-2.5 py-0.5 text-[11px] font-medium text-gray-800">{{ $ticket->statusLabel() }}</span>
                                     </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="py-5 text-center text-gray-400">Belum ada laporan kerusakan untuk unit ini.</td>
+                                    <td colspan="{{ ($canViewFinancials ?? false) ? 6 : 5 }}" class="py-5 text-center text-gray-400">Belum ada laporan kerusakan untuk unit ini.</td>
                                 </tr>
                             @endforelse
                         </tbody>

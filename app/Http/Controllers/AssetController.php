@@ -28,8 +28,8 @@ class AssetController extends Controller
         $roomId = $request->query('room_id');
         $fundingSource = $request->query('funding_source');
         $condition = $request->query('condition');
-        $batch = trim((string) $request->query('batch', ''));
-        $search = trim((string) $request->query('search', ''));
+        $batch = Str::limit(trim((string) $request->query('batch', '')), 80, '');
+        $search = Str::limit(trim((string) $request->query('search', '')), 100, '');
 
         $assetsQuery = Asset::query()
             ->with(['category', 'room.building', 'department'])
@@ -52,12 +52,13 @@ class AssetController extends Controller
         }
 
         if ($search !== '') {
-            $assetsQuery->where(function ($query) use ($search): void {
-                $query->where('inventory_code', 'like', "%{$search}%")
-                    ->orWhere('batch_code', 'like', "%{$search}%")
-                    ->orWhere('name', 'like', "%{$search}%")
-                    ->orWhere('brand', 'like', "%{$search}%")
-                    ->orWhere('serial_number', 'like', "%{$search}%");
+            $escapedSearch = addcslashes($search, '%_\\');
+            $assetsQuery->where(function ($query) use ($escapedSearch): void {
+                $query->where('inventory_code', 'like', "%{$escapedSearch}%")
+                    ->orWhere('batch_code', 'like', "%{$escapedSearch}%")
+                    ->orWhere('name', 'like', "%{$escapedSearch}%")
+                    ->orWhere('brand', 'like', "%{$escapedSearch}%")
+                    ->orWhere('serial_number', 'like', "%{$escapedSearch}%");
             });
         }
 
@@ -203,18 +204,18 @@ class AssetController extends Controller
             'inventory_code' => ['nullable', 'string', 'max:60', 'unique:assets,inventory_code'],
             'name' => ['required', 'string', 'max:255'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:200'],
-            'category_id' => ['required', 'exists:categories,id'],
-            'room_id' => ['required', 'exists:rooms,id'],
-            'department_id' => ['nullable', 'exists:departments,id'],
+            'category_id' => ['required', Rule::exists('categories', 'id')->where('is_active', true)],
+            'room_id' => ['required', Rule::exists('rooms', 'id')->where('is_active', true)],
+            'department_id' => ['nullable', Rule::exists('departments', 'id')->where('is_active', true)],
             'initial_condition' => ['required', 'in:baik,rusak_ringan,rusak_berat,hilang'],
             'funding_source' => ['required', 'in:bos,apbd,komite,hibah,lainnya'],
             'procurement_year' => ['required', 'integer', 'min:1990', 'max:'.((int) date('Y') + 1)],
             'acquisition_cost' => ['required', 'numeric', 'min:0'],
             'brand' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
             'photos' => ['nullable', 'array', 'max:5'],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
         ], [
             'inventory_code.unique' => 'Kode inventaris sudah digunakan.',
         ]);
@@ -251,6 +252,8 @@ class AssetController extends Controller
                 'photo_paths' => $photoPaths ?: null,
                 'created_by' => $request->user()?->id,
             ]);
+
+            SimasLookup::flushAssets();
 
             return redirect()->route('aset.show', $asset)->with('success', 'Aset '.$asset->inventory_code.' berhasil ditambahkan.');
         }
@@ -297,6 +300,8 @@ class AssetController extends Controller
             }
         });
 
+        SimasLookup::flushAssets();
+
         return redirect()
             ->route('aset.cetak-qr', ['batch' => $batchCode])
             ->with('success', "Berhasil menambahkan {$quantity} unit {$validated['name']} dengan kode QR unik per unit.");
@@ -317,9 +322,9 @@ class AssetController extends Controller
             'brand' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
             'photos' => ['nullable', 'array', 'max:5'],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
             'remove_photo' => ['nullable', 'boolean'],
             'remove_photos' => ['nullable', 'array'],
             'remove_photos.*' => ['string'],
@@ -334,7 +339,17 @@ class AssetController extends Controller
         }
         foreach ($removeList as $delPath) {
             if (in_array($delPath, $currentPaths, true)) {
-                Storage::disk('public')->delete($delPath);
+                $sharedByOtherAsset = Asset::query()
+                    ->whereKeyNot($asset->id)
+                    ->where(function ($query) use ($delPath): void {
+                        $query->where('photo_path', $delPath)
+                            ->orWhereJsonContains('photo_paths', $delPath);
+                    })
+                    ->exists();
+
+                if (! $sharedByOtherAsset) {
+                    Storage::disk('public')->delete($delPath);
+                }
             }
         }
         $remainingPaths = array_values(array_diff($currentPaths, $removeList));
@@ -369,6 +384,8 @@ class AssetController extends Controller
             'photo_paths' => $remainingPaths ?: null,
         ]);
 
+        SimasLookup::flushAssets();
+
         $redirectTarget = $request->input('from') === 'index'
             ? route('aset.index')
             : route('aset.show', $asset);
@@ -380,6 +397,7 @@ class AssetController extends Controller
     {
         $code = $asset->inventory_code;
         $asset->delete();
+        SimasLookup::flushAssets();
 
         return redirect()->route('aset.index')->with('success', 'Aset '.$code.' berhasil dihapus.');
     }
@@ -410,6 +428,13 @@ class AssetController extends Controller
             return view('pages.publik.qr-asset', compact('asset', 'publicTimeline'));
         }
 
+        $user = $request->user();
+        $isStaffAdmin = $user->hasAnyRole(['waka_sarpras', 'operator_sarpras']);
+        $isKepsek = $user->hasRole('kepala_sekolah');
+        $isPureTeknisi = $user->hasRole('teknisi') && ! $isStaffAdmin && ! $isKepsek;
+        $canViewFinancials = $isStaffAdmin || $isKepsek;
+        $canViewTicketDetails = $isStaffAdmin || $isPureTeknisi;
+
         $asset->load([
             'category',
             'room.building',
@@ -420,12 +445,16 @@ class AssetController extends Controller
             'mutations.receivedUser',
             'assetChecks.monitoringPeriod',
             'assetChecks.checker',
-            'damageTickets.reporter',
-            'damageTickets.maintenanceTask',
+            'damageTickets' => function ($query) use ($isPureTeknisi, $user): void {
+                $query->with(['reporter', 'maintenanceTask'])->latest('reported_at');
+                if ($isPureTeknisi) {
+                    $query->whereHas('maintenanceTask', fn ($tq) => $tq->where('technician_id', $user->id));
+                }
+            },
         ]);
 
-        $rooms = Room::query()->where('is_active', true)->orderBy('name')->get();
-        $users = User::query()->where('is_active', true)->orderBy('name')->get();
+        $rooms = $isStaffAdmin ? SimasLookup::activeRooms() : collect();
+        $users = $isStaffAdmin ? SimasLookup::activeUsers() : collect();
         $batchCount = $asset->batch_code
             ? Asset::query()->where('batch_code', $asset->batch_code)->count()
             : 1;
@@ -466,17 +495,28 @@ class AssetController extends Controller
 
         $timeline = $timeline->sortByDesc('date')->values();
 
-        return view('pages.inventaris.aset-detail', compact('asset', 'qrSvg', 'timeline', 'rooms', 'users', 'batchCount'));
+        return view('pages.inventaris.aset-detail', compact(
+            'asset',
+            'qrSvg',
+            'timeline',
+            'rooms',
+            'users',
+            'batchCount',
+            'isStaffAdmin',
+            'isPureTeknisi',
+            'canViewFinancials',
+            'canViewTicketDetails',
+        ));
     }
 
     public function mutate(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'asset_id' => ['required', 'exists:assets,id'],
-            'to_room_id' => ['required', 'exists:rooms,id'],
+            'to_room_id' => ['required', Rule::exists('rooms', 'id')->where('is_active', true)],
             'mutation_date' => ['required', 'date'],
             'reason' => ['required', 'string', 'max:1000'],
-            'received_by' => ['nullable', 'exists:users,id'],
+            'received_by' => ['nullable', Rule::exists('users', 'id')->where('is_active', true)],
         ]);
 
         $asset = Asset::query()->findOrFail($validated['asset_id']);
@@ -503,6 +543,8 @@ class AssetController extends Controller
                 'department_id' => $targetRoom?->department_id ?? $asset->department_id,
             ]);
         });
+
+        SimasLookup::flushAssets();
 
         return back()->with('success', 'Mutasi aset '.$asset->inventory_code.' berhasil diproses.');
     }
@@ -573,6 +615,8 @@ class AssetController extends Controller
             }
         });
 
+        SimasLookup::flushAssets();
+
         return redirect()
             ->route('aset.cetak-qr', ['batch' => $batchCode])
             ->with('success', "Berhasil memecah menjadi {$quantity} unit dengan kode QR unik per unit.");
@@ -583,7 +627,7 @@ class AssetController extends Controller
         $roomId = $request->query('room_id');
         $batchCode = trim((string) $request->query('batch', ''));
         $assetId = $request->query('asset_id');
-        $rooms = Room::query()->where('is_active', true)->orderBy('name')->get();
+        $rooms = SimasLookup::activeRooms();
         $selectedRoom = ! empty($roomId) ? $rooms->firstWhere('id', (int) $roomId) : null;
         $roomDoorQrSvg = ($selectedRoom && $batchCode === '' && empty($assetId))
             ? (string) QrCode::size(72)->margin(0)->generate(route('pelaporan', ['room_id' => $selectedRoom->id]))
@@ -647,7 +691,7 @@ class AssetController extends Controller
 
     public function scanLookup(Request $request): JsonResponse
     {
-        $rawCode = trim((string) $request->query('code', ''));
+        $rawCode = Str::limit(trim((string) $request->query('code', '')), 255, '');
 
         if ($rawCode === '') {
             return response()->json(['found' => false, 'message' => 'Masukkan kode inventaris atau scan QR.'], 422);
@@ -688,15 +732,19 @@ class AssetController extends Controller
         $room = null;
         if (preg_match('/room_id=(\d+)/', $rawCode, $roomMatches)) {
             $room = Room::query()
+                ->where('is_active', true)
                 ->with(['building', 'picUser'])
                 ->withCount('assets')
                 ->find($roomMatches[1]);
         } else {
             $room = Room::query()
+                ->where('is_active', true)
                 ->with(['building', 'picUser'])
                 ->withCount('assets')
-                ->where('code', $rawCode)
-                ->orWhere('qr_token', $rawCode)
+                ->where(function ($query) use ($rawCode): void {
+                    $query->where('code', $rawCode)
+                        ->orWhere('qr_token', $rawCode);
+                })
                 ->first();
         }
 
@@ -722,6 +770,6 @@ class AssetController extends Controller
             ]);
         }
 
-        return response()->json(['found' => false, 'message' => 'Kode QR / inventaris "'.$rawCode.'" tidak ditemukan.'], 404);
+        return response()->json(['found' => false, 'message' => 'Kode QR / inventaris "'.Str::limit($rawCode, 80).'" tidak ditemukan.'], 404);
     }
 }

@@ -11,6 +11,7 @@ use App\Support\SimasLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class MonitoringController extends Controller
@@ -47,12 +48,26 @@ class MonitoringController extends Controller
             : 0;
         $progressPercent = $totalRooms > 0 ? (int) round(($checkedRoomsCount / $totalRooms) * 100) : 0;
 
-        $tetapBaikCount = $activePeriod
-            ? AssetCheck::query()->where('monitoring_period_id', $activePeriod->id)->where('condition', 'baik')->count()
-            : Asset::query()->where('current_condition', 'baik')->count();
-        $turunKondisiCount = $activePeriod
-            ? AssetCheck::query()->where('monitoring_period_id', $activePeriod->id)->where('is_degraded', true)->where('condition', '!=', 'hilang')->count()
-            : Asset::query()->whereIn('current_condition', ['rusak_ringan', 'rusak_berat'])->count();
+        if ($activePeriod) {
+            $assetCheckStats = AssetCheck::query()
+                ->where('monitoring_period_id', $activePeriod->id)
+                ->selectRaw("
+                    SUM(CASE WHEN `condition` = 'baik' THEN 1 ELSE 0 END) as tetap_baik,
+                    SUM(CASE WHEN is_degraded = 1 AND `condition` != 'hilang' THEN 1 ELSE 0 END) as turun_kondisi
+                ")
+                ->first();
+            $tetapBaikCount = (int) ($assetCheckStats?->tetap_baik ?? 0);
+            $turunKondisiCount = (int) ($assetCheckStats?->turun_kondisi ?? 0);
+        } else {
+            $assetCondStats = Asset::query()
+                ->selectRaw("
+                    SUM(CASE WHEN current_condition = 'baik' THEN 1 ELSE 0 END) as tetap_baik,
+                    SUM(CASE WHEN current_condition IN ('rusak_ringan', 'rusak_berat') THEN 1 ELSE 0 END) as turun_kondisi
+                ")
+                ->first();
+            $tetapBaikCount = (int) ($assetCondStats?->tetap_baik ?? 0);
+            $turunKondisiCount = (int) ($assetCondStats?->turun_kondisi ?? 0);
+        }
         $hilangAfkirCount = Asset::query()->where(function ($q): void {
             $q->where('current_condition', 'hilang')->orWhere('status', 'afkir');
         })->count();
@@ -76,7 +91,7 @@ class MonitoringController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'room_id' => ['required', 'exists:rooms,id'],
+            'room_id' => ['required', Rule::exists('rooms', 'id')->where('is_active', true)],
             'check_target' => ['required', 'in:room,asset'],
             'asset_id' => ['nullable', 'exists:assets,id'],
             'result_status' => ['required', 'in:layak,perhatian,rusak_berat'],
@@ -92,9 +107,9 @@ class MonitoringController extends Controller
             'extra_components.*.name' => ['required', 'string', 'max:80'],
             'extra_components.*.condition' => ['required', 'in:baik,rusak_ringan,rusak_berat'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
             'photos' => ['nullable', 'array', 'max:5'],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
         ]);
 
         $period = MonitoringPeriod::query()->where('status', 'aktif')->latest('start_date')->first();
@@ -218,6 +233,9 @@ class MonitoringController extends Controller
                 'last_feasibility_status' => $feasibilityStatus,
             ]);
         });
+
+        SimasLookup::flushAssets();
+        NotificationController::bumpCacheVersion();
 
         return redirect()->route('monitoring.index')->with('success', 'Hasil pemeriksaan monitoring berhasil disimpan.');
     }

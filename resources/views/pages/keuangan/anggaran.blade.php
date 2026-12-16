@@ -122,7 +122,7 @@
                                         </form>
                                     @endif
 
-                                    @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) && $p->status !== 'direalisasikan')
+                                    @if (auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) && ! in_array($p->status, ['disetujui', 'direalisasikan'], true))
                                         <button
                                             type="button"
                                             data-modal-open="modalEditAnggaran"

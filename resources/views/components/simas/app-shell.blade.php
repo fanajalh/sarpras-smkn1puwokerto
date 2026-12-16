@@ -18,14 +18,12 @@
     };
 
     $readAtRaw = session('notifications_read_at');
-    $unreadNotifCount = \App\Http\Controllers\NotificationController::unreadCountFor(
+    $navCounts = \App\Http\Controllers\NotificationController::navbarCountsFor(
         $authUser,
         $readAtRaw ? \Illuminate\Support\Carbon::parse($readAtRaw) : null,
     );
-
-    $incomingReportCount = $isWakaOrOperator
-        ? \App\Models\DamageTicket::query()->where('status', 'dilaporkan')->count()
-        : 0;
+    $unreadNotifCount = $navCounts['unread'];
+    $incomingReportCount = $navCounts['incoming_reports'];
     $isLaporanMasukRoute = request()->routeIs('laporan-masuk.index') || ($activeNav === 'perbaikan' && request('status') === 'dilaporkan');
 
     $allNavItems = [

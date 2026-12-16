@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\SimasLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -17,7 +18,7 @@ class LocationController extends Controller
     public function index(Request $request): View
     {
         $buildingId = $request->query('building_id');
-        $search = trim((string) $request->query('search', ''));
+        $search = Str::limit(trim((string) $request->query('search', '')), 100, '');
 
         $buildings = Building::query()
             ->where('is_active', true)
@@ -36,10 +37,11 @@ class LocationController extends Controller
         }
 
         if ($search !== '') {
-            $roomsQuery->where(function ($query) use ($search): void {
-                $query->where('code', 'like', "%{$search}%")
-                    ->orWhere('name', 'like', "%{$search}%")
-                    ->orWhereHas('picUser', fn ($u) => $u->where('name', 'like', "%{$search}%"));
+            $escapedSearch = addcslashes($search, '%_\\');
+            $roomsQuery->where(function ($query) use ($escapedSearch): void {
+                $query->where('code', 'like', "%{$escapedSearch}%")
+                    ->orWhere('name', 'like', "%{$escapedSearch}%")
+                    ->orWhereHas('picUser', fn ($u) => $u->where('name', 'like', "%{$escapedSearch}%"));
             });
         }
 
@@ -133,6 +135,7 @@ class LocationController extends Controller
             'is_active' => true,
         ]);
         SimasLookup::flush();
+        NotificationController::bumpCacheVersion();
 
         return redirect()->route('lokasi.index')->with('success', 'Ruangan baru dan QR Code berhasil dibuat.');
     }
@@ -143,6 +146,7 @@ class LocationController extends Controller
 
         $room->update($validated);
         SimasLookup::flush();
+        NotificationController::bumpCacheVersion();
 
         return redirect()->route('lokasi.index')->with('success', 'Data ruangan '.$room->name.' berhasil diperbarui.');
     }
@@ -156,6 +160,7 @@ class LocationController extends Controller
         $name = $room->name;
         $room->delete();
         SimasLookup::flush();
+        NotificationController::bumpCacheVersion();
 
         return redirect()->route('lokasi.index')->with('success', 'Ruangan '.$name.' berhasil dihapus.');
     }
@@ -166,15 +171,15 @@ class LocationController extends Controller
         $maxFloor = max(1, (int) ($building?->floors_count ?? 20));
 
         return $request->validate([
-            'building_id' => ['required', 'exists:buildings,id'],
+            'building_id' => ['required', Rule::exists('buildings', 'id')->where('is_active', true)],
             'floor' => ['required', 'integer', 'min:1', 'max:'.$maxFloor],
             'code' => ['required', 'string', 'max:50', Rule::unique('rooms', 'code')->ignore($room?->id)],
             'type' => ['required', 'in:kelas,lab,bengkel,kantor,gudang,lainnya'],
             'name' => ['required', 'string', 'max:255'],
             'area_sqm' => ['nullable', 'numeric', 'min:1'],
             'capacity' => ['nullable', 'integer', 'min:1'],
-            'department_id' => ['nullable', 'exists:departments,id'],
-            'pic_user_id' => ['nullable', 'exists:users,id'],
+            'department_id' => ['nullable', Rule::exists('departments', 'id')->where('is_active', true)],
+            'pic_user_id' => ['nullable', Rule::exists('users', 'id')->where('is_active', true)],
         ], [
             'code.unique' => 'Kode ruangan sudah digunakan.',
             'floor.max' => 'Lantai melebihi jumlah lantai gedung yang dipilih (maks. '.$maxFloor.' lantai).',
@@ -184,6 +189,7 @@ class LocationController extends Controller
     public function denah(): View
     {
         $authUser = auth()->user();
+        $canOpenTicketDetail = $authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras', 'teknisi']) ?? false;
         $isPureTeknisi = ($authUser?->hasRole('teknisi') ?? false)
             && ! ($authUser?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ?? false);
 
@@ -215,7 +221,7 @@ class LocationController extends Controller
                 'title' => $t->title,
                 'asset' => $t->asset?->name ?? 'Kerusakan Ruangan',
                 'status' => $t->statusLabel(),
-                'url' => route('perbaikan.show', $t),
+                'url' => $canOpenTicketDetail ? route('perbaikan.show', $t) : null,
                 'is_mine' => $authUser && $t->maintenanceTask?->technician_id === $authUser->id,
             ])->values();
 

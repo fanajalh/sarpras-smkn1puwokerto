@@ -19,6 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -26,18 +27,10 @@ class DashboardController extends Controller
     public function index(Request $request): View
     {
         $selectedYear = (int) $request->query('year', date('Y'));
-        $search = trim((string) $request->query('search', ''));
+        $search = Str::limit(trim((string) $request->query('search', '')), 100, '');
         $statusFilter = trim((string) $request->query('ticket_status', ''));
 
-        $years = Asset::query()
-            ->selectRaw('DISTINCT procurement_year')
-            ->orderByDesc('procurement_year')
-            ->pluck('procurement_year')
-            ->all();
-
-        if (empty($years)) {
-            $years = [(int) date('Y')];
-        }
+        $years = SimasLookup::procurementYears();
 
         $totalAssetValue = (float) Asset::query()
             ->where('status', '!=', 'afkir')
@@ -76,15 +69,25 @@ class DashboardController extends Controller
         $totalActiveAssets = $baikCount + $rusakRinganCount + $rusakBeratCount;
         $baikPercent = $totalActiveAssets > 0 ? (int) round(($baikCount / $totalActiveAssets) * 100) : 0;
 
-        $totalActiveRooms = Room::query()->where('is_active', true)->count();
-        $layakRoomsCount = Room::query()->where('is_active', true)->where('last_feasibility_status', 'layak')->count();
+        $roomFeasibility = Room::query()
+            ->where('is_active', true)
+            ->selectRaw("COUNT(*) as total_rooms, SUM(CASE WHEN last_feasibility_status = 'layak' THEN 1 ELSE 0 END) as layak_rooms")
+            ->first();
+        $totalActiveRooms = (int) ($roomFeasibility?->total_rooms ?? 0);
+        $layakRoomsCount = (int) ($roomFeasibility?->layak_rooms ?? 0);
         $layakRoomPercent = $totalActiveRooms > 0 ? (int) round(($layakRoomsCount / $totalActiveRooms) * 100) : 0;
 
         $windowStart = Carbon::now()->subMonths(7)->startOfMonth();
+        $isSqlite = DB::connection()->getDriverName() === 'sqlite';
+        $reportedYearExpr = $isSqlite ? "CAST(strftime('%Y', reported_at) AS INTEGER)" : 'YEAR(reported_at)';
+        $reportedMonthExpr = $isSqlite ? "CAST(strftime('%m', reported_at) AS INTEGER)" : 'MONTH(reported_at)';
+        $completedYearExpr = $isSqlite ? "CAST(strftime('%Y', completed_at) AS INTEGER)" : 'YEAR(completed_at)';
+        $completedMonthExpr = $isSqlite ? "CAST(strftime('%m', completed_at) AS INTEGER)" : 'MONTH(completed_at)';
+
         $masukByMonth = DamageTicket::query()
             ->where('reported_at', '>=', $windowStart)
-            ->selectRaw('YEAR(reported_at) as yr, MONTH(reported_at) as mo, COUNT(*) as total')
-            ->groupByRaw('YEAR(reported_at), MONTH(reported_at)')
+            ->selectRaw("{$reportedYearExpr} as yr, {$reportedMonthExpr} as mo, COUNT(*) as total")
+            ->groupByRaw("{$reportedYearExpr}, {$reportedMonthExpr}")
             ->get()
             ->mapWithKeys(fn ($row) => ["{$row->yr}-{$row->mo}" => (int) $row->total]);
 
@@ -92,8 +95,8 @@ class DashboardController extends Controller
             ->where('status', 'selesai')
             ->whereNotNull('completed_at')
             ->where('completed_at', '>=', $windowStart)
-            ->selectRaw('YEAR(completed_at) as yr, MONTH(completed_at) as mo, COUNT(*) as total')
-            ->groupByRaw('YEAR(completed_at), MONTH(completed_at)')
+            ->selectRaw("{$completedYearExpr} as yr, {$completedMonthExpr} as mo, COUNT(*) as total")
+            ->groupByRaw("{$completedYearExpr}, {$completedMonthExpr}")
             ->get()
             ->mapWithKeys(fn ($row) => ["{$row->yr}-{$row->mo}" => (int) $row->total]);
 
@@ -133,9 +136,10 @@ class DashboardController extends Controller
             ->latest('reported_at');
 
         if ($search !== '') {
-            $ticketsQuery->where(function ($query) use ($search): void {
-                $query->where('ticket_number', 'like', "%{$search}%")
-                    ->orWhere('title', 'like', "%{$search}%");
+            $escapedSearch = addcslashes($search, '%_\\');
+            $ticketsQuery->where(function ($query) use ($escapedSearch): void {
+                $query->where('ticket_number', 'like', "%{$escapedSearch}%")
+                    ->orWhere('title', 'like', "%{$escapedSearch}%");
             });
         }
 
@@ -281,9 +285,9 @@ class DashboardController extends Controller
             'cost_item' => ['nullable', 'string', 'max:255'],
             'total_cost' => ['nullable', 'numeric', 'min:0'],
             'action_notes' => ['nullable', 'string', 'max:2000'],
-            'after_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'after_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
             'after_photos' => ['nullable', 'array', 'max:5'],
-            'after_photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'after_photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
         ]);
 
         DB::transaction(function () use ($request, $task, $validated, $user): void {
@@ -298,8 +302,8 @@ class DashboardController extends Controller
             foreach ($uploadedAfterFiles as $file) {
                 $newAfterPaths[] = [
                     'path' => $file->store('maintenance-photos', 'public'),
-                    'name' => $file->getClientOriginalName(),
-                    'mime' => $file->getClientMimeType() ?? 'image/jpeg',
+                    'name' => Str::limit(basename($file->getClientOriginalName()), 200, ''),
+                    'mime' => $file->getMimeType() ?? 'image/jpeg',
                     'size' => $file->getSize() ?? 0,
                 ];
             }
@@ -373,6 +377,9 @@ class DashboardController extends Controller
                 ]);
             }
         });
+
+        SimasLookup::flushAssets();
+        NotificationController::bumpCacheVersion();
 
         return back()->with('success', 'Progres perbaikan tiket '.$task->damageTicket->ticket_number.' berhasil disimpan.');
     }

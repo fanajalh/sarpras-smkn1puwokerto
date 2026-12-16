@@ -12,10 +12,50 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class NotificationController extends Controller
 {
+    private const NAV_VERSION_KEY = 'simas.nav.version';
+
+    public static function bumpCacheVersion(): void
+    {
+        $next = ((int) Cache::get(self::NAV_VERSION_KEY, 1)) + 1;
+        Cache::put(self::NAV_VERSION_KEY, $next, 86400);
+    }
+
+    /**
+     * Cached plain-array navbar badge counts (serializable_classes=false safe).
+     *
+     * @return array{unread: int, incoming_reports: int}
+     */
+    public static function navbarCountsFor(?User $user, ?Carbon $readAt = null): array
+    {
+        if (! $user) {
+            return ['unread' => 0, 'incoming_reports' => 0];
+        }
+
+        $version = (int) Cache::get(self::NAV_VERSION_KEY, 1);
+        $readKey = $readAt ? (string) $readAt->timestamp : '0';
+        $cacheKey = "simas.nav.v{$version}.u{$user->id}.r{$readKey}";
+
+        $cached = Cache::remember($cacheKey, 60, function () use ($user, $readAt): array {
+            $incomingReports = $user->hasAnyRole(['waka_sarpras', 'operator_sarpras'])
+                ? DamageTicket::query()->where('status', 'dilaporkan')->count()
+                : 0;
+
+            return [
+                'unread' => self::unreadCountFor($user, $readAt),
+                'incoming_reports' => $incomingReports,
+            ];
+        });
+
+        return [
+            'unread' => (int) ($cached['unread'] ?? 0),
+            'incoming_reports' => (int) ($cached['incoming_reports'] ?? 0),
+        ];
+    }
     public function index(Request $request): View
     {
         $user = $request->user();

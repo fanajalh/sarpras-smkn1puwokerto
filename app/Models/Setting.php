@@ -9,8 +9,8 @@ class Setting extends Model
 {
     private const CACHE_KEY = 'simas.settings.all';
 
-    /** @var array<string, ?string>|null */
-    private static ?array $requestCache = null;
+    /** @var array<int, array<string, ?string>> */
+    private static array $requestCache = [];
 
     /**
      * @var list<string>
@@ -25,13 +25,19 @@ class Setting extends Model
 
     public static function getValue(string $key, mixed $default = null): mixed
     {
-        if (self::$requestCache === null) {
-            self::$requestCache = Cache::remember(self::CACHE_KEY, 300, function (): array {
+        $appId = spl_object_id(app());
+        if (! isset(self::$requestCache[$appId])) {
+            if (count(self::$requestCache) > 2) {
+                self::$requestCache = [];
+            }
+
+            $cached = Cache::remember(self::CACHE_KEY, 300, function (): array {
                 return static::query()->pluck('value', 'key')->all();
             });
+            self::$requestCache[$appId] = is_array($cached) ? $cached : [];
         }
 
-        return self::$requestCache[$key] ?? $default;
+        return self::$requestCache[$appId][$key] ?? $default;
     }
 
     public static function setValue(string $key, mixed $value, string $group = 'general', string $type = 'string', ?string $label = null): self
@@ -53,7 +59,7 @@ class Setting extends Model
 
     public static function flushCache(): void
     {
-        self::$requestCache = null;
+        unset(self::$requestCache[spl_object_id(app())]);
         Cache::forget(self::CACHE_KEY);
     }
 }

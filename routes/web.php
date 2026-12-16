@@ -11,34 +11,21 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function (Request $request, AuthController $auth, MaintenanceController $maintenance) {
-    if ($request->user()) {
-        return redirect($auth->homeRouteFor($request->user()));
-    }
-
-    return $maintenance->pelaporan($request);
-})->name('home');
+Route::get('/', [AuthController::class, 'home'])->name('home');
 
 // Halaman Publik: Portal Pelaporan Kerusakan, Papan Tiket Publik, Scan QR, & Landing QR Aset Role-Aware
 Route::get('/pelaporan', [MaintenanceController::class, 'pelaporan'])->name('pelaporan');
 Route::post('/pelaporan', [MaintenanceController::class, 'store'])->middleware('throttle:public-report')->name('pelaporan.store');
-Route::get('/tiket', [MaintenanceController::class, 'publicTickets'])->name('tiket.index');
+Route::get('/tiket', [MaintenanceController::class, 'publicTickets'])->middleware('throttle:public-read')->name('tiket.index');
 Route::get('/scan', [AssetController::class, 'scan'])->name('scan');
 Route::get('/scan/lookup', [AssetController::class, 'scanLookup'])->middleware('throttle:scan-lookup')->name('scan.lookup');
-Route::get('/aset/{asset}', [AssetController::class, 'show'])->whereNumber('asset')->name('aset.show');
+Route::get('/aset/{asset}', [AssetController::class, 'show'])->whereNumber('asset')->middleware('throttle:public-read')->name('aset.show');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.attempt');
-
-    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
-    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:password-reset')->name('password.email');
-
-    Route::get('/reset-password/{token?}', [AuthController::class, 'showResetPassword'])->name('password.reset');
-    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:password-reset')->name('password.update');
 });
 
 Route::middleware('auth')->group(function (): void {
@@ -47,7 +34,7 @@ Route::middleware('auth')->group(function (): void {
     // Profil Pengguna
     Route::get('/profil', [ProfileController::class, 'show'])->name('profil');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profil.update');
-    Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profil.password');
+    Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:password-update')->name('profil.password');
 
     // Pusat Notifikasi
     Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifikasi.index');
@@ -110,11 +97,11 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/aset', [AssetController::class, 'index'])->name('aset.index');
         Route::get('/aset/detail', [AssetController::class, 'show'])->name('aset.detail');
         Route::get('/aset/tambah', [AssetController::class, 'create'])->name('aset.create');
-        Route::post('/aset', [AssetController::class, 'store'])->name('aset.store');
+        Route::post('/aset', [AssetController::class, 'store'])->middleware('throttle:admin-mutation')->name('aset.store');
         Route::get('/aset/{asset}/edit', [AssetController::class, 'edit'])->whereNumber('asset')->name('aset.edit');
         Route::put('/aset/{asset}', [AssetController::class, 'update'])->whereNumber('asset')->name('aset.update');
         Route::delete('/aset/{asset}', [AssetController::class, 'destroy'])->whereNumber('asset')->name('aset.destroy');
-        Route::post('/aset/{asset}/split', [AssetController::class, 'split'])->whereNumber('asset')->name('aset.split');
+        Route::post('/aset/{asset}/split', [AssetController::class, 'split'])->whereNumber('asset')->middleware('throttle:admin-mutation')->name('aset.split');
         Route::post('/aset/mutasi', [AssetController::class, 'mutate'])->name('aset.mutasi');
         Route::get('/aset/cetak-qr', [AssetController::class, 'printQr'])->middleware('throttle:heavy-export')->name('aset.cetak-qr');
 
@@ -137,11 +124,11 @@ Route::middleware('auth')->group(function (): void {
     // Pengaturan & Audit Log (Waka Sarpras)
     Route::middleware('role:waka_sarpras')->group(function (): void {
         Route::get('/pengaturan', [SettingController::class, 'index'])->name('pengaturan.index');
-        Route::post('/pengaturan', [SettingController::class, 'updateSettings'])->name('pengaturan.update');
-        Route::post('/pengaturan/periods', [SettingController::class, 'storePeriod'])->name('pengaturan.periods.store');
-        Route::post('/pengaturan/users', [SettingController::class, 'storeUser'])->name('pengaturan.users.store');
-        Route::put('/pengaturan/users/{user}', [SettingController::class, 'updateUser'])->whereNumber('user')->name('pengaturan.users.update');
-        Route::delete('/pengaturan/users/{user}', [SettingController::class, 'destroyUser'])->whereNumber('user')->name('pengaturan.users.destroy');
+        Route::post('/pengaturan', [SettingController::class, 'updateSettings'])->middleware('throttle:admin-mutation')->name('pengaturan.update');
+        Route::post('/pengaturan/periods', [SettingController::class, 'storePeriod'])->middleware('throttle:admin-mutation')->name('pengaturan.periods.store');
+        Route::post('/pengaturan/users', [SettingController::class, 'storeUser'])->middleware('throttle:admin-mutation')->name('pengaturan.users.store');
+        Route::put('/pengaturan/users/{user}', [SettingController::class, 'updateUser'])->whereNumber('user')->middleware('throttle:admin-mutation')->name('pengaturan.users.update');
+        Route::delete('/pengaturan/users/{user}', [SettingController::class, 'destroyUser'])->whereNumber('user')->middleware('throttle:admin-mutation')->name('pengaturan.users.destroy');
         Route::get('/audit-log', [SettingController::class, 'auditLog'])->name('audit-log');
     });
 });

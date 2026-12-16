@@ -2,18 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    public function home(Request $request, MaintenanceController $maintenance): View|RedirectResponse
+    {
+        if ($request->user()) {
+            return redirect($this->homeRouteFor($request->user()));
+        }
+
+        return $maintenance->pelaporan($request);
+    }
+
     public function showLogin(): View
     {
         return view('pages.auth.login');
@@ -22,8 +31,8 @@ class AuthController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'identity' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'identity' => ['required', 'string', 'max:255'],
+            'password' => ['required', 'string', 'max:255'],
         ], [
             'identity.required' => 'Email atau NIP wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
@@ -38,12 +47,24 @@ class AuthController extends Controller
             ->first();
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            Log::warning('security.login_failed', [
+                'identity' => Str::limit(strtolower($identity), 120, ''),
+                'ip' => $request->ip(),
+                'user_agent' => Str::limit((string) $request->userAgent(), 200, ''),
+            ]);
+
             return back()
                 ->withInput($request->only('identity', 'remember'))
                 ->withErrors(['identity' => 'Email/NIP atau kata sandi tidak valid.']);
         }
 
         if (! $user->is_active) {
+            Log::warning('security.login_inactive_account', [
+                'user_id' => $user->id,
+                'ip' => $request->ip(),
+                'user_agent' => Str::limit((string) $request->userAgent(), 200, ''),
+            ]);
+
             return back()
                 ->withInput($request->only('identity'))
                 ->withErrors(['identity' => 'Akun Anda sedang dinonaktifkan. Hubungi Waka Sarpras.']);
@@ -51,6 +72,7 @@ class AuthController extends Controller
 
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
+        EnsureUserIsActive::storeSessionFingerprint($request, $user);
 
         activity('Autentikasi')
             ->causedBy($user)
@@ -77,67 +99,6 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login')->with('success', 'Anda telah keluar dari sistem.');
-    }
-
-    public function showForgotPassword(): View
-    {
-        return view('pages.auth.forgot-password');
-    }
-
-    public function sendResetLink(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'email' => ['required', 'email'],
-        ]);
-
-        Password::sendResetLink(['email' => $validated['email']]);
-
-        return back()->with('success', 'Jika email terdaftar pada sistem, tautan atur ulang kata sandi telah dikirimkan.');
-    }
-
-    public function showResetPassword(Request $request, ?string $token = null): View
-    {
-        return view('pages.auth.reset-password', [
-            'token' => $token ?? $request->query('token', ''),
-            'email' => $request->query('email', ''),
-        ]);
-    }
-
-    public function resetPassword(Request $request): RedirectResponse
-    {
-        $validated = $request->validate([
-            'token' => ['required', 'string'],
-            'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', PasswordRule::min(8)],
-        ]);
-
-        $status = Password::reset(
-            [
-                'email' => $validated['email'],
-                'password' => $validated['password'],
-                'password_confirmation' => $request->input('password_confirmation'),
-                'token' => $validated['token'],
-            ],
-            function (User $user, string $password): void {
-                $user->forceFill([
-                    'password' => $password,
-                    'remember_token' => Str::random(60),
-                ])->save();
-
-                activity('Autentikasi')
-                    ->causedBy($user)
-                    ->performedOn($user)
-                    ->event('password_reset')
-                    ->log($user->name.' melakukan reset kata sandi');
-            },
-        );
-
-        if ($status === Password::PASSWORD_RESET) {
-            return redirect()->route('login')->with('success', 'Kata sandi berhasil diperbarui. Silakan masuk.');
-        }
-
-        return back()->withInput($request->only('email'))
-            ->withErrors(['email' => 'Token reset tidak valid atau sudah kedaluwarsa.']);
     }
 
     public function homeRouteFor(User $user): string

@@ -15,6 +15,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -25,9 +26,13 @@ class ReportController extends Controller
     {
         $periods = MonitoringPeriod::query()->latest('start_date')->get();
 
+        $ticketYearExpr = DB::connection()->getDriverName() === 'sqlite'
+            ? "DISTINCT CAST(strftime('%Y', reported_at) AS INTEGER) as yr"
+            : 'DISTINCT YEAR(reported_at) as yr';
+
         $availableYears = collect([(int) date('Y')])
             ->merge(Asset::query()->selectRaw('DISTINCT procurement_year')->pluck('procurement_year'))
-            ->merge(DamageTicket::query()->whereNotNull('reported_at')->selectRaw('DISTINCT YEAR(reported_at) as yr')->pluck('yr'))
+            ->merge(DamageTicket::query()->whereNotNull('reported_at')->selectRaw($ticketYearExpr)->pluck('yr'))
             ->merge(BudgetProposal::query()->selectRaw('DISTINCT fiscal_year')->pluck('fiscal_year'))
             ->merge($periods->flatMap(fn (MonitoringPeriod $p): array => [
                 $p->start_date?->year,

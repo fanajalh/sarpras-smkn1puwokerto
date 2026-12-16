@@ -249,23 +249,30 @@
                 return;
             }
 
-            if (!window.Html5Qrcode) {
-                msgEl.textContent = 'Library kamera QR belum siap. Gunakan input manual.';
-                msgEl.classList.remove('hidden');
-                return;
-            }
-
             msgEl.classList.add('hidden');
             try {
+                let Html5QrcodeCtor = window.Html5Qrcode;
+                if (!Html5QrcodeCtor && typeof window.loadHtml5Qrcode === 'function') {
+                    setScannerStatus('Memuat kamera...', 'amber');
+                    Html5QrcodeCtor = await window.loadHtml5Qrcode();
+                }
+
+                if (!Html5QrcodeCtor) {
+                    setScannerStatus('Kamera Tidak Tersedia', 'rose');
+                    msgEl.textContent = 'Library kamera QR belum siap. Gunakan input manual.';
+                    msgEl.classList.remove('hidden');
+                    return;
+                }
+
                 if (!qrScanner) {
-                    qrScanner = new window.Html5Qrcode('qr-reader');
+                    qrScanner = new Html5QrcodeCtor('qr-reader');
                 }
 
                 const scanConfig = { fps: 5, qrbox: { width: 220, height: 220 } };
                 try {
                     await qrScanner.start({ facingMode: 'environment' }, scanConfig, handleCameraDecoded);
                 } catch (envErr) {
-                    const cameras = await window.Html5Qrcode.getCameras();
+                    const cameras = await Html5QrcodeCtor.getCameras();
                     if (!cameras || cameras.length === 0) {
                         throw envErr;
                     }

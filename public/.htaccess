@@ -1,9 +1,35 @@
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+    Header always unset Server
+
+    # Immutable long-lived cache only for hashed Vite build assets
+    SetEnvIf Request_URI "^/build/assets/" SIMAS_IMMUTABLE_ASSET=1
+    Header set Cache-Control "public, max-age=31536000, immutable" env=SIMAS_IMMUTABLE_ASSET
+
+    # Moderate browser cache for static images/fonts (never PHP/HTML)
+    <FilesMatch "\.(ico|png|jpe?g|webp|svg|woff|woff2)$">
+        Header set Cache-Control "public, max-age=604800" env=!SIMAS_IMMUTABLE_ASSET
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json application/xml image/svg+xml font/woff2
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes
     </IfModule>
 
     RewriteEngine On
+
+    # Block TRACE and TRACK methods (OWASP XST protection)
+    RewriteCond %{REQUEST_METHOD} ^(TRACE|TRACK) [NC]
+    RewriteRule .* - [F,L]
+
+    # Block direct access to hidden dotfiles and sensitive project metadata
+    RewriteRule (^|/)\.(?!well-known/) - [F,L]
+    RewriteRule ^(composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|artisan|boost\.json)$ - [F,L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

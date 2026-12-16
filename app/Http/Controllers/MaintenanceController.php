@@ -14,6 +14,9 @@ use App\Support\SimasLookup;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class MaintenanceController extends Controller
@@ -31,7 +34,7 @@ class MaintenanceController extends Controller
     {
         $user = $request->user();
         $isPureTeknisi = $user->hasRole('teknisi') && ! $user->hasAnyRole(['waka_sarpras', 'operator_sarpras']);
-        $search = trim((string) $request->query('search', ''));
+        $search = Str::limit(trim((string) $request->query('search', '')), 100, '');
         $status = trim((string) $request->query('status', ''));
 
         $baseScope = DamageTicket::query();
@@ -44,11 +47,12 @@ class MaintenanceController extends Controller
             ->latest('reported_at');
 
         if ($search !== '') {
-            $ticketsQuery->where(function ($query) use ($search): void {
-                $query->where('ticket_number', 'like', "%{$search}%")
-                    ->orWhere('title', 'like', "%{$search}%")
-                    ->orWhere('reporter_name', 'like', "%{$search}%")
-                    ->orWhereHas('reporter', fn ($r) => $r->where('name', 'like', "%{$search}%"));
+            $escapedSearch = addcslashes($search, '%_\\');
+            $ticketsQuery->where(function ($query) use ($escapedSearch): void {
+                $query->where('ticket_number', 'like', "%{$escapedSearch}%")
+                    ->orWhere('title', 'like', "%{$escapedSearch}%")
+                    ->orWhere('reporter_name', 'like', "%{$escapedSearch}%")
+                    ->orWhereHas('reporter', fn ($r) => $r->where('name', 'like', "%{$escapedSearch}%"));
             });
         }
 
@@ -167,7 +171,7 @@ class MaintenanceController extends Controller
         $user = $request->user();
         $selectedRoomId = $request->query('room_id');
         $selectedAssetId = $request->query('asset_id');
-        $lookupCode = trim((string) $request->query('kode', ''));
+        $lookupCode = Str::limit(trim((string) $request->query('kode', '')), 60, '');
 
         $rooms = SimasLookup::activeRooms(withBuilding: true);
         $assets = SimasLookup::assetOptions();
@@ -210,9 +214,10 @@ class MaintenanceController extends Controller
 
     public function publicTickets(Request $request): View
     {
-        $status = trim((string) $request->query('status', ''));
-        $lookupCode = trim((string) $request->query('kode', ''));
-        $newTicketNumber = trim((string) $request->query('baru', ''));
+        $rawStatus = trim((string) $request->query('status', ''));
+        $status = in_array($rawStatus, ['dilaporkan', 'diverifikasi', 'dalam_perbaikan', 'selesai', 'ditolak', 'proses'], true) ? $rawStatus : '';
+        $lookupCode = Str::limit(trim((string) $request->query('kode', '')), 100, '');
+        $newTicketNumber = Str::limit(trim((string) $request->query('baru', '')), 40, '');
 
         $baseScope = DamageTicket::query();
         $stats = (clone $baseScope)
@@ -237,9 +242,10 @@ class MaintenanceController extends Controller
         }
 
         if ($lookupCode !== '') {
-            $ticketsQuery->where(function ($q) use ($lookupCode): void {
-                $q->where('ticket_number', 'like', "%{$lookupCode}%")
-                    ->orWhere('title', 'like', "%{$lookupCode}%");
+            $escapedCode = addcslashes($lookupCode, '%_\\');
+            $ticketsQuery->where(function ($q) use ($escapedCode): void {
+                $q->where('ticket_number', 'like', "%{$escapedCode}%")
+                    ->orWhere('title', 'like', "%{$escapedCode}%");
             });
         }
 
@@ -312,9 +318,9 @@ class MaintenanceController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'room_id' => ['nullable', 'exists:rooms,id'],
+            'room_id' => ['nullable', Rule::exists('rooms', 'id')->where('is_active', true)],
             'asset_id' => ['nullable', 'exists:assets,id'],
-            'target_selection' => ['nullable', 'string'],
+            'target_selection' => ['nullable', 'string', 'max:60'],
             'reporter_name' => [$user ? 'nullable' : 'required', 'string', 'max:120'],
             'reporter_unit' => ['nullable', 'string', 'max:120'],
             'reporter_phone' => ['nullable', 'string', 'max:40'],
@@ -322,11 +328,11 @@ class MaintenanceController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:3000'],
             'photos' => ['nullable', 'array', 'max:3'],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
         ]);
 
-        $roomId = $validated['room_id'] ?? null;
-        $assetId = $validated['asset_id'] ?? null;
+        $roomId = isset($validated['room_id']) ? (int) $validated['room_id'] : null;
+        $assetId = isset($validated['asset_id']) ? (int) $validated['asset_id'] : null;
 
         if (! empty($validated['target_selection'])) {
             if (str_starts_with($validated['target_selection'], 'asset:')) {
@@ -336,16 +342,22 @@ class MaintenanceController extends Controller
                     $roomId = $asset->room_id;
                 }
             } elseif (str_starts_with($validated['target_selection'], 'room:')) {
-                $roomId = (int) substr($validated['target_selection'], 5);
+                $candidateRoomId = (int) substr($validated['target_selection'], 5);
+                if (Room::query()->whereKey($candidateRoomId)->where('is_active', true)->exists()) {
+                    $roomId = $candidateRoomId;
+                }
             }
         }
 
-        if (empty($roomId) && ! empty($assetId)) {
-            $roomId = Asset::query()->find($assetId)?->room_id;
+        if (! empty($assetId)) {
+            $resolvedAsset = Asset::query()->find($assetId);
+            if ($resolvedAsset && empty($roomId)) {
+                $roomId = $resolvedAsset->room_id;
+            }
         }
 
-        if (empty($roomId)) {
-            return back()->withInput()->withErrors(['room_id' => 'Pilih ruangan atau aset yang dilaporkan.']);
+        if (empty($roomId) || ! Room::query()->whereKey($roomId)->where('is_active', true)->exists()) {
+            return back()->withInput()->withErrors(['room_id' => 'Pilih ruangan atau aset yang valid.']);
         }
 
         $ticket = DB::transaction(function () use ($request, $validated, $roomId, $assetId, $user): DamageTicket {
@@ -373,8 +385,8 @@ class MaintenanceController extends Controller
                     $ticket->photos()->create([
                         'photo_type' => 'evidence',
                         'file_path' => $path,
-                        'original_name' => $file->getClientOriginalName(),
-                        'mime_type' => $file->getClientMimeType() ?? 'image/jpeg',
+                        'original_name' => Str::limit(basename($file->getClientOriginalName()), 200, ''),
+                        'mime_type' => $file->getMimeType() ?? 'image/jpeg',
                         'file_size' => $file->getSize() ?? 0,
                         'uploaded_by' => $user?->id,
                     ]);
@@ -393,6 +405,8 @@ class MaintenanceController extends Controller
             return $ticket;
         });
 
+        NotificationController::bumpCacheVersion();
+
         if (! $user) {
             $recentIds = array_values(array_slice(array_unique(array_merge(
                 array_map('intval', (array) $request->session()->get('public_ticket_ids', [])),
@@ -401,7 +415,7 @@ class MaintenanceController extends Controller
             $request->session()->put('public_ticket_ids', $recentIds);
         }
 
-        if ($request->input('redirect_to') === 'perbaikan.index') {
+        if ($request->input('redirect_to') === 'perbaikan.index' && $user?->hasAnyRole(['waka_sarpras', 'operator_sarpras'])) {
             return redirect()->route('perbaikan.index')->with('success', 'Laporan kerusakan '.$ticket->ticket_number.' berhasil dikirim.');
         }
 
@@ -414,13 +428,43 @@ class MaintenanceController extends Controller
     {
         $validated = $request->validate([
             'status' => ['required', 'in:diverifikasi,dalam_perbaikan,selesai,ditolak'],
-            'assignee' => ['required', 'string'],
+            'assignee' => ['required', 'string', 'max:160'],
             'due_date' => ['nullable', 'date'],
             'total_cost' => ['nullable', 'numeric', 'min:0'],
             'action_notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        DB::transaction(function () use ($request, $ticket, $validated): void {
+        $assigneeType = 'internal';
+        $technicianId = null;
+        $vendorName = null;
+
+        if (str_starts_with($validated['assignee'], 'tech:')) {
+            $candidateId = (int) substr($validated['assignee'], 5);
+            $technicianId = User::role('teknisi')
+                ->where('is_active', true)
+                ->whereKey($candidateId)
+                ->value('id');
+
+            if (! $technicianId) {
+                throw ValidationException::withMessages([
+                    'assignee' => 'Teknisi aktif yang dipilih tidak valid.',
+                ]);
+            }
+        } elseif (str_starts_with($validated['assignee'], 'vendor:')) {
+            $assigneeType = 'vendor';
+            $vendorName = trim(substr($validated['assignee'], 7));
+            if ($vendorName === '') {
+                throw ValidationException::withMessages([
+                    'assignee' => 'Nama vendor tidak boleh kosong.',
+                ]);
+            }
+        } else {
+            throw ValidationException::withMessages([
+                'assignee' => 'Format penugasan teknisi atau vendor tidak valid.',
+            ]);
+        }
+
+        DB::transaction(function () use ($request, $ticket, $validated, $assigneeType, $technicianId, $vendorName): void {
             $user = $request->user();
             $prevStatus = $ticket->status;
             $newStatus = $validated['status'];
@@ -440,21 +484,6 @@ class MaintenanceController extends Controller
             }
 
             $ticket->update($ticketUpdates);
-
-            $assigneeType = 'internal';
-            $technicianId = null;
-            $vendorName = null;
-
-            if (str_starts_with($validated['assignee'], 'tech:')) {
-                $candidateId = (int) substr($validated['assignee'], 5);
-                $technicianId = User::query()->whereKey($candidateId)->value('id');
-                if (! $technicianId) {
-                    abort(422, 'Teknisi yang dipilih tidak ditemukan.');
-                }
-            } elseif (str_starts_with($validated['assignee'], 'vendor:')) {
-                $assigneeType = 'vendor';
-                $vendorName = substr($validated['assignee'], 7);
-            }
 
             $taskStatus = match ($newStatus) {
                 'selesai' => 'selesai',
@@ -516,6 +545,9 @@ class MaintenanceController extends Controller
                 'logged_at' => now(),
             ]);
         });
+
+        SimasLookup::flushAssets();
+        NotificationController::bumpCacheVersion();
 
         return back()->with('success', 'Tiket '.$ticket->ticket_number.' berhasil diperbarui.');
     }

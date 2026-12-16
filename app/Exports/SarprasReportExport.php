@@ -22,7 +22,10 @@ class SarprasReportExport implements FromCollection, ShouldAutoSize, WithHeading
 
     public function collection(): Collection
     {
-        return $this->rows;
+        return $this->rows->map(fn (array $row): array => array_map(
+            fn (mixed $cell): mixed => $this->sanitizeFormulaCell($cell),
+            $row,
+        ));
     }
 
     /**
@@ -30,11 +33,32 @@ class SarprasReportExport implements FromCollection, ShouldAutoSize, WithHeading
      */
     public function headings(): array
     {
-        return $this->headings;
+        return array_map(
+            fn (string $heading): string => (string) $this->sanitizeFormulaCell($heading),
+            $this->headings,
+        );
     }
 
     public function title(): string
     {
-        return substr($this->sheetTitle, 0, 31);
+        $cleanTitle = preg_replace('/[\\\\\/\?\*\[\]:]/', '-', $this->sheetTitle) ?: 'Laporan E-Sarpras';
+
+        return substr($cleanTitle, 0, 31);
+    }
+
+    /**
+     * Neutralize spreadsheet formula injection (CSV/DDE) for untrusted text cells.
+     */
+    private function sanitizeFormulaCell(mixed $value): mixed
+    {
+        if (! is_string($value) || $value === '' || $value === '-') {
+            return $value;
+        }
+
+        if (preg_match('/^[\t\r\n]*[=+@]|^[\t\r\n]*-(?!$)/', $value) === 1) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

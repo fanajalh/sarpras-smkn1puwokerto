@@ -1,6 +1,13 @@
-import { Html5Qrcode } from 'html5-qrcode';
+window.loadHtml5Qrcode = async () => {
+    if (window.Html5Qrcode) {
+        return window.Html5Qrcode;
+    }
 
-window.Html5Qrcode = Html5Qrcode;
+    const mod = await import('html5-qrcode');
+    window.Html5Qrcode = mod.Html5Qrcode;
+
+    return window.Html5Qrcode;
+};
 
 (function initSimasCustomSelects() {
     const nativeValueDescriptor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
@@ -607,7 +614,7 @@ window.Html5Qrcode = Html5Qrcode;
         if (urlObj.origin !== window.location.origin) return true;
         const p = urlObj.pathname.toLowerCase();
         const q = urlObj.search.toLowerCase();
-        if (p === '/logout' || p === '/login' || p === '/register' || p.startsWith('/forgot-password') || p.startsWith('/reset-password')) return true;
+        if (p === '/logout' || p === '/login' || p === '/register') return true;
         if (p.includes('/export') || p.includes('/pdf') || q.includes('download=pdf') || /\.(pdf|xlsx|xls|csv|zip|png|jpg|jpeg)$/i.test(p)) return true;
         return false;
     };

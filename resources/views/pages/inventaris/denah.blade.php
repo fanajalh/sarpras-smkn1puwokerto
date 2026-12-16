@@ -521,10 +521,15 @@
                         ticketListEl.classList.remove('hidden');
                         ticketListEl.classList.add('flex');
                         tickets.forEach(t => {
-                            const card = document.createElement('a');
-                            card.href = t.url;
-                            card.className = 'block rounded-xl bg-[#F8F9FB] border border-gray-200/80 p-3 hover:border-[#F05A28] transition';
-                            card.innerHTML = `<div class="flex items-center justify-between gap-2 text-[10.5px] font-semibold"><span class="text-[#F05A28] tabular-nums"></span><span class="text-gray-500"></span></div><div class="text-[12.5px] font-semibold text-gray-900 mt-0.5 truncate"></div><div class="flex items-center justify-between gap-2 mt-1 text-[11px] text-gray-500"><span class="truncate"></span><span class="inline-flex items-center gap-1 font-semibold text-[#111827] shrink-0"><span>Lihat Detail</span><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></div>`;
+                            const hasLink = typeof t.url === 'string' && (t.url.startsWith('/') || t.url.startsWith('http://') || t.url.startsWith('https://'));
+                            const card = document.createElement(hasLink ? 'a' : 'div');
+                            if (hasLink) {
+                                card.href = t.url;
+                            }
+                            card.className = 'block rounded-xl bg-[#F8F9FB] border border-gray-200/80 p-3' + (hasLink ? ' hover:border-[#F05A28] transition' : '');
+                            card.innerHTML = hasLink
+                                ? `<div class="flex items-center justify-between gap-2 text-[10.5px] font-semibold"><span class="text-[#F05A28] tabular-nums"></span><span class="text-gray-500"></span></div><div class="text-[12.5px] font-semibold text-gray-900 mt-0.5 truncate"></div><div class="flex items-center justify-between gap-2 mt-1 text-[11px] text-gray-500"><span class="truncate"></span><span class="inline-flex items-center gap-1 font-semibold text-[#111827] shrink-0"><span>Lihat Detail</span><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></div>`
+                                : `<div class="flex items-center justify-between gap-2 text-[10.5px] font-semibold"><span class="text-[#F05A28] tabular-nums"></span><span class="text-gray-500"></span></div><div class="text-[12.5px] font-semibold text-gray-900 mt-0.5 truncate"></div><div class="flex items-center justify-between gap-2 mt-1 text-[11px] text-gray-500"><span class="truncate"></span></div>`;
                             const spans = card.querySelectorAll('span');
                             spans[0].textContent = t.code;
                             spans[1].textContent = t.status;
@@ -555,7 +560,10 @@
 
             document.querySelectorAll('.focus-denah-room-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const target = document.querySelector(`.map-room[data-room-id="${btn.dataset.focusRoom}"]`);
+                    const focusRoom = (btn.dataset.focusRoom || '').trim();
+                    const target = /^\d+$/.test(focusRoom)
+                        ? document.querySelector(`.map-room[data-room-id="${focusRoom}"]`)
+                        : null;
                     if (target) {
                         selectRoom(target);
                         target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
@@ -563,8 +571,8 @@
                 });
             });
 
-            const requestedRoomId = new URLSearchParams(window.location.search).get('room_id');
-            const targetBtn = requestedRoomId
+            const requestedRoomId = (new URLSearchParams(window.location.search).get('room_id') || '').trim();
+            const targetBtn = /^\d+$/.test(requestedRoomId)
                 ? document.querySelector(`.map-room[data-room-id="${requestedRoomId}"]`)
                 : null;
             const defaultBtn = targetBtn || document.querySelector('.map-room[data-room="RPL1"]');
