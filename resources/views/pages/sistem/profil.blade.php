@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Profil Saya — E-Sarpras" active-nav="overview">
+<x-simas.app-shell title="Profil Saya | E-Sarpras" active-nav="overview">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Profil &amp; Keamanan Akun</h1>

@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Inventarisasi Aset — E-Sarpras" active-nav="aset">
+<x-simas.app-shell title="Inventarisasi Aset | E-Sarpras" active-nav="aset">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Inventarisasi Aset</h1>
@@ -173,7 +173,7 @@
                                             type="button"
                                             data-modal-open="modalHapusAset"
                                             data-delete-url="{{ route('aset.destroy', $a) }}"
-                                            data-asset-label="{{ $a->inventory_code }} — {{ $a->name }}"
+                                            data-asset-label="{{ $a->inventory_code }} - {{ $a->name }}"
                                             class="delete-asset-btn inline-flex items-center rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-100"
                                         >
                                             Hapus
@@ -217,7 +217,7 @@
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Pilih Aset</label>
                 <select name="asset_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
                     @foreach ($allAssets as $item)
-                        <option value="{{ $item->id }}">{{ $item->inventory_code }} — {{ $item->name }} ({{ $item->room?->name ?? '-' }})</option>
+                        <option value="{{ $item->id }}">{{ $item->inventory_code }} - {{ $item->name }} ({{ $item->room?->name ?? '-' }})</option>
                     @endforeach
                 </select>
             </div>

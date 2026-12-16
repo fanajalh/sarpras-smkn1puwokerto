@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Detail Aset — E-Sarpras" active-nav="aset">
+<x-simas.app-shell title="Detail Aset | E-Sarpras" active-nav="aset">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             @php
@@ -61,7 +61,7 @@
             @elseif (count($assetPhotos) > 1)
                 <div class="grid grid-cols-2 gap-2">
                     @foreach ($assetPhotos as $idx => $pPath)
-                        <button type="button" data-lightbox-src="{{ asset('storage/'.$pPath) }}" data-lightbox-caption="{{ $asset->name }} — Foto {{ $idx + 1 }}" class="block w-full rounded-xl overflow-hidden border border-gray-100 bg-[#F8F9FB] cursor-zoom-in {{ $idx === 0 ? 'col-span-2' : '' }}">
+                        <button type="button" data-lightbox-src="{{ asset('storage/'.$pPath) }}" data-lightbox-caption="{{ $asset->name }} - Foto {{ $idx + 1 }}" class="block w-full rounded-xl overflow-hidden border border-gray-100 bg-[#F8F9FB] cursor-zoom-in {{ $idx === 0 ? 'col-span-2' : '' }}">
                             <img src="{{ asset('storage/'.$pPath) }}" alt="{{ $asset->name }}" class="w-full {{ $idx === 0 ? 'h-40' : 'h-24' }} object-cover hover:opacity-95 transition" />
                         </button>
                     @endforeach
@@ -211,7 +211,7 @@
                 @csrf
                 @method('DELETE')
                 <div class="rounded-2xl bg-rose-50 border border-rose-200 p-4 text-[13px] text-rose-900">
-                    Yakin ingin menghapus aset <strong>{{ $asset->inventory_code }} — {{ $asset->name }}</strong>?
+                    Yakin ingin menghapus aset <strong>{{ $asset->inventory_code }} - {{ $asset->name }}</strong>?
                 </div>
                 <div class="flex justify-end gap-2">
                     <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>

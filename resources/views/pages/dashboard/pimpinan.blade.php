@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Dashboard Pimpinan — E-Sarpras" active-nav="overview">
+<x-simas.app-shell title="Dashboard Pimpinan | E-Sarpras" active-nav="overview">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Ringkasan Eksekutif Pimpinan</h1>
@@ -64,7 +64,7 @@
                                     type="button"
                                     data-modal-open="modalApprovalKepsek"
                                     data-decide-url="{{ route('anggaran.decide', $item) }}"
-                                    data-proposal-title="{{ $item->proposal_number }} — {{ $item->title }}"
+                                    data-proposal-title="{{ $item->proposal_number }} - {{ $item->title }}"
                                     data-proposal-amount="{{ (int) $item->estimated_total_cost }}"
                                     class="approve-kepsek-btn rounded-full bg-[#1A1A1A] px-3.5 py-1.5 text-[11.5px] font-medium text-white hover:bg-black"
                                 >
@@ -105,7 +105,7 @@
                             type="button"
                             data-modal-open="modalApprovalKepsek"
                             data-decide-url="{{ route('anggaran.decide', $prop) }}"
-                            data-proposal-title="{{ $prop->proposal_number }} — {{ $prop->title }}"
+                            data-proposal-title="{{ $prop->proposal_number }} - {{ $prop->title }}"
                             data-proposal-amount="{{ (int) ($prop->approved_amount ?? $prop->estimated_total_cost) }}"
                             data-proposal-status="{{ $prop->status === 'diajukan' ? 'disetujui' : $prop->status }}"
                             class="approve-kepsek-btn w-full text-left flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F8F9FB] p-3.5 border border-gray-100 hover:border-[#F05A28]/50 hover:bg-white transition cursor-pointer"

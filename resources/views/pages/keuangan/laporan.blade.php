@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Laporan & Analisis — E-Sarpras" active-nav="laporan">
+<x-simas.app-shell title="Laporan & Analisis | E-Sarpras" active-nav="laporan">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Laporan &amp; Analisis</h1>
@@ -14,8 +14,8 @@
                 <div>
                     <label class="block text-[11.5px] font-medium text-gray-500 mb-1.5">Jenis Laporan</label>
                     <select id="reportTypeSelect" name="type" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px] font-medium">
-                        <option value="kib">KIB — Kartu Inventaris Barang</option>
-                        <option value="dir">DIR — Daftar Inventaris Ruangan</option>
+                        <option value="kib">KIB - Kartu Inventaris Barang</option>
+                        <option value="dir">DIR - Daftar Inventaris Ruangan</option>
                         <option value="kondisi">Rekap Kondisi Aset &amp; Ruang</option>
                         <option value="biaya">Rekap Biaya Pemeliharaan</option>
                     </select>

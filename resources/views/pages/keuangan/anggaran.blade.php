@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Usulan Kebutuhan & Anggaran — E-Sarpras" active-nav="anggaran">
+<x-simas.app-shell title="Usulan Kebutuhan & Anggaran | E-Sarpras" active-nav="anggaran">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Perencanaan Kebutuhan &amp; Anggaran</h1>
@@ -104,7 +104,7 @@
                                             type="button"
                                             data-modal-open="modalDecideAnggaran"
                                             data-decide-url="{{ route('anggaran.decide', $p) }}"
-                                            data-proposal-title="{{ $p->proposal_number }} — {{ $p->title }}"
+                                            data-proposal-title="{{ $p->proposal_number }} - {{ $p->title }}"
                                             data-proposal-amount="{{ (int) ($p->approved_amount ?? $p->estimated_total_cost) }}"
                                             data-proposal-status="{{ $p->status === 'diajukan' ? 'disetujui' : $p->status }}"
                                             class="decide-proposal-btn inline-flex items-center justify-center h-7 rounded-full bg-[#1A1A1A] px-3.5 text-[11px] font-medium text-white hover:bg-black"

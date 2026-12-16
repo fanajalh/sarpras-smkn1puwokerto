@@ -1,6 +1,6 @@
 @props([
     'activeNav' => 'pelaporan',
-    'title' => 'E-Sarpras — Portal Layanan & QR',
+    'title' => 'E-Sarpras | Portal Layanan & QR',
 ])
 
 <!DOCTYPE html>

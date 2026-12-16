@@ -1,4 +1,4 @@
-<x-simas.public-shell title="Lapor Barang — {{ $asset->inventory_code }}" active-nav="scan">
+<x-simas.public-shell title="Lapor Barang {{ $asset->inventory_code }} | E-Sarpras" active-nav="scan">
     <div class="max-w-[580px] mx-auto flex flex-col gap-3.5">
         <div class="flex items-center justify-between gap-2">
             <a href="{{ route('scan') }}" class="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-gray-500 hover:text-gray-900">

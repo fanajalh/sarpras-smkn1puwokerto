@@ -48,7 +48,7 @@
                     <option value="">Pilih ruangan</option>
                     @foreach ($rooms as $r)
                         @php $cnt = $assetCountByRoom[$r->id] ?? 0; @endphp
-                        <option value="{{ $r->id }}" @selected((string) old('room_id', $selectedRoomId) === (string) $r->id)>{{ $r->name }} — {{ $r->building?->name ?? '-' }}{{ $cnt > 0 ? " ({$cnt})" : '' }}</option>
+                        <option value="{{ $r->id }}" @selected((string) old('room_id', $selectedRoomId) === (string) $r->id)>{{ $r->name }} - {{ $r->building?->name ?? '-' }}{{ $cnt > 0 ? " ({$cnt})" : '' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -57,7 +57,7 @@
                 <select id="pelaporanAssetSelect" name="asset_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[14px]" data-selected="{{ old('asset_id', $selectedAssetId) }}">
                     <option value="">Kerusakan ruangan / tanpa stiker QR</option>
                     @foreach ($assets as $a)
-                        <option value="{{ $a->id }}" data-room-id="{{ $a->room_id }}" @selected((string) old('asset_id', $selectedAssetId) === (string) $a->id)>{{ $a->inventory_code }} — {{ $a->name }}</option>
+                        <option value="{{ $a->id }}" data-room-id="{{ $a->room_id }}" @selected((string) old('asset_id', $selectedAssetId) === (string) $a->id)>{{ $a->inventory_code }} - {{ $a->name }}</option>
                     @endforeach
                 </select>
             </div>

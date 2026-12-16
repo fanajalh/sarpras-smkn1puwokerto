@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Edit Aset {{ $asset->inventory_code }} — E-Sarpras" active-nav="aset">
+<x-simas.app-shell title="Edit Aset {{ $asset->inventory_code }} | E-Sarpras" active-nav="aset">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <a href="{{ $backUrl }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900">
@@ -6,7 +6,7 @@
                 <span>{{ $from === 'detail' ? 'Kembali ke Detail Aset' : 'Kembali ke Daftar Aset' }}</span>
             </a>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight mt-1">Edit Data Aset</h1>
-            <p class="text-[13.5px] text-gray-500 mt-1 tabular-nums">{{ $asset->inventory_code }} — {{ $asset->name }}</p>
+            <p class="text-[13.5px] text-gray-500 mt-1 tabular-nums">{{ $asset->inventory_code }} - {{ $asset->name }}</p>
         </div>
 
         <a href="{{ route('aset.show', $asset) }}" class="rounded-full border border-gray-200 bg-white px-4 py-2 text-[12.5px] font-medium text-gray-800 hover:bg-gray-50 transition">

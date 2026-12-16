@@ -468,7 +468,7 @@ class AssetController extends Controller
                 'date' => $ticket->reported_at,
                 'date_label' => $ticket->reported_at?->translatedFormat('d M Y') ?? '-',
                 'tag' => 'Tiket '.$ticket->statusLabel(),
-                'desc' => $ticket->title.' — '.($ticket->maintenanceTask?->action_notes ?: $ticket->description),
+                'desc' => $ticket->title.' - '.($ticket->maintenanceTask?->action_notes ?: $ticket->description),
                 'dot' => $ticket->status === 'selesai' ? 'bg-emerald-500' : 'bg-rose-500',
             ]);
         }
@@ -478,7 +478,7 @@ class AssetController extends Controller
                 'date' => $check->checked_at,
                 'date_label' => $check->checked_at?->translatedFormat('d M Y') ?? '-',
                 'tag' => 'Monitoring Kondisi',
-                'desc' => 'Dicek pada '.($check->monitoringPeriod?->name ?? 'Periode').' — Kondisi: '.ucfirst(str_replace('_', ' ', $check->condition)),
+                'desc' => 'Dicek pada '.($check->monitoringPeriod?->name ?? 'Periode').' - Kondisi: '.ucfirst(str_replace('_', ' ', $check->condition)),
                 'dot' => 'bg-[#1A1A1A]',
             ]);
         }

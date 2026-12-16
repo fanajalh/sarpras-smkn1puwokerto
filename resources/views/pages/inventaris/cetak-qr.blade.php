@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Cetak Stiker QR Massal — E-Sarpras" active-nav="aset">
+<x-simas.app-shell title="Cetak Stiker QR Massal | E-Sarpras" active-nav="aset">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5 print:hidden">
         <div>
             <a href="{{ route('aset.index') }}" class="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-gray-900">

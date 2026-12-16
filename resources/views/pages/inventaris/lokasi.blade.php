@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Master Data Lokasi — E-Sarpras" active-nav="lokasi">
+<x-simas.app-shell title="Master Data Lokasi | E-Sarpras" active-nav="lokasi">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">Master Data Lokasi</h1>

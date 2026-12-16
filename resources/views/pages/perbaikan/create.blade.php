@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Buat Laporan Kerusakan — E-Sarpras" active-nav="perbaikan">
+<x-simas.app-shell title="Buat Laporan Kerusakan | E-Sarpras" active-nav="perbaikan">
     @php
         $assetCountByRoom = $assets->groupBy('room_id')->map->count();
     @endphp
@@ -34,7 +34,7 @@
                             @foreach ($rooms as $r)
                                 @php $cnt = $assetCountByRoom[$r->id] ?? 0; @endphp
                                 <option value="{{ $r->id }}" @selected((string) old('room_id', $selectedRoomId) === (string) $r->id)>
-                                    {{ $r->name }} — {{ $r->building?->name ?? '-' }}{{ $cnt > 0 ? " ({$cnt} aset)" : '' }}
+                                    {{ $r->name }} - {{ $r->building?->name ?? '-' }}{{ $cnt > 0 ? " ({$cnt} aset)" : '' }}
                                 </option>
                             @endforeach
                         </select>
@@ -49,7 +49,7 @@
                             <option value="">Pilih ruangan terlebih dahulu</option>
                             @foreach ($assets as $a)
                                 <option value="{{ $a->id }}" data-room-id="{{ $a->room_id }}">
-                                    {{ $a->inventory_code }} — {{ $a->name }}
+                                    {{ $a->inventory_code }} - {{ $a->name }}
                                 </option>
                             @endforeach
                         </select>

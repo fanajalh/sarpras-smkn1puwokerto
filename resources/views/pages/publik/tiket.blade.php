@@ -1,4 +1,4 @@
-<x-simas.public-shell title="Papan Tiket Perbaikan — E-Sarpras" active-nav="tiket">
+<x-simas.public-shell title="Papan Tiket Perbaikan | E-Sarpras" active-nav="tiket">
     <div class="flex flex-col gap-4">
         <div class="card-soft border-t-4 border-t-[#F05A28] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5">
             <div class="min-w-0">
@@ -62,7 +62,7 @@
                         </div>
                         <div class="text-[14px] font-semibold text-[#111827]">{{ $t->title }}</div>
                         <div class="text-[12px] text-gray-500">
-                            {{ $t->asset ? $t->asset->inventory_code.' — '.$t->asset->name : 'Kerusakan Ruangan' }}
+                            {{ $t->asset ? $t->asset->inventory_code.' - '.$t->asset->name : 'Kerusakan Ruangan' }}
                             • {{ $t->room?->name ?? '-' }}
                             @if ($t->maintenanceTask)
                                 • Ditangani: <span class="font-medium text-gray-700">{{ $t->maintenanceTask->assigneeDisplayName() }}</span>

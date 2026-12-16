@@ -1,4 +1,4 @@
-<x-simas.app-shell title="{{ $status === 'dilaporkan' ? 'Laporan Masuk' : 'Tiket Kerusakan & Perbaikan' }} — E-Sarpras" active-nav="perbaikan">
+<x-simas.app-shell title="{{ $status === 'dilaporkan' ? 'Laporan Masuk' : 'Tiket Kerusakan & Perbaikan' }} | E-Sarpras" active-nav="perbaikan">
     <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div>
             <h1 class="text-[26px] md:text-[30px] font-semibold tracking-tight text-[#111827] leading-tight">
@@ -121,7 +121,7 @@
                                             type="button"
                                             data-modal-open="modalKelolaTiket"
                                             data-manage-url="{{ route('perbaikan.manage', $t) }}"
-                                            data-ticket-title="{{ $t->ticket_number }} — {{ $t->title }}"
+                                            data-ticket-title="{{ $t->ticket_number }} - {{ $t->title }}"
                                             data-ticket-status="{{ $t->status === 'dilaporkan' ? 'dalam_perbaikan' : $t->status }}"
                                             data-ticket-cost="{{ (int) ($t->maintenanceTask?->total_cost ?? 0) }}"
                                             class="manage-ticket-btn inline-flex items-center justify-center h-7 rounded-full {{ $t->status === 'dilaporkan' ? 'bg-[#F05A28] hover:bg-[#DF4819]' : 'bg-[#1A1A1A] hover:bg-black' }} px-3.5 text-[11px] font-medium text-white"

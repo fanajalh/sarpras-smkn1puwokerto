@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Denah Ruang Interaktif — E-Sarpras" active-nav="denah">
+<x-simas.app-shell title="Denah Ruang Interaktif | E-Sarpras" active-nav="denah">
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5 mb-4">
         <div>
             <h1 class="text-[21px] sm:text-[28px] font-semibold tracking-tight text-[#111827] leading-tight">Denah Ruang SMKN 1 Purwokerto</h1>
@@ -480,7 +480,7 @@
                     uniqueExtras.forEach(r => {
                         const btn = document.createElement('button');
                         btn.type = 'button';
-                        btn.dataset.room = `${r.code} — ${r.name}`;
+                        btn.dataset.room = `${r.code} - ${r.name}`;
                         btn.dataset.roomId = r.id;
                         btn.dataset.floor = r.floor;
                         btn.dataset.status = r.status;

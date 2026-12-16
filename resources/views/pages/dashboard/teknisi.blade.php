@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Dashboard Teknisi — E-Sarpras" active-nav="overview">
+<x-simas.app-shell title="Dashboard Teknisi | E-Sarpras" active-nav="overview">
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div>
             <h1 class="text-[21px] sm:text-[28px] font-semibold tracking-tight text-[#111827] leading-tight">Tugas Teknisi</h1>
@@ -81,7 +81,7 @@
                             type="button"
                             data-modal-open="modalUpdateTeknisi"
                             data-update-url="{{ route('teknisi.tasks.update', $task) }}"
-                            data-task-title="{{ $ticket->ticket_number }} — {{ $ticket->title }}"
+                            data-task-title="{{ $ticket->ticket_number }} - {{ $ticket->title }}"
                             data-task-status="{{ $task->status }}"
                             data-task-cost="{{ (int) $task->total_cost }}"
                             data-task-notes="{{ $task->action_notes }}"
@@ -136,7 +136,7 @@
                                     type="button"
                                     data-modal-open="modalUpdateTeknisi"
                                     data-update-url="{{ route('teknisi.tasks.update', $task) }}"
-                                    data-task-title="{{ $ticket->ticket_number }} — {{ $ticket->title }}"
+                                    data-task-title="{{ $ticket->ticket_number }} - {{ $ticket->title }}"
                                     data-task-status="{{ $task->status }}"
                                     data-task-cost="{{ (int) $task->total_cost }}"
                                     data-task-notes="{{ $task->action_notes }}"

@@ -1,4 +1,4 @@
-<x-simas.app-shell title="Dashboard — E-Sarpras" active-nav="overview">
+<x-simas.app-shell title="Dashboard | E-Sarpras" active-nav="overview">
     <!-- Hero Greeting -->
     <div class="mb-5">
         <h1 class="text-[28px] md:text-[32px] font-semibold tracking-tight text-[#111827] leading-tight">
@@ -143,7 +143,7 @@
                                         type="button"
                                         data-modal-open="modalReviewLaporan"
                                         data-manage-url="{{ route('perbaikan.manage', $rep) }}"
-                                        data-ticket-title="{{ $rep->ticket_number }} — {{ $rep->title }}"
+                                        data-ticket-title="{{ $rep->ticket_number }} - {{ $rep->title }}"
                                         data-ticket-reporter="{{ $rep->reporterDisplayName() }} • {{ $rep->room?->name ?? '-' }}"
                                         data-ticket-desc="{{ $rep->description }}"
                                         class="shrink-0 rounded-full bg-[#1A1A1A] px-3 py-1 text-[11px] font-medium text-white hover:bg-black transition"
@@ -176,7 +176,7 @@
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Pilih Aset</label>
                     <select name="asset_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
                         @foreach ($allAssets as $item)
-                            <option value="{{ $item->id }}">{{ $item->inventory_code }} — {{ $item->name }} ({{ $item->room?->name ?? '-' }})</option>
+                            <option value="{{ $item->id }}">{{ $item->inventory_code }} - {{ $item->name }} ({{ $item->room?->name ?? '-' }})</option>
                         @endforeach
                     </select>
                 </div>

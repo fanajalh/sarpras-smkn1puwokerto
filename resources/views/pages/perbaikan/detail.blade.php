@@ -1,7 +1,7 @@
 @php
     $isPureTeknisiView = $isPureTeknisi ?? false;
 @endphp
-<x-simas.app-shell title="Detail Tiket Perbaikan — E-Sarpras" :active-nav="$isPureTeknisiView ? 'overview' : 'perbaikan'">
+<x-simas.app-shell title="Detail Tiket Perbaikan | E-Sarpras" :active-nav="$isPureTeknisiView ? 'overview' : 'perbaikan'">
     @php
         $urgBadge = match($ticket->urgency) {
             'darurat' => 'bg-rose-50 text-rose-700',
@@ -53,7 +53,7 @@
                             @if ($evidencePhotos->isNotEmpty())
                                 <div class="grid {{ $evidencePhotos->count() === 1 ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3' }} gap-2 mb-2.5">
                                     @foreach ($evidencePhotos as $idx => $evPhoto)
-                                        <button type="button" data-lightbox-src="{{ asset('storage/'.$evPhoto->file_path) }}" data-lightbox-caption="Foto Sebelum {{ $idx + 1 }} — {{ $ticket->ticket_number }}" class="block w-full rounded-xl overflow-hidden border border-gray-200 bg-white cursor-zoom-in">
+                                        <button type="button" data-lightbox-src="{{ asset('storage/'.$evPhoto->file_path) }}" data-lightbox-caption="Foto Sebelum {{ $idx + 1 }} - {{ $ticket->ticket_number }}" class="block w-full rounded-xl overflow-hidden border border-gray-200 bg-white cursor-zoom-in">
                                             <img src="{{ asset('storage/'.$evPhoto->file_path) }}" alt="Foto Sebelum {{ $idx + 1 }}" class="w-full {{ $evidencePhotos->count() === 1 ? 'h-36' : 'h-24' }} object-cover hover:opacity-95 transition" />
                                         </button>
                                     @endforeach
@@ -80,7 +80,7 @@
                             @if (count($allAfterPaths) > 0)
                                 <div class="grid {{ count($allAfterPaths) === 1 ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3' }} gap-2 mb-2.5">
                                     @foreach ($allAfterPaths as $idx => $aPath)
-                                        <button type="button" data-lightbox-src="{{ asset('storage/'.$aPath) }}" data-lightbox-caption="Foto Sesudah {{ $idx + 1 }} — {{ $ticket->ticket_number }}" class="block w-full rounded-xl overflow-hidden border border-gray-200 bg-white cursor-zoom-in">
+                                        <button type="button" data-lightbox-src="{{ asset('storage/'.$aPath) }}" data-lightbox-caption="Foto Sesudah {{ $idx + 1 }} - {{ $ticket->ticket_number }}" class="block w-full rounded-xl overflow-hidden border border-gray-200 bg-white cursor-zoom-in">
                                             <img src="{{ asset('storage/'.$aPath) }}" alt="Foto Sesudah {{ $idx + 1 }}" class="w-full {{ count($allAfterPaths) === 1 ? 'h-36' : 'h-24' }} object-cover hover:opacity-95 transition" />
                                         </button>
                                     @endforeach

@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Cetak Stiker QR Aset — E-Sarpras</title>
+    <title>Cetak Stiker QR Aset | E-Sarpras</title>
     <style>
         body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #111827; }
         .grid { width: 100%; }
@@ -31,7 +31,7 @@
         $logoFile = public_path('images/logo-smkn1pwt.png');
         $logoDataUri = file_exists($logoFile) ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoFile)) : '';
     @endphp
-    <h2 style="margin-bottom: 12px;">Stiker QR Inventaris — {{ $schoolName }}</h2>
+    <h2 style="margin-bottom: 12px;">Stiker QR Inventaris - {{ $schoolName }}</h2>
     <div class="grid">
         @foreach ($assets as $asset)
             <div class="card">
