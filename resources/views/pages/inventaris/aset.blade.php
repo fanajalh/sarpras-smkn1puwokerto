@@ -5,6 +5,9 @@
             <p class="text-[13.5px] text-gray-500 mt-1">Pendataan barang per unit, kode QR unik, sumber dana, dan riwayat mutasi ruangan.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" data-modal-open="modalKelolaKategori" class="rounded-full border border-gray-200 bg-white px-4 py-2.5 text-[13px] font-medium text-gray-800 hover:bg-gray-50 transition">
+                Kategori ({{ $categories->count() }})
+            </button>
             <a href="{{ route('aset.cetak-qr', ['room_id' => $roomId]) }}" class="rounded-full border border-gray-200 bg-white px-4 py-2.5 text-[13px] font-medium text-gray-800 hover:bg-gray-50 transition">
                 Cetak QR Massal
             </a>
@@ -196,6 +199,49 @@
         @endif
     </section>
 
+    <x-simas.modal id="modalKelolaKategori" title="Kelola Kategori Aset" subtitle="Tambahkan atau hapus kategori barang langsung dari aplikasi" max-width="max-w-xl">
+        <div class="flex flex-col gap-4">
+            <form action="{{ route('aset.kategori.store') }}" method="POST" class="rounded-2xl bg-[#F8F9FB] border border-gray-200/80 p-3.5 flex flex-col gap-3">
+                @csrf
+                <div class="text-[12px] font-semibold text-gray-800">Tambah Kategori Baru</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input type="text" name="code" placeholder="Kode (mis. ELEK, MEB)" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-[12px] uppercase focus:outline-none focus:border-[#1A1A1A]" required />
+                    <input type="text" name="name" placeholder="Nama Kategori (mis. Elektronik)" class="rounded-xl border border-gray-200 bg-white px-3 py-2 text-[12px] focus:outline-none focus:border-[#1A1A1A]" required />
+                    <select name="kib_type" class="simas-select w-full rounded-xl px-3 py-2 text-[12px]">
+                        <option value="KIB_B" selected>KIB B (Peralatan)</option>
+                        <option value="KIB_A">KIB A (Tanah)</option>
+                        <option value="KIB_C">KIB C (Gedung)</option>
+                        <option value="KIB_E">KIB E (Lainnya)</option>
+                    </select>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="rounded-full bg-[#1A1A1A] px-4 py-1.5 text-[12px] font-medium text-white hover:bg-black">Simpan Kategori</button>
+                </div>
+            </form>
+
+            <div class="max-h-64 overflow-y-auto divide-y divide-gray-100 border border-gray-100 rounded-2xl">
+                @forelse ($categories as $cat)
+                    <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[12px]">
+                        <div class="min-w-0">
+                            <span class="font-semibold text-gray-900 tabular-nums">{{ $cat->code }}</span>
+                            <span class="text-gray-700 ml-1.5">{{ $cat->name }}</span>
+                            <span class="ml-1.5 text-[10.5px] text-gray-400 tabular-nums">({{ $cat->assets_count ?? 0 }} aset)</span>
+                        </div>
+                        <form action="{{ route('aset.kategori.destroy', $cat) }}" method="POST" data-confirm-title="Hapus Kategori" data-confirm="Yakin ingin menghapus kategori {{ $cat->name }}?">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="rounded-full bg-rose-50 px-2.5 py-1 text-[10.5px] font-medium text-rose-600 hover:bg-rose-100">Hapus</button>
+                        </form>
+                    </div>
+                @empty
+                    <div class="px-4 py-6 text-center text-[12px] text-gray-400">
+                        Belum ada kategori aset. Tambahkan kategori pertama di atas.
+                    </div>
+                @endforelse
+            </div>
+        </div>
+    </x-simas.modal>
+
     <x-simas.modal id="modalHapusAset" title="Hapus Data Aset" subtitle="Aset yang dihapus akan diarsipkan dari daftar aktif">
         <form id="deleteAssetForm" action="#" method="POST" class="flex flex-col gap-4">
             @csrf
@@ -216,6 +262,7 @@
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Pilih Aset</label>
                 <select name="asset_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                    <option value="">{{ $allAssets->isEmpty() ? 'Belum ada aset terdaftar' : 'Pilih Aset' }}</option>
                     @foreach ($allAssets as $item)
                         <option value="{{ $item->id }}">{{ $item->inventory_code }} - {{ $item->name }} ({{ $item->room?->name ?? '-' }})</option>
                     @endforeach
@@ -225,6 +272,7 @@
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Ruangan Tujuan</label>
                     <select name="to_room_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        <option value="">{{ $rooms->isEmpty() ? 'Belum ada ruangan' : 'Pilih Ruangan' }}</option>
                         @foreach ($rooms as $r)
                             <option value="{{ $r->id }}">{{ $r->name }}</option>
                         @endforeach

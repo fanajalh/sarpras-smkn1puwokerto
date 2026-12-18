@@ -112,7 +112,10 @@
                 clockEl.textContent = fmt.format(new Date()).replace(/\./g, ':') + ' WIB';
             };
             updateClock();
-            setInterval(updateClock, 1000);
+            if (window.__simasAuditClockTimer) {
+                clearInterval(window.__simasAuditClockTimer);
+            }
+            window.__simasAuditClockTimer = setInterval(updateClock, 1000);
         })();
     </script>
 </x-simas.app-shell>

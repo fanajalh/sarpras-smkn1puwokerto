@@ -36,6 +36,11 @@
                     </div>
                 </div>
                 <div>
+                    <label class="block text-[11.5px] font-medium text-gray-500 mb-1">Plafon Anggaran Pemeliharaan (Rp)</label>
+                    <input type="text" data-rupiah-input name="maintenance_budget_total" value="{{ old('maintenance_budget_total', (int) round((float) $settings['maintenance_budget_total'])) }}" placeholder="0" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] text-gray-800 focus:outline-none focus:border-gray-900" />
+                    <p class="text-[11px] text-gray-400 mt-1">Isi 0 jika plafon anggaran pemeliharaan tahun berjalan belum ditetapkan.</p>
+                </div>
+                <div>
                     <label class="block text-[11.5px] font-medium text-gray-500 mb-1">Periode Pemeriksaan Aktif</label>
                     <div class="flex items-center gap-2">
                         <div class="flex-1 min-w-0">
@@ -129,6 +134,241 @@
             </div>
         </section>
     </div>
+
+    <!-- Master Data Referensi: Unit Kerja/Jurusan & Kategori Aset -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
+        <section class="lg:col-span-6 card-soft p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                <div>
+                    <h2 class="text-[15px] font-semibold text-[#111827]">Master Unit Kerja &amp; Jurusan</h2>
+                    <p class="text-[11.5px] text-gray-400 mt-0.5">Dipakai pada ruangan, profil akun, dan unit pengusul anggaran.</p>
+                </div>
+                <button type="button" data-modal-open="modalTambahDepartment" class="inline-flex items-center gap-1 rounded-full bg-[#1A1A1A] px-3.5 py-1.5 text-[11.5px] font-medium text-white hover:bg-black transition">
+                    <x-simas.icon name="plus" class="w-3.5 h-3.5" />
+                    <span>Tambah Unit</span>
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-[#F8F9FB] text-[11px] font-medium text-gray-500">
+                            <th class="py-2.5 pl-3 pr-2 rounded-l-xl">Kode</th>
+                            <th class="py-2.5 px-2">Nama Unit / Jurusan</th>
+                            <th class="py-2.5 px-2">Tipe</th>
+                            <th class="py-2.5 pr-3 rounded-r-xl text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 text-[12px]">
+                        @forelse ($departments as $dept)
+                            <tr class="hover:bg-gray-50/70 transition">
+                                <td class="py-2.5 pl-3 pr-2 font-semibold text-gray-900 tabular-nums">{{ $dept->code }}</td>
+                                <td class="py-2.5 px-2 font-medium text-gray-800">{{ $dept->name }}</td>
+                                <td class="py-2.5 px-2">
+                                    <span class="rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[10.5px] font-medium text-gray-700">
+                                        {{ $dept->type === 'jurusan' ? 'Jurusan' : 'Unit Kerja' }}
+                                    </span>
+                                </td>
+                                <td class="py-2.5 pr-3 text-right whitespace-nowrap space-x-1">
+                                    <button
+                                        type="button"
+                                        data-modal-open="modalEditDepartment"
+                                        data-dept-edit="{{ json_encode([
+                                            'action' => route('lokasi.department.update', $dept),
+                                            'code' => $dept->code,
+                                            'name' => $dept->name,
+                                            'type' => $dept->type,
+                                        ]) }}"
+                                        class="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[10.5px] font-medium text-gray-700 hover:bg-gray-50"
+                                    >Edit</button>
+                                    <form action="{{ route('lokasi.department.destroy', $dept) }}" method="POST" class="inline" data-confirm-title="Hapus Unit / Jurusan" data-confirm="Yakin ingin menghapus {{ $dept->name }}?">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="rounded-full bg-rose-50 px-2.5 py-1 text-[10.5px] font-medium text-rose-600 hover:bg-rose-100">Hapus</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="py-6 text-center text-gray-400">Belum ada unit kerja / jurusan. Klik <strong>Tambah Unit</strong> untuk menambahkan.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="lg:col-span-6 card-soft p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                <div>
+                    <h2 class="text-[15px] font-semibold text-[#111827]">Master Kategori Aset</h2>
+                    <p class="text-[11.5px] text-gray-400 mt-0.5">Kelompok barang untuk inventarisasi aset &amp; pelaporan KIB.</p>
+                </div>
+                <button type="button" data-modal-open="modalTambahKategoriPengaturan" class="inline-flex items-center gap-1 rounded-full bg-[#1A1A1A] px-3.5 py-1.5 text-[11.5px] font-medium text-white hover:bg-black transition">
+                    <x-simas.icon name="plus" class="w-3.5 h-3.5" />
+                    <span>Tambah Kategori</span>
+                </button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-[#F8F9FB] text-[11px] font-medium text-gray-500">
+                            <th class="py-2.5 pl-3 pr-2 rounded-l-xl">Kode</th>
+                            <th class="py-2.5 px-2">Nama Kategori</th>
+                            <th class="py-2.5 px-2">KIB / Aset</th>
+                            <th class="py-2.5 pr-3 rounded-r-xl text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 text-[12px]">
+                        @forelse ($categories as $cat)
+                            <tr class="hover:bg-gray-50/70 transition">
+                                <td class="py-2.5 pl-3 pr-2 font-semibold text-gray-900 tabular-nums">{{ $cat->code }}</td>
+                                <td class="py-2.5 px-2 font-medium text-gray-800">{{ $cat->name }}</td>
+                                <td class="py-2.5 px-2 text-gray-500 tabular-nums">
+                                    {{ str_replace('_', ' ', $cat->kib_type ?? 'KIB B') }} • {{ $cat->assets_count }} unit
+                                </td>
+                                <td class="py-2.5 pr-3 text-right whitespace-nowrap space-x-1">
+                                    <button
+                                        type="button"
+                                        data-modal-open="modalEditKategoriPengaturan"
+                                        data-cat-edit="{{ json_encode([
+                                            'action' => route('aset.kategori.update', $cat),
+                                            'code' => $cat->code,
+                                            'name' => $cat->name,
+                                            'kib_type' => $cat->kib_type ?? 'KIB_B',
+                                        ]) }}"
+                                        class="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[10.5px] font-medium text-gray-700 hover:bg-gray-50"
+                                    >Edit</button>
+                                    <form action="{{ route('aset.kategori.destroy', $cat) }}" method="POST" class="inline" data-confirm-title="Hapus Kategori Aset" data-confirm="Yakin ingin menghapus kategori {{ $cat->name }}?">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="rounded-full bg-rose-50 px-2.5 py-1 text-[10.5px] font-medium text-rose-600 hover:bg-rose-100">Hapus</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="py-6 text-center text-gray-400">Belum ada kategori aset. Klik <strong>Tambah Kategori</strong> untuk menambahkan.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <x-simas.modal id="modalTambahDepartment" title="Tambah Unit Kerja / Jurusan" subtitle="Digunakan pada ruangan, profil pengguna, dan pengajuan anggaran">
+        <form action="{{ route('lokasi.department.store') }}" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode</label>
+                    <input type="text" name="code" placeholder="RPL / TU / SARPRAS" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] uppercase focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Tipe</label>
+                    <select name="type" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        <option value="jurusan">Jurusan / Kompetensi</option>
+                        <option value="unit_kerja">Unit Kerja</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Unit Kerja / Jurusan</label>
+                <input type="text" name="name" placeholder="Contoh: Jurusan RPL / Tata Usaha" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Unit</button>
+            </div>
+        </form>
+    </x-simas.modal>
+
+    <x-simas.modal id="modalEditDepartment" title="Edit Unit Kerja / Jurusan" subtitle="Perbarui kode, nama, atau tipe unit">
+        <form id="formEditDepartment" action="#" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            @method('PUT')
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode</label>
+                    <input type="text" name="code" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] uppercase focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Tipe</label>
+                    <select name="type" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        <option value="jurusan">Jurusan / Kompetensi</option>
+                        <option value="unit_kerja">Unit Kerja</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Unit Kerja / Jurusan</label>
+                <input type="text" name="name" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Perubahan</button>
+            </div>
+        </form>
+    </x-simas.modal>
+
+    <x-simas.modal id="modalTambahKategoriPengaturan" title="Tambah Kategori Aset" subtitle="Kategori baru langsung tersedia di form tambah &amp; edit aset">
+        <form action="{{ route('aset.kategori.store') }}" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Kategori</label>
+                    <input type="text" name="code" placeholder="KOMP / MEB / ELEK" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] uppercase focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Golongan KIB</label>
+                    <select name="kib_type" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option value="KIB_B" selected>KIB B (Peralatan &amp; Mesin)</option>
+                        <option value="KIB_A">KIB A (Tanah)</option>
+                        <option value="KIB_C">KIB C (Gedung &amp; Bangunan)</option>
+                        <option value="KIB_E">KIB E (Aset Tetap Lainnya)</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Kategori</label>
+                <input type="text" name="name" placeholder="Contoh: Komputer &amp; IT / Mebeler" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Kategori</button>
+            </div>
+        </form>
+    </x-simas.modal>
+
+    <x-simas.modal id="modalEditKategoriPengaturan" title="Edit Kategori Aset" subtitle="Perbarui kode, nama, atau golongan KIB kategori">
+        <form id="formEditKategoriPengaturan" action="#" method="POST" class="flex flex-col gap-3.5">
+            @csrf
+            @method('PUT')
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Kategori</label>
+                    <input type="text" name="code" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] uppercase focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Golongan KIB</label>
+                    <select name="kib_type" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option value="KIB_B">KIB B (Peralatan &amp; Mesin)</option>
+                        <option value="KIB_A">KIB A (Tanah)</option>
+                        <option value="KIB_C">KIB C (Gedung &amp; Bangunan)</option>
+                        <option value="KIB_E">KIB E (Aset Tetap Lainnya)</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Kategori</label>
+                <input type="text" name="name" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan Perubahan</button>
+            </div>
+        </form>
+    </x-simas.modal>
 
     <x-simas.modal id="modalTambahPeriode" title="Buat Periode Pemeriksaan Baru" subtitle="Tambahkan periode semester, triwulan, tahunan, atau audit khusus">
         <form action="{{ route('pengaturan.periods.store') }}" method="POST" class="flex flex-col gap-3.5">
@@ -328,6 +568,30 @@
                 btn.addEventListener('click', () => {
                     document.getElementById('deleteUserForm').action = btn.dataset.deleteUrl;
                     document.getElementById('deleteUserLabel').textContent = btn.dataset.userLabel || '';
+                });
+            });
+
+            document.querySelectorAll('[data-dept-edit]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const data = JSON.parse(btn.dataset.deptEdit || '{}');
+                    const form = document.getElementById('formEditDepartment');
+                    if (!form) return;
+                    form.action = data.action || '#';
+                    form.querySelector('[name="code"]').value = data.code || '';
+                    form.querySelector('[name="name"]').value = data.name || '';
+                    form.querySelector('[name="type"]').value = data.type || 'jurusan';
+                });
+            });
+
+            document.querySelectorAll('[data-cat-edit]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const data = JSON.parse(btn.dataset.catEdit || '{}');
+                    const form = document.getElementById('formEditKategoriPengaturan');
+                    if (!form) return;
+                    form.action = data.action || '#';
+                    form.querySelector('[name="code"]').value = data.code || '';
+                    form.querySelector('[name="name"]').value = data.name || '';
+                    form.querySelector('[name="kib_type"]').value = data.kib_type || 'KIB_B';
                 });
             });
 

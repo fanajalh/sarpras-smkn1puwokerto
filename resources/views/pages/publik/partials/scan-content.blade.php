@@ -83,15 +83,7 @@
                 <x-simas.icon name="arrow-right" />
             </a>
         </div>
-
-    <!-- Jalur Alternatif Tanpa QR -->
-    <div class="card-soft px-4 py-3.5 flex items-center justify-between gap-3">
-        <span class="text-[12.5px] font-medium text-gray-700">Tidak ada stiker QR?</span>
-        <a href="{{ auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ? route('perbaikan.create') : route('pelaporan') }}" class="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#1A1A1A] px-4 py-2 text-[12px] font-medium text-white hover:bg-black transition">
-            <span>Lapor Manual</span>
-            <x-simas.icon name="arrow-right" />
-        </a>
-    </div>
+    </section>
 </div>
 
 <script>
@@ -250,6 +242,12 @@
             }
 
             msgEl.classList.add('hidden');
+            if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                setScannerStatus('Butuh HTTPS', 'amber');
+                msgEl.textContent = 'Kamera browser memerlukan koneksi HTTPS saat dibuka via IP/jaringan. Gunakan aplikasi kamera HP untuk memindai QR, atau masukkan kode secara manual di bawah.';
+                msgEl.classList.remove('hidden');
+                return;
+            }
             try {
                 let Html5QrcodeCtor = window.Html5Qrcode;
                 if (!Html5QrcodeCtor && typeof window.loadHtml5Qrcode === 'function') {

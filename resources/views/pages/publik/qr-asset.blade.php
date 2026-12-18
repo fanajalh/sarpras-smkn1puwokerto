@@ -52,12 +52,10 @@
                         'tinggi' => ['Tinggi', 'Ganggu KBM'],
                         'darurat' => ['Darurat', 'Bahaya'],
                     ] as $val => [$label, $hint])
-                        <label class="flex items-start gap-2 rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-2.5 cursor-pointer transition hover:border-gray-300 has-[:checked]:border-[#F05A28] has-[:checked]:bg-orange-50/50">
-                            <input type="radio" name="urgency" value="{{ $val }}" @checked($selectedUrgency === $val) class="mt-0.5 h-4 w-4 accent-[#F05A28]" required />
-                            <span class="leading-tight">
-                                <span class="block text-[13px] font-semibold text-gray-900">{{ $label }}</span>
-                                <span class="block text-[11px] text-gray-500 mt-0.5">{{ $hint }}</span>
-                            </span>
+                        <label class="flex flex-col items-center justify-center text-center rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-2.5 cursor-pointer transition hover:border-gray-300 has-[:checked]:border-[#F05A28] has-[:checked]:bg-orange-50/70 has-[:checked]:ring-1 has-[:checked]:ring-[#F05A28]">
+                            <input type="radio" name="urgency" value="{{ $val }}" @checked($selectedUrgency === $val) class="sr-only" required />
+                            <span class="block text-[13px] font-semibold text-gray-900">{{ $label }}</span>
+                            <span class="block text-[11px] text-gray-500 mt-0.5">{{ $hint }}</span>
                         </label>
                     @endforeach
                 </div>

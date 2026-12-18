@@ -91,7 +91,13 @@ class BudgetProposalController extends Controller
         $user = $request->user();
         $deptId = $validated['department_id']
             ?? $user->department_id
-            ?? Department::query()->firstOrFail()->id;
+            ?? Department::query()->where('is_active', true)->value('id');
+
+        if (! $deptId) {
+            return back()
+                ->withInput()
+                ->withErrors(['department_id' => 'Belum ada Unit Kerja / Jurusan terdaftar. Tambahkan terlebih dahulu di menu Master Lokasi atau Pengaturan.']);
+        }
 
         $volume = (float) $validated['volume'];
         $totalCost = (float) $validated['estimated_total_cost'];

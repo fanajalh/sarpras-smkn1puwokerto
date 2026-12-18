@@ -2,7 +2,7 @@
     <!-- Hero Greeting -->
     <div class="mb-5">
         <h1 class="text-[28px] md:text-[32px] font-semibold tracking-tight text-[#111827] leading-tight">
-            Selamat datang, {{ auth()->user()->name ?? 'Arfan Pratama' }}
+            Selamat datang, {{ auth()->user()->name ?? 'Pengguna' }}
         </h1>
         <p class="text-[13.5px] text-gray-500 mt-1">
             Pantau kondisi aset sekolah, progres perbaikan, dan kesiapan ruangan secara terukur.
@@ -81,7 +81,14 @@
 
         <!-- Col 2: 2x2 KPI Grid -->
         <section class="lg:col-span-4 grid grid-cols-2 gap-3.5">
-            <x-simas.kpi-card title="Aset Kondisi Baik" :value="$baikCount" :trend="$baikPercent.'%'" :trend-up="true" :subtitle="'Dari '.$totalActiveAssetsFormatted.' aset aktif'" variant="orange">
+            <x-simas.kpi-card
+                title="Aset Kondisi Baik"
+                :value="$baikCount"
+                :trend="$totalActiveAssets > 0 ? $baikPercent.'%' : '0%'"
+                :trend-up="$totalActiveAssets > 0"
+                :subtitle="$totalActiveAssets > 0 ? 'Dari '.$totalActiveAssetsFormatted.' aset aktif' : 'Belum ada aset diinput'"
+                variant="orange"
+            >
                 <x-slot:icon>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>
                 </x-slot:icon>
@@ -99,7 +106,13 @@
                 </x-slot:icon>
             </x-simas.kpi-card>
 
-            <x-simas.kpi-card title="Ruangan Layak" :value="$layakRoomsCount" :trend="$layakRoomPercent.'%'" :trend-up="true" :subtitle="'Dari '.$totalActiveRooms.' ruang aktif'">
+            <x-simas.kpi-card
+                title="Ruangan Layak"
+                :value="$layakRoomsCount"
+                :trend="$totalActiveRoomsCount > 0 ? $layakRoomPercent.'%' : '0%'"
+                :trend-up="$totalActiveRoomsCount > 0"
+                :subtitle="$totalActiveRoomsCount > 0 ? 'Dari '.$totalActiveRooms.' ruang aktif' : 'Belum ada ruang aktif'"
+            >
                 <x-slot:icon>
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                 </x-slot:icon>
@@ -113,7 +126,11 @@
     <!-- Row 2: Asymmetric Bento -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-4 flex flex-col gap-4">
-            <x-simas.budget-progress :used-label="$budgetUsedLabel" :total-label="$budgetTotalLabel" :percent="$budgetPercent" />
+            <x-simas.budget-progress
+                :used-label="$budgetUsedLabel"
+                :total-label="$budgetTotalLabel"
+                :percent="$budgetPercent"
+            />
 
             <section class="card-soft p-5 flex-1">
                 <div class="flex items-center justify-between gap-2 mb-3.5">
@@ -175,6 +192,7 @@
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Pilih Aset</label>
                     <select name="asset_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                        <option value="">{{ $allAssets->isEmpty() ? 'Belum ada aset terdaftar' : 'Pilih Aset' }}</option>
                         @foreach ($allAssets as $item)
                             <option value="{{ $item->id }}">{{ $item->inventory_code }} - {{ $item->name }} ({{ $item->room?->name ?? '-' }})</option>
                         @endforeach
@@ -184,6 +202,7 @@
                     <div>
                         <label class="block text-[12px] font-medium text-gray-600 mb-1">Ruangan Tujuan</label>
                         <select name="to_room_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]" required>
+                            <option value="">{{ $rooms->isEmpty() ? 'Belum ada ruangan' : 'Pilih Ruangan' }}</option>
                             @foreach ($rooms as $r)
                                 <option value="{{ $r->id }}">{{ $r->name }}</option>
                             @endforeach

@@ -195,9 +195,13 @@
                 <div>
                     <label class="block text-[12px] font-medium text-gray-600 mb-1">Unit Pengusul</label>
                     <select name="department_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
-                        @foreach ($departments as $dept)
-                            <option value="{{ $dept->id }}" @selected(auth()->user()?->department_id === $dept->id)>{{ $dept->name }}</option>
-                        @endforeach
+                        @if ($departments->isEmpty())
+                            <option value="">Belum ada unit kerja (tambah di Pengaturan / Ruangan)</option>
+                        @else
+                            @foreach ($departments as $dept)
+                                <option value="{{ $dept->id }}" @selected(auth()->user()?->department_id === $dept->id)>{{ $dept->name }}</option>
+                            @endforeach
+                        @endif
                     </select>
                 </div>
                 <div>

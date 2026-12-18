@@ -55,6 +55,7 @@
                 <p id="monitoringResultCount" class="text-[11.5px] text-gray-400 mt-0.5">Menampilkan {{ $rooms->count() }} ruangan</p>
             </div>
             <div class="flex items-center gap-3 text-[11.5px] text-gray-600">
+                <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-gray-400"></span> Belum Dicek</span>
                 <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span> Layak</span>
                 <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500"></span> Perhatian</span>
                 <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-rose-500"></span> Rusak Berat</span>
@@ -73,6 +74,7 @@
             </div>
             <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="monitoringStatusFilters">
                 <button type="button" data-status-filter="all" class="shrink-0 rounded-full px-3.5 py-2 text-[12px] font-medium bg-[#1A1A1A] text-white transition">Semua</button>
+                <button type="button" data-status-filter="belum_dicek" class="shrink-0 rounded-full px-3.5 py-2 text-[12px] font-medium bg-[#F8F9FB] text-gray-600 border border-gray-200 hover:bg-gray-100 transition">Belum Dicek</button>
                 <button type="button" data-status-filter="layak" class="shrink-0 rounded-full px-3.5 py-2 text-[12px] font-medium bg-[#F8F9FB] text-gray-600 border border-gray-200 hover:bg-gray-100 transition">Layak</button>
                 <button type="button" data-status-filter="perlu_perhatian" class="shrink-0 rounded-full px-3.5 py-2 text-[12px] font-medium bg-[#F8F9FB] text-gray-600 border border-gray-200 hover:bg-gray-100 transition">Perhatian</button>
                 <button type="button" data-status-filter="rusak_berat" class="shrink-0 rounded-full px-3.5 py-2 text-[12px] font-medium bg-[#F8F9FB] text-gray-600 border border-gray-200 hover:bg-gray-100 transition">Rusak Berat</button>
@@ -133,22 +135,26 @@
                             'notes' => $ac->notes ?? '',
                         ])->values()->all(),
                     ];
-                    $score = (int) round((float) ($latestCheck?->feasibility_score ?? $rm->last_feasibility_score ?? 100));
-                    $statusKey = $latestCheck?->feasibility_status ?? $rm->last_feasibility_status ?? 'layak';
+                    $rawScore = $latestCheck?->feasibility_score ?? $rm->last_feasibility_score;
+                    $score = $rawScore !== null ? (int) round((float) $rawScore) : null;
+                    $statusKey = $latestCheck?->feasibility_status ?? $rm->last_feasibility_status ?? 'belum_dicek';
                     $statusText = match ($statusKey) {
                         'layak' => 'Layak',
                         'perlu_perhatian' => 'Perhatian',
-                        default => 'Rusak Berat',
+                        'rusak_berat' => 'Rusak Berat',
+                        default => 'Belum Dicek',
                     };
                     $bar = match($statusKey) {
                         'layak' => 'bg-emerald-500',
                         'perlu_perhatian' => 'bg-amber-500',
-                        default => 'bg-rose-500',
+                        'rusak_berat' => 'bg-rose-500',
+                        default => 'bg-gray-300',
                     };
                     $pill = match($statusKey) {
                         'layak' => 'bg-emerald-50 text-emerald-700',
                         'perlu_perhatian' => 'bg-amber-50 text-amber-700',
-                        default => 'bg-rose-50 text-rose-700',
+                        'rusak_berat' => 'bg-rose-50 text-rose-700',
+                        default => 'bg-gray-100 text-gray-600',
                     };
 
                     $issues = [];
@@ -185,10 +191,10 @@
                         </div>
                         <div class="flex items-center justify-between text-[12px] text-gray-500 mb-2">
                             <span class="truncate pr-2">{{ $latestCheck?->notes ?: ($rm->building?->name ?? 'Belum diperiksa periode ini') }}</span>
-                            <span class="font-bold text-gray-900 tabular-nums">{{ $score }}%</span>
+                            <span class="font-bold text-gray-900 tabular-nums">{{ $score !== null ? $score.'%' : '-' }}</span>
                         </div>
                         <div class="h-2 w-full rounded-full bg-gray-200 overflow-hidden mb-2.5">
-                            <div class="h-full rounded-full {{ $bar }}" style="width: {{ max(0, min(100, $score)) }}%;"></div>
+                            <div class="h-full rounded-full {{ $bar }}" style="width: {{ $score !== null ? max(0, min(100, $score)) : 0 }}%;"></div>
                         </div>
 
                         @if (count($issues) > 0)
@@ -227,8 +233,8 @@
                 </div>
             @endforeach
         </div>
-        <div id="monitoringEmptyState" class="hidden py-10 text-center text-[13px] text-gray-400">
-            Tidak ada ruangan yang cocok dengan pencarian atau filter status.
+        <div id="monitoringEmptyState" class="{{ $rooms->isEmpty() ? '' : 'hidden' }} py-10 text-center text-[13px] text-gray-400">
+            {{ $rooms->isEmpty() ? 'Belum ada ruangan terdaftar untuk dimonitoring. Tambahkan ruangan melalui menu Master Lokasi.' : 'Tidak ada ruangan yang cocok dengan pencarian atau filter status.' }}
         </div>
     </section>
 

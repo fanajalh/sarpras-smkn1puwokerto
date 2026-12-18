@@ -125,7 +125,7 @@ class DashboardController extends Controller
             return $row;
         }, $rawChartRows);
 
-        $budgetTotal = (float) Setting::getValue('maintenance_budget_total', 55000000);
+        $budgetTotal = max(0.0, (float) Setting::getValue('maintenance_budget_total', 0));
         $budgetUsed = (float) MaintenanceTask::query()
             ->whereYear('assigned_at', $selectedYear)
             ->sum('total_cost');
@@ -186,10 +186,12 @@ class DashboardController extends Controller
             'technicians' => $technicians,
             'baikCount' => number_format($baikCount, 0, ',', '.'),
             'baikPercent' => $baikPercent,
+            'totalActiveAssets' => $totalActiveAssets,
             'totalActiveAssetsFormatted' => number_format($totalActiveAssets, 0, ',', '.'),
             'rusakRinganCount' => number_format($rusakRinganCount, 0, ',', '.'),
             'rusakBeratCount' => number_format($rusakBeratCount, 0, ',', '.'),
             'layakRoomsCount' => number_format($layakRoomsCount, 0, ',', '.'),
+            'totalActiveRoomsCount' => $totalActiveRooms,
             'totalActiveRooms' => number_format($totalActiveRooms, 0, ',', '.'),
             'layakRoomPercent' => $layakRoomPercent,
             'chartSeries' => $chartSeries,
@@ -285,9 +287,14 @@ class DashboardController extends Controller
             'cost_item' => ['nullable', 'string', 'max:255'],
             'total_cost' => ['nullable', 'numeric', 'min:0'],
             'action_notes' => ['nullable', 'string', 'max:2000'],
-            'after_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+            'after_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,jfif,png,webp,gif', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:4096'],
             'after_photos' => ['nullable', 'array', 'max:5'],
-            'after_photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+            'after_photos.*' => ['image', 'mimes:jpg,jpeg,jfif,png,webp,gif', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:4096'],
+        ], [
+            'after_photos.*.uploaded' => 'Foto sesudah perbaikan gagal diunggah (maks. 4MB per foto).',
+            'after_photos.*.image' => 'Lampiran harus berupa gambar yang valid.',
+            'after_photos.*.mimes' => 'Format foto harus JPG, PNG, WebP, atau GIF.',
+            'after_photos.*.max' => 'Ukuran tiap foto maksimal 4MB.',
         ]);
 
         DB::transaction(function () use ($request, $task, $validated, $user): void {
@@ -393,7 +400,7 @@ class DashboardController extends Controller
         $totalAssetValue = (float) ($assetStats?->total_val ?? 0);
         $totalAssets = (int) ($assetStats?->total_count ?? 0);
         $baikAssets = (int) ($assetStats?->baik_count ?? 0);
-        $baikPercent = $totalAssets > 0 ? round(($baikAssets / $totalAssets) * 100, 1) : 100;
+        $baikPercent = $totalAssets > 0 ? round(($baikAssets / $totalAssets) * 100, 1) : 0;
 
         $roomStats = Room::query()
             ->where('is_active', true)

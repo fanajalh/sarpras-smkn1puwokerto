@@ -328,7 +328,19 @@ class MaintenanceController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'description' => ['required', 'string', 'max:3000'],
             'photos' => ['nullable', 'array', 'max:3'],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,jfif,png,webp,gif', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:4096'],
+        ], [
+            'reporter_name.required' => 'Nama pelapor wajib diisi.',
+            'room_id.exists' => 'Ruangan yang dipilih tidak ditemukan atau tidak aktif.',
+            'urgency.required' => 'Tingkat urgensi wajib dipilih.',
+            'title.required' => 'Judul keluhan wajib diisi.',
+            'description.required' => 'Deskripsi kerusakan wajib diisi.',
+            'photos.max' => 'Maksimal 3 foto yang dapat dilampirkan.',
+            'photos.*.uploaded' => 'Foto gagal diunggah ke server. Pastikan ukuran file tidak melebihi batas (maks. 4MB).',
+            'photos.*.image' => 'Lampiran harus berupa file gambar yang valid (JPG, PNG, atau WebP).',
+            'photos.*.mimes' => 'Format foto harus JPG, JPEG, PNG, WebP, atau GIF.',
+            'photos.*.mimetypes' => 'Format file foto tidak didukung. Gunakan foto JPG, PNG, atau WebP.',
+            'photos.*.max' => 'Ukuran setiap foto maksimal 4MB.',
         ]);
 
         $roomId = isset($validated['room_id']) ? (int) $validated['room_id'] : null;

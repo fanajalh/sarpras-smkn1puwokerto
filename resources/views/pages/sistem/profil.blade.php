@@ -41,11 +41,17 @@
                     <div>
                         <label class="block text-[12px] font-medium text-gray-600 mb-1">Unit Kerja / Jurusan</label>
                         <select name="department_id" class="simas-select w-full rounded-xl px-3.5 py-2 text-[13px]">
-                            <option value="">Pilih Unit Kerja</option>
+                            <option value="">{{ $departments->isEmpty() ? 'Belum ada data unit kerja' : 'Pilih Unit Kerja (Opsional)' }}</option>
                             @foreach ($departments as $dept)
-                                <option value="{{ $dept->id }}" @selected(old('department_id', $user->department_id) == $dept->id)>{{ $dept->name }}</option>
+                                <option value="{{ $dept->id }}" @selected(old('department_id', $user->department_id) == $dept->id)>{{ $dept->code }} - {{ $dept->name }}</option>
                             @endforeach
                         </select>
+                        <p class="text-[11px] text-gray-400 mt-1 leading-relaxed">
+                            Menandai asal jurusan/unit saat membuat usulan anggaran dan laporan kerusakan.
+                            @if ($departments->isEmpty() && auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']))
+                                <a href="{{ auth()->user()->hasRole('waka_sarpras') ? route('pengaturan.index') : route('lokasi.index') }}" class="font-semibold text-[#F05A28] hover:underline">Tambah unit kerja</a>
+                            @endif
+                        </p>
                     </div>
                 </div>
                 <div class="pt-1">

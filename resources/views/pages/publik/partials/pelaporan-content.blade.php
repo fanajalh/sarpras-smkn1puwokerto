@@ -1,7 +1,8 @@
 @php
     $assetCountByRoom = $assets->groupBy('room_id')->map->count();
     $isLoggedIn = auth()->check();
-    $formAction = $isLoggedIn ? route('perbaikan.store') : route('pelaporan.store');
+    $canUseAdminStore = auth()->user()?->hasAnyRole(['waka_sarpras', 'operator_sarpras']) ?? false;
+    $formAction = $canUseAdminStore ? route('perbaikan.store') : route('pelaporan.store');
 @endphp
 
 <div class="max-w-[580px] mx-auto flex flex-col gap-3.5">
@@ -45,7 +46,7 @@
             <div>
                 <label class="block text-[12px] font-medium text-gray-600 mb-1">Ruangan <span class="text-[#F05A28]">*</span></label>
                 <select id="pelaporanRoomSelect" name="room_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[14px]" required>
-                    <option value="">Pilih ruangan</option>
+                    <option value="">{{ $rooms->isEmpty() ? 'Belum ada ruangan terdaftar di sistem' : 'Pilih ruangan' }}</option>
                     @foreach ($rooms as $r)
                         @php $cnt = $assetCountByRoom[$r->id] ?? 0; @endphp
                         <option value="{{ $r->id }}" @selected((string) old('room_id', $selectedRoomId) === (string) $r->id)>{{ $r->name }} - {{ $r->building?->name ?? '-' }}{{ $cnt > 0 ? " ({$cnt})" : '' }}</option>
@@ -73,12 +74,10 @@
                     'tinggi' => ['Tinggi', 'Ganggu KBM'],
                     'darurat' => ['Darurat', 'Bahaya'],
                 ] as $val => [$label, $hint])
-                    <label class="flex items-start gap-2 rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-2.5 cursor-pointer transition hover:border-gray-300 has-[:checked]:border-[#F05A28] has-[:checked]:bg-orange-50/50">
-                        <input type="radio" name="urgency" value="{{ $val }}" @checked($selectedUrgency === $val) class="mt-0.5 h-4 w-4 accent-[#F05A28]" required />
-                        <span class="leading-tight">
-                            <span class="block text-[13px] font-semibold text-gray-900">{{ $label }}</span>
-                            <span class="block text-[11px] text-gray-500 mt-0.5">{{ $hint }}</span>
-                        </span>
+                    <label class="flex flex-col items-center justify-center text-center rounded-xl border border-gray-200 bg-[#F8F9FB] px-3 py-2.5 cursor-pointer transition hover:border-gray-300 has-[:checked]:border-[#F05A28] has-[:checked]:bg-orange-50/70 has-[:checked]:ring-1 has-[:checked]:ring-[#F05A28]">
+                        <input type="radio" name="urgency" value="{{ $val }}" @checked($selectedUrgency === $val) class="sr-only" required />
+                        <span class="block text-[13px] font-semibold text-gray-900">{{ $label }}</span>
+                        <span class="block text-[11px] text-gray-500 mt-0.5">{{ $hint }}</span>
                     </label>
                 @endforeach
             </div>

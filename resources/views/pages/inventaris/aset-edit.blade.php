@@ -50,8 +50,11 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[12px] font-medium text-gray-600 mb-1.5">Kategori</label>
-                        <select name="category_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px]" required>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label class="block text-[12px] font-medium text-gray-600">Kategori</label>
+                            <button type="button" data-modal-open="modalQuickCategoryEdit" class="text-[11px] font-semibold text-[#F05A28] hover:underline">+ Tambah Kategori</button>
+                        </div>
+                        <select id="editAssetCategorySelect" name="category_id" class="simas-select w-full rounded-xl px-3.5 py-2.5 text-[12.5px]" required>
                             @foreach ($categories as $cat)
                                 <option value="{{ $cat->id }}" @selected((string) old('category_id', $asset->category_id) === (string) $cat->id)>{{ $cat->name }}</option>
                             @endforeach
@@ -153,5 +156,74 @@
             </section>
         </aside>
     </form>
+
+    <x-simas.modal id="modalQuickCategoryEdit" title="Tambah Kategori Aset Baru" subtitle="Kategori baru langsung terpilih pada form edit ini">
+        <form id="quickCategoryEditForm" action="{{ route('aset.kategori.store') }}" method="POST" data-no-spa="1" class="flex flex-col gap-3.5">
+            @csrf
+            <p id="quickCategoryEditError" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] text-rose-700"></p>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Kode Kategori</label>
+                    <input type="text" name="code" placeholder="ELEK / KOMP / MEB" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] uppercase focus:outline-none focus:border-[#1A1A1A]" required />
+                </div>
+                <div>
+                    <label class="block text-[12px] font-medium text-gray-600 mb-1">Golongan KIB</label>
+                    <select name="kib_type" class="simas-select w-full rounded-xl px-3.5 py-2 text-[12.5px]">
+                        <option value="KIB_B" selected>KIB B (Peralatan &amp; Mesin)</option>
+                        <option value="KIB_A">KIB A (Tanah)</option>
+                        <option value="KIB_C">KIB C (Gedung &amp; Bangunan)</option>
+                        <option value="KIB_E">KIB E (Aset Tetap Lainnya)</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-[12px] font-medium text-gray-600 mb-1">Nama Kategori</label>
+                <input type="text" name="name" placeholder="Contoh: Elektronik / Komputer &amp; IT" class="w-full rounded-xl border border-gray-200 bg-[#F8F9FB] px-3.5 py-2 text-[12.5px] focus:outline-none focus:border-[#1A1A1A]" required />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-modal-close class="rounded-full border border-gray-200 px-4 py-2 text-[12.5px] font-medium text-gray-700 hover:bg-gray-50">Batal</button>
+                <button type="submit" class="rounded-full bg-[#1A1A1A] px-5 py-2 text-[12.5px] font-medium text-white hover:bg-black">Simpan &amp; Pilih</button>
+            </div>
+        </form>
+    </x-simas.modal>
+
+    <script>
+        (function () {
+            const form = document.getElementById('quickCategoryEditForm');
+            const errEl = document.getElementById('quickCategoryEditError');
+            const sel = document.getElementById('editAssetCategorySelect');
+            form?.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+                const submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) submitBtn.disabled = true;
+                try {
+                    const res = await fetch(form.action, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        credentials: 'same-origin',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        const firstErr = data.errors ? Object.values(data.errors).flat()[0] : null;
+                        if (errEl) { errEl.textContent = firstErr || data.message || 'Gagal menambah kategori.'; errEl.classList.remove('hidden'); }
+                        return;
+                    }
+                    if (sel && data.id) {
+                        sel.add(new Option(data.name, String(data.id), true, true));
+                        sel.value = String(data.id);
+                        sel.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                    form.reset();
+                    window.simasModal?.closeAll?.();
+                } catch {
+                    if (errEl) { errEl.textContent = 'Gagal terhubung ke server.'; errEl.classList.remove('hidden'); }
+                } finally {
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            });
+        })();
+    </script>
 </x-simas.app-shell>
 

@@ -10,10 +10,35 @@
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-        <x-simas.kpi-card title="Total Nilai Aset" :value="$totalAssetValueCompact" trend="Aktif" :trend-up="true" subtitle="Semua sumber dana" variant="orange" />
-        <x-simas.kpi-card title="Aset Kondisi Baik" :value="$baikPercent.'%'" trend="Terjaga" :trend-up="true" :subtitle="$baikAssets.' dari '.$totalAssets.' unit'" />
-        <x-simas.kpi-card title="Ruang Butuh Rehab" :value="(string) $rehabRoomsCount" :trend="$rehabPercent.'%'" :trend-up="false" :subtitle="'Dari '.$totalRooms.' ruangan'" />
-        <x-simas.kpi-card title="Usulan Menunggu ACC" :value="(string) $pendingCount" :trend="$pendingAmountCompact" :trend-up="true" subtitle="Perlu keputusan" />
+        <x-simas.kpi-card
+            title="Total Nilai Aset"
+            :value="$totalAssetValueCompact"
+            :trend="$totalAssets > 0 ? 'Aktif' : 'Kosong'"
+            :trend-up="$totalAssets > 0"
+            :subtitle="$totalAssets > 0 ? 'Semua sumber dana' : 'Belum ada aset diinput'"
+            variant="orange"
+        />
+        <x-simas.kpi-card
+            title="Aset Kondisi Baik"
+            :value="$totalAssets > 0 ? $baikPercent.'%' : 'Belum Ada'"
+            :trend="$totalAssets > 0 ? ($baikPercent >= 80 ? 'Terjaga' : 'Perlu Cek') : '0%'"
+            :trend-up="$totalAssets > 0 && $baikPercent >= 80"
+            :subtitle="$totalAssets > 0 ? $baikAssets.' dari '.$totalAssets.' unit' : 'Aset belum diinputkan'"
+        />
+        <x-simas.kpi-card
+            title="Ruang Butuh Rehab"
+            :value="(string) $rehabRoomsCount"
+            :trend="$totalRooms > 0 ? $rehabPercent.'%' : '0%'"
+            :trend-up="false"
+            :subtitle="$totalRooms > 0 ? 'Dari '.$totalRooms.' ruangan' : 'Belum ada ruangan'"
+        />
+        <x-simas.kpi-card
+            title="Usulan Menunggu ACC"
+            :value="(string) $pendingCount"
+            :trend="$pendingCount > 0 ? $pendingAmountCompact : '0 Usulan'"
+            :trend-up="$pendingCount > 0"
+            :subtitle="$pendingCount > 0 ? 'Perlu keputusan' : 'Tidak ada antrean'"
+        />
     </div>
 
     <!-- 3 Fokus Tugas Kepala Sekolah -->

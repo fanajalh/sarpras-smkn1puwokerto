@@ -56,6 +56,7 @@ class ReportController extends Controller
             'apbd' => ['label' => 'APBD / Dinas', 'color' => 'bg-[#1A1A1A]'],
             'komite' => ['label' => 'Komite Sekolah', 'color' => 'bg-emerald-500'],
             'hibah' => ['label' => 'Hibah / Mitra Industri', 'color' => 'bg-amber-500'],
+            'lainnya' => ['label' => 'Sumber Dana Lainnya', 'color' => 'bg-sky-500'],
         ];
 
         $fundingBreakdown = [];
@@ -157,7 +158,9 @@ class ReportController extends Controller
                 $r->typeLabel(),
                 $r->picUser?->name ?? '-',
                 $r->assets_count,
-                $r->feasibilityLabel().' ('.number_format((float) ($r->last_feasibility_score ?? 0), 0).'%)',
+                $r->last_feasibility_status !== null
+                    ? $r->feasibilityLabel().' ('.number_format((float) ($r->last_feasibility_score ?? 0), 0).'%)'
+                    : 'Belum Dicek',
             ]);
 
             return [

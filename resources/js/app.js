@@ -331,6 +331,8 @@ window.loadHtml5Qrcode = async () => {
 
         let selectedFiles = [];
         let replaceIndex = -1;
+        root.__simasSelectedFiles = selectedFiles;
+        root.__simasFieldName = realInput.getAttribute('name') || 'photos[]';
 
         const showError = (msg) => {
             if (!errorEl) return;
@@ -344,9 +346,130 @@ window.loadHtml5Qrcode = async () => {
         };
 
         const syncRealInput = () => {
-            const dt = new DataTransfer();
-            selectedFiles.forEach((f) => dt.items.add(f));
-            realInput.files = dt.files;
+            root.__simasSelectedFiles = selectedFiles.slice();
+            try {
+                const dt = new DataTransfer();
+                selectedFiles.forEach((f) => dt.items.add(f));
+                realInput.files = dt.files;
+            } catch {
+                // Fallback handled by SPA FormData serializer using root.__simasSelectedFiles
+            }
+        };
+
+        const ALLOWED_EXT_RE = /\.(jpe?g|jfif|png|webp|gif|bmp)$/i;
+        const SERVER_SAFE_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+
+        const isCandidateImage = (file) => {
+            if (!file) return false;
+            if (file.type && file.type.startsWith('image/')) return true;
+            return ALLOWED_EXT_RE.test(file.name || '');
+        };
+
+        const loadImageFromFile = (file) => new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            let settled = false;
+            const cleanup = () => {
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(timer);
+                    URL.revokeObjectURL(url);
+                }
+            };
+            const timer = setTimeout(() => {
+                cleanup();
+                reject(new Error('decode_timeout'));
+            }, 10000);
+            img.onload = () => {
+                cleanup();
+                resolve(img);
+            };
+            img.onerror = () => {
+                cleanup();
+                reject(new Error('decode_failed'));
+            };
+            img.src = url;
+        });
+
+        const canvasToBlob = (canvas, type, quality) => new Promise((resolve) => {
+            canvas.toBlob((blob) => resolve(blob), type, quality);
+        });
+
+        const prepareUploadFile = async (file) => {
+            if (!isCandidateImage(file)) {
+                throw new Error(`File "${file.name}" bukan gambar yang valid. Gunakan JPG, PNG, atau WebP.`);
+            }
+
+            const lowerName = (file.name || '').toLowerCase();
+            const isGif = file.type === 'image/gif' || lowerName.endsWith('.gif');
+            const isServerSafe = SERVER_SAFE_MIME.has(file.type) && !lowerName.endsWith('.bmp') && !lowerName.endsWith('.heic') && !lowerName.endsWith('.heif') && !lowerName.endsWith('.avif');
+
+            // Keep small, already-compatible images untouched
+            if (isGif) {
+                if (file.size > maxBytes) {
+                    throw new Error(`File "${file.name}" melebihi batas ${maxMb}MB.`);
+                }
+                return file;
+            }
+
+            if (isServerSafe && file.size <= 750 * 1024) {
+                return file;
+            }
+
+            // Compress/convert large or non-standard images (e.g. phone photos > 1MB, BMP, JFIF, PNG) to compact JPEG
+            let img;
+            try {
+                img = await loadImageFromFile(file);
+            } catch {
+                if (isServerSafe && file.size <= maxBytes) {
+                    return file;
+                }
+                throw new Error(`Format foto "${file.name}" tidak didukung oleh browser/server. Gunakan foto JPG, PNG, atau WebP.`);
+            }
+
+            const baseName = (file.name || 'foto').replace(/\.[^.]+$/, '');
+            const targetMaxBytes = Math.min(maxBytes, 900 * 1024);
+            const attempts = [
+                { maxDim: 1600, quality: 0.82 },
+                { maxDim: 1280, quality: 0.72 },
+                { maxDim: 1024, quality: 0.62 },
+            ];
+
+            let bestBlob = null;
+            for (const step of attempts) {
+                const scale = Math.min(1, step.maxDim / Math.max(img.naturalWidth || img.width || 1, img.naturalHeight || img.height || 1));
+                const w = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+                const h = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) break;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+
+                const blob = await canvasToBlob(canvas, 'image/jpeg', step.quality);
+                if (blob) {
+                    bestBlob = blob;
+                    if (blob.size <= targetMaxBytes) {
+                        break;
+                    }
+                }
+            }
+
+            if (bestBlob && bestBlob.size <= maxBytes) {
+                return new File([bestBlob], `${baseName}.jpg`, {
+                    type: 'image/jpeg',
+                    lastModified: Date.now(),
+                });
+            }
+
+            if (isServerSafe && file.size <= maxBytes) {
+                return file;
+            }
+
+            throw new Error(`File "${file.name}" melebihi batas ${maxMb}MB setelah dikompresi. Pilih foto yang lebih kecil.`);
         };
 
         const render = () => {
@@ -438,44 +561,47 @@ window.loadHtml5Qrcode = async () => {
             }
         };
 
-        addPicker.addEventListener('change', () => {
+        addPicker.addEventListener('change', async () => {
             showError('');
             const incoming = Array.from(addPicker.files || []);
-            for (const file of incoming) {
-                if (selectedFiles.length >= maxFiles) {
-                    showError(`Maksimal ${maxFiles} foto yang dapat diunggah.`);
-                    break;
+            if (!incoming.length) return;
+            root.dataset.compressing = '1';
+            try {
+                for (const file of incoming) {
+                    if (selectedFiles.length >= maxFiles) {
+                        showError(`Maksimal ${maxFiles} foto yang dapat diunggah.`);
+                        break;
+                    }
+                    try {
+                        const readyFile = await prepareUploadFile(file);
+                        selectedFiles.push(readyFile);
+                    } catch (err) {
+                        showError(err?.message || `File "${file.name}" tidak dapat diproses.`);
+                    }
                 }
-                if (!file.type.startsWith('image/')) {
-                    showError(`File "${file.name}" bukan gambar yang valid.`);
-                    continue;
-                }
-                if (file.size > maxBytes) {
-                    showError(`File "${file.name}" melebihi batas ${maxMb}MB.`);
-                    continue;
-                }
-                selectedFiles.push(file);
+                syncRealInput();
+                render();
+            } finally {
+                delete root.dataset.compressing;
             }
-            syncRealInput();
-            render();
         });
 
-        replacePicker.addEventListener('change', () => {
+        replacePicker.addEventListener('change', async () => {
             showError('');
             const file = replacePicker.files?.[0];
             if (!file || replaceIndex < 0) return;
-            if (!file.type.startsWith('image/')) {
-                showError(`File "${file.name}" bukan gambar yang valid.`);
-                return;
+            root.dataset.compressing = '1';
+            try {
+                const readyFile = await prepareUploadFile(file);
+                selectedFiles[replaceIndex] = readyFile;
+                replaceIndex = -1;
+                syncRealInput();
+                render();
+            } catch (err) {
+                showError(err?.message || `File "${file.name}" tidak dapat diproses.`);
+            } finally {
+                delete root.dataset.compressing;
             }
-            if (file.size > maxBytes) {
-                showError(`File "${file.name}" melebihi batas ${maxMb}MB.`);
-                return;
-            }
-            selectedFiles[replaceIndex] = file;
-            replaceIndex = -1;
-            syncRealInput();
-            render();
         });
 
         render();
@@ -581,9 +707,14 @@ window.loadHtml5Qrcode = async () => {
     window.__simasSpaInitialized = true;
 
     let barEl = null;
+    let barTimer1 = null;
+    let barTimer2 = null;
     let activeController = null;
+    let activeSubmitController = null;
 
     const showProgress = () => {
+        clearTimeout(barTimer1);
+        clearTimeout(barTimer2);
         if (!barEl) {
             barEl = document.createElement('div');
             barEl.id = 'simasSpaBar';
@@ -598,16 +729,39 @@ window.loadHtml5Qrcode = async () => {
     };
 
     const hideProgress = () => {
+        clearTimeout(barTimer1);
+        clearTimeout(barTimer2);
         if (!barEl) return;
         barEl.style.width = '100%';
-        setTimeout(() => {
+        barTimer1 = setTimeout(() => {
             if (barEl) {
                 barEl.style.opacity = '0';
-                setTimeout(() => {
+                barTimer2 = setTimeout(() => {
                     if (barEl) barEl.style.width = '0';
                 }, 220);
             }
         }, 120);
+    };
+
+    const setGlobalBusy = (busy, label = 'Sedang memproses data...') => {
+        let pill = document.getElementById('simasBusyPill');
+        if (!busy) {
+            if (pill) {
+                pill.remove();
+            }
+            return;
+        }
+        if (!pill) {
+            pill = document.createElement('div');
+            pill.id = 'simasBusyPill';
+            pill.className = 'fixed bottom-5 right-5 z-[10000] items-center gap-2.5 rounded-full bg-[#1A1A1A] px-4 py-2.5 text-[12.5px] font-medium text-white shadow-[0_10px_30px_rgba(0,0,0,0.22)]';
+            pill.style.display = 'inline-flex';
+            pill.innerHTML = '<svg class="h-4 w-4 animate-spin text-[#F05A28]" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z"></path></svg><span data-busy-text></span>';
+            document.body.appendChild(pill);
+        }
+        const textEl = pill.querySelector('[data-busy-text]');
+        if (textEl) textEl.textContent = label;
+        pill.style.display = 'inline-flex';
     };
 
     const isBypassUrl = (urlObj) => {
@@ -623,7 +777,7 @@ window.loadHtml5Qrcode = async () => {
         window.simasModal?.closeAll?.();
         document.body.classList.remove('overflow-hidden');
         document.querySelectorAll('body > .simas-modal').forEach((el) => {
-            if (el.id !== 'simasConfirmModal') {
+            if (el.id !== 'simasConfirmModal' && el.id !== 'simasImageLightbox') {
                 el.remove();
             }
         });
@@ -633,10 +787,14 @@ window.loadHtml5Qrcode = async () => {
         const scripts = Array.from(container.querySelectorAll('script'));
         scripts.forEach((oldScript) => {
             if (oldScript.dataset.simasShellScript === '1') return;
-            const newScript = document.createElement('script');
-            Array.from(oldScript.attributes).forEach((attr) => newScript.setAttribute(attr.name, attr.value));
-            newScript.textContent = oldScript.textContent;
-            oldScript.parentNode.replaceChild(newScript, oldScript);
+            try {
+                const newScript = document.createElement('script');
+                Array.from(oldScript.attributes).forEach((attr) => newScript.setAttribute(attr.name, attr.value));
+                newScript.textContent = oldScript.textContent;
+                oldScript.parentNode.replaceChild(newScript, oldScript);
+            } catch (err) {
+                console.error('Simas script execution error:', err);
+            }
         });
     };
 
@@ -644,6 +802,8 @@ window.loadHtml5Qrcode = async () => {
         const doc = new DOMParser().parseFromString(htmlText, 'text/html');
         const nextRoot = doc.getElementById('simasAppRoot');
         const currentRoot = document.getElementById('simasAppRoot');
+
+        setGlobalBusy(false);
 
         if (!nextRoot || !currentRoot) {
             window.location.href = targetUrl;
@@ -672,7 +832,10 @@ window.loadHtml5Qrcode = async () => {
         }
 
         if (activeController) activeController.abort();
-        activeController = new AbortController();
+        const controller = new AbortController();
+        activeController = controller;
+        const navTimeout = setTimeout(() => controller.abort('timeout'), 20000);
+        setGlobalBusy(false);
         showProgress();
 
         try {
@@ -683,7 +846,7 @@ window.loadHtml5Qrcode = async () => {
                     'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'text/html',
                 },
-                signal: activeController.signal,
+                signal: controller.signal,
             });
 
             const contentType = res.headers.get('content-type') || '';
@@ -698,11 +861,15 @@ window.loadHtml5Qrcode = async () => {
                 window.scrollTo({ top: 0, behavior: 'instant' });
             }
         } catch (err) {
-            if (err.name !== 'AbortError') {
+            if (err?.name !== 'AbortError' || controller.signal.reason === 'timeout') {
                 window.location.href = url;
             }
         } finally {
-            hideProgress();
+            clearTimeout(navTimeout);
+            if (activeController === controller) {
+                activeController = null;
+                hideProgress();
+            }
         }
     };
 
@@ -757,53 +924,177 @@ window.loadHtml5Qrcode = async () => {
             return;
         }
 
-        const submitBtn = e.submitter || form.querySelector('button[type="submit"], input[type="submit"]');
-        const originalText = submitBtn ? submitBtn.innerHTML : null;
-        if (submitBtn) {
-            submitBtn.disabled = true;
-            submitBtn.classList.add('opacity-60', 'cursor-wait');
+        const showFormErrorBanner = (targetForm, message) => {
+            let banner = targetForm.querySelector('[data-simas-form-error]');
+            if (!banner) {
+                banner = document.createElement('div');
+                banner.dataset.simasFormError = '1';
+                banner.className = 'mb-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] font-medium text-rose-800';
+                targetForm.prepend(banner);
+            }
+            banner.textContent = message;
+            banner.classList.remove('hidden');
+            banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        };
+
+        const existingErrorBanner = form.querySelector('[data-simas-form-error]');
+        if (existingErrorBanner) {
+            existingErrorBanner.classList.add('hidden');
         }
 
+        const busyUploader = form.querySelector('[data-simas-photo-uploader][data-compressing="1"]');
+        if (busyUploader) {
+            showFormErrorBanner(form, 'Foto sedang diproses, mohon tunggu sebentar lalu klik kirim lagi.');
+            return;
+        }
+
+        if (form.dataset.submitting === '1') {
+            return;
+        }
+        form.dataset.submitting = '1';
+
+        const submitBtn = e.submitter || form.querySelector('button[type="submit"], input[type="submit"]');
+        const originalText = submitBtn ? submitBtn.innerHTML : null;
+        const isInputSubmit = submitBtn && submitBtn.tagName === 'INPUT';
+        const originalInputVal = isInputSubmit ? submitBtn.value : null;
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-75', 'cursor-wait');
+            if (isInputSubmit) {
+                submitBtn.value = 'Memproses...';
+            } else {
+                submitBtn.innerHTML = '<span class="inline-flex items-center justify-center gap-1.5"><svg class="h-3.5 w-3.5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z"></path></svg><span>Memproses...</span></span>';
+            }
+        }
+
+        if (activeSubmitController) activeSubmitController.abort();
+        const submitController = new AbortController();
+        activeSubmitController = submitController;
+        const submitTimeout = setTimeout(() => submitController.abort('timeout'), 45000);
+
+        setGlobalBusy(true, 'Sedang memproses data...');
         showProgress();
         try {
             const formData = new FormData(form);
+
+            // Guarantee selected files from custom photo uploader are attached even if mobile browsers reject DataTransfer assignment
+            form.querySelectorAll('[data-simas-photo-uploader]').forEach((uploaderEl) => {
+                const files = Array.isArray(uploaderEl.__simasSelectedFiles) ? uploaderEl.__simasSelectedFiles : [];
+                const fieldName = uploaderEl.__simasFieldName || 'photos[]';
+                const realInput = uploaderEl.querySelector('[data-photo-real]');
+                if (files.length > 0 && (!realInput || !realInput.files || realInput.files.length === 0)) {
+                    formData.delete(fieldName);
+                    files.forEach((f) => formData.append(fieldName, f, f.name));
+                }
+            });
+
             const res = await fetch(actionUrl.href, {
                 method: 'POST',
                 body: formData,
                 credentials: 'same-origin',
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'text/html',
+                    'Accept': 'text/html, application/json',
                 },
+                signal: submitController.signal,
             });
 
             const contentType = res.headers.get('content-type') || '';
-            if (!contentType.includes('text/html')) {
-                form.dataset.noSpa = '1';
-                form.submit();
+
+            if (contentType.includes('application/json')) {
+                const jsonData = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    const firstFieldErr = jsonData.errors ? Object.values(jsonData.errors).flat()[0] : null;
+                    showFormErrorBanner(form, firstFieldErr || jsonData.message || `Gagal memproses permintaan (HTTP ${res.status}).`);
+                    return;
+                }
+                if (jsonData.redirect) {
+                    navigateSpa(jsonData.redirect, { pushState: 'replace', scrollTop: true });
+                    return;
+                }
                 return;
             }
 
-            const html = await res.text();
-            const finalUrl = res.url || actionUrl.href;
-            applyHtmlSwap(html, finalUrl, 'replace');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        } catch {
+            if (contentType.includes('text/html')) {
+                const html = await res.text();
+                const parsedDoc = new DOMParser().parseFromString(html, 'text/html');
+                const hasAppRoot = Boolean(parsedDoc.getElementById('simasAppRoot'));
+                const finalUrl = res.url || actionUrl.href;
+
+                if (hasAppRoot) {
+                    applyHtmlSwap(html, finalUrl, 'replace');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    return;
+                }
+
+                // Follow legitimate redirects to pages outside #simasAppRoot (e.g. /login after session timeout)
+                if (res.ok && res.redirected && finalUrl !== actionUrl.href) {
+                    window.location.href = finalUrl;
+                    return;
+                }
+
+                // Never silently reload away error responses (413/419/429/403/500) — keep user input & explain why!
+                const statusMsg = res.status === 413
+                    ? 'Ukuran foto terlalu besar untuk server. Kurangi jumlah atau ukuran foto, lalu kirim ulang.'
+                    : res.status === 419
+                        ? 'Sesi formulir telah kedaluwarsa. Muat ulang halaman lalu kirim kembali laporan Anda.'
+                        : res.status === 429
+                            ? 'Terlalu banyak pengiriman dalam waktu singkat. Tunggu 1 menit lalu coba lagi.'
+                            : res.status === 403
+                                ? 'Anda tidak memiliki izin untuk melakukan aksi ini.'
+                                : `Gagal mengirim data ke server (HTTP ${res.status}). Periksa kembali lampiran foto atau isian Anda.`;
+                showFormErrorBanner(form, statusMsg);
+                return;
+            }
+
+            if (!res.ok) {
+                const fallbackMsg = res.status === 413
+                    ? 'Ukuran foto terlalu besar untuk server. Kurangi ukuran atau jumlah foto, lalu coba lagi.'
+                    : `Gagal mengirim formulir (HTTP ${res.status}). Silakan coba lagi.`;
+                showFormErrorBanner(form, fallbackMsg);
+                return;
+            }
+
             form.dataset.noSpa = '1';
             form.submit();
+        } catch (err) {
+            if (err?.name === 'AbortError' && submitController.signal.reason === 'timeout') {
+                showFormErrorBanner(form, 'Permintaan melebihi batas waktu (45 detik). Server sedang sibuk atau koneksi terputus — muat ulang halaman untuk memastikan status data.');
+            } else if (err?.name !== 'AbortError') {
+                showFormErrorBanner(form, 'Gagal terhubung ke server saat mengirim data. Periksa koneksi internet Anda lalu coba lagi.');
+            }
         } finally {
+            clearTimeout(submitTimeout);
+            if (activeSubmitController === submitController) {
+                activeSubmitController = null;
+            }
+            delete form.dataset.submitting;
+            delete form.dataset.confirmed;
+            setGlobalBusy(false);
             hideProgress();
             if (submitBtn) {
                 submitBtn.disabled = false;
-                submitBtn.classList.remove('opacity-60', 'cursor-wait');
-                if (originalText !== null && document.body.contains(submitBtn)) {
+                submitBtn.classList.remove('opacity-75', 'cursor-wait');
+                if (isInputSubmit && originalInputVal !== null && document.body.contains(submitBtn)) {
+                    submitBtn.value = originalInputVal;
+                } else if (originalText !== null && document.body.contains(submitBtn)) {
                     submitBtn.innerHTML = originalText;
                 }
             }
         }
     });
 
+    window.addEventListener('pageshow', () => {
+        setGlobalBusy(false);
+        hideProgress();
+        document.querySelectorAll('form[data-submitting="1"]').forEach((f) => {
+            delete f.dataset.submitting;
+            delete f.dataset.confirmed;
+        });
+    });
+
     window.addEventListener('popstate', () => {
+        setGlobalBusy(false);
         navigateSpa(window.location.href, { pushState: 'none', scrollTop: false });
     });
 })();

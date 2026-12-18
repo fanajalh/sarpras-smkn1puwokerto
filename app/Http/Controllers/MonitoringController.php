@@ -107,9 +107,14 @@ class MonitoringController extends Controller
             'extra_components.*.name' => ['required', 'string', 'max:80'],
             'extra_components.*.condition' => ['required', 'in:baik,rusak_ringan,rusak_berat'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,jfif,png,webp,gif', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:4096'],
             'photos' => ['nullable', 'array', 'max:5'],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,jfif,png,webp,gif', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:4096'],
+        ], [
+            'photos.*.uploaded' => 'Foto gagal diunggah. Pastikan ukuran tiap foto maksimal 4MB.',
+            'photos.*.image' => 'Lampiran harus berupa file gambar yang valid.',
+            'photos.*.mimes' => 'Format foto harus JPG, PNG, WebP, atau GIF.',
+            'photos.*.max' => 'Ukuran tiap foto maksimal 4MB.',
         ]);
 
         $period = MonitoringPeriod::query()->where('status', 'aktif')->latest('start_date')->first();

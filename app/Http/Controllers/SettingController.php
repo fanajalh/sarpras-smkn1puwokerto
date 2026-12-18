@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
+use App\Models\Department;
 use App\Models\MonitoringPeriod;
 use App\Models\Setting;
 use App\Models\User;
@@ -31,10 +33,20 @@ class SettingController extends Controller
             'school_npsn' => Setting::getValue('school_npsn', '20301928'),
             'asset_code_prefix' => Setting::getValue('asset_code_prefix', 'AST-SMK1-'),
             'school_address' => Setting::getValue('school_address', 'Jl. Dr. Soeparno No. 29 Purwokerto'),
-            'maintenance_budget_total' => Setting::getValue('maintenance_budget_total', '55000000'),
+            'maintenance_budget_total' => Setting::getValue('maintenance_budget_total', '0'),
         ];
 
         $periods = MonitoringPeriod::query()->latest('start_date')->get();
+        $departments = Department::query()
+            ->where('is_active', true)
+            ->withCount(['rooms', 'users', 'budgetProposals'])
+            ->orderBy('name')
+            ->get();
+        $categories = Category::query()
+            ->where('is_active', true)
+            ->withCount('assets')
+            ->orderBy('name')
+            ->get();
 
         $usersQuery = User::query()->with(['roles', 'department'])->orderBy('name');
         if ($roleFilter !== '') {
@@ -46,6 +58,8 @@ class SettingController extends Controller
         return view('pages.sistem.pengaturan', compact(
             'settings',
             'periods',
+            'departments',
+            'categories',
             'users',
             'roleFilter',
         ));
@@ -57,12 +71,17 @@ class SettingController extends Controller
             'school_name' => ['required', 'string', 'max:255'],
             'school_npsn' => ['required', 'string', 'max:30'],
             'asset_code_prefix' => ['required', 'string', 'max:30'],
+            'maintenance_budget_total' => ['nullable', 'numeric', 'min:0'],
             'active_period_id' => ['nullable', 'exists:monitoring_periods,id'],
         ]);
 
         Setting::setValue('school_name', $validated['school_name'], 'school', 'string', 'Nama Sekolah');
         Setting::setValue('school_npsn', $validated['school_npsn'], 'school', 'string', 'NPSN');
         Setting::setValue('asset_code_prefix', $validated['asset_code_prefix'], 'asset', 'string', 'Prefix Kode Aset');
+        if ($request->has('maintenance_budget_total')) {
+            $budgetVal = max(0, (int) round((float) ($validated['maintenance_budget_total'] ?? 0)));
+            Setting::setValue('maintenance_budget_total', (string) $budgetVal, 'budget', 'integer', 'Plafon Anggaran Pemeliharaan');
+        }
 
         if (! empty($validated['active_period_id'])) {
             MonitoringPeriod::query()->where('status', 'aktif')->update(['status' => 'ditutup', 'closed_at' => now()]);

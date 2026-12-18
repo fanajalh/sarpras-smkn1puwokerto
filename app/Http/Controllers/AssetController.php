@@ -127,7 +127,11 @@ class AssetController extends Controller
         $batchCounts = collect($batchSummaries)->map(fn (array $item): int => $item['total']);
 
         $rooms = SimasLookup::activeRooms(withBuilding: true);
-        $categories = SimasLookup::activeCategories();
+        $categories = Category::query()
+            ->where('is_active', true)
+            ->withCount('assets')
+            ->orderBy('name')
+            ->get();
         $departments = SimasLookup::activeDepartments();
         $users = SimasLookup::activeUsers();
         $allAssets = SimasLookup::assetOptions();
@@ -213,11 +217,15 @@ class AssetController extends Controller
             'acquisition_cost' => ['required', 'numeric', 'min:0'],
             'brand' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,jfif,png,webp,gif', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:4096'],
             'photos' => ['nullable', 'array', 'max:5'],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,jfif,png,webp,gif', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:4096'],
         ], [
             'inventory_code.unique' => 'Kode inventaris sudah digunakan.',
+            'photos.*.uploaded' => 'Foto gagal diunggah. Pastikan ukuran tiap foto maksimal 4MB.',
+            'photos.*.image' => 'File lampiran harus berupa gambar yang valid.',
+            'photos.*.mimes' => 'Format foto harus JPG, PNG, WebP, atau GIF.',
+            'photos.*.max' => 'Ukuran tiap foto maksimal 4MB.',
         ]);
 
         $photoPaths = [];
@@ -261,44 +269,51 @@ class AssetController extends Controller
         $batchCode = 'SET-'.now()->format('ymdHis').'-'.Str::upper(Str::random(3));
 
         DB::transaction(function () use ($validated, $quantity, $batchCode, $room, $photoPath, $photoPaths, $request): void {
-            $prefix = Setting::getValue('asset_code_prefix', 'AST-SMK1-');
-            $nextNumber = (Asset::withTrashed()->max('id') ?? 0) + 1;
-            $padWidth = max(2, strlen((string) $quantity));
-            $customBaseCode = trim((string) ($validated['inventory_code'] ?? ''));
+            activity()->withoutLogs(function () use ($validated, $quantity, $batchCode, $room, $photoPath, $photoPaths, $request): void {
+                $prefix = Setting::getValue('asset_code_prefix', 'AST-SMK1-');
+                $nextNumber = (Asset::withTrashed()->max('id') ?? 0) + 1;
+                $padWidth = max(2, strlen((string) $quantity));
+                $customBaseCode = trim((string) ($validated['inventory_code'] ?? ''));
 
-            for ($i = 1; $i <= $quantity; $i++) {
-                $unitLabel = str_pad((string) $i, $padWidth, '0', STR_PAD_LEFT);
+                for ($i = 1; $i <= $quantity; $i++) {
+                    $unitLabel = str_pad((string) $i, $padWidth, '0', STR_PAD_LEFT);
 
-                if ($customBaseCode !== '') {
-                    $code = $customBaseCode.'-'.$unitLabel;
-                } else {
-                    do {
-                        $code = $prefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
-                        $nextNumber++;
-                    } while (Asset::withTrashed()->where('inventory_code', $code)->exists());
+                    if ($customBaseCode !== '') {
+                        $code = $customBaseCode.'-'.$unitLabel;
+                    } else {
+                        do {
+                            $code = $prefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+                            $nextNumber++;
+                        } while (Asset::withTrashed()->where('inventory_code', $code)->exists());
+                    }
+
+                    Asset::query()->create([
+                        'inventory_code' => $code,
+                        'batch_code' => $batchCode,
+                        'name' => $validated['name'].' (#'.$unitLabel.'/'.$quantity.')',
+                        'category_id' => $validated['category_id'],
+                        'room_id' => $validated['room_id'],
+                        'department_id' => $validated['department_id'] ?? $room?->department_id,
+                        'brand' => $validated['brand'] ?? null,
+                        'serial_number' => ! empty($validated['serial_number']) ? $validated['serial_number'].'-'.$unitLabel : null,
+                        'funding_source' => $validated['funding_source'],
+                        'procurement_year' => $validated['procurement_year'],
+                        'acquisition_cost' => $validated['acquisition_cost'],
+                        'initial_condition' => $validated['initial_condition'],
+                        'current_condition' => $validated['initial_condition'],
+                        'status' => $validated['initial_condition'] === 'hilang' ? 'hilang' : 'aktif',
+                        'photo_path' => $photoPath,
+                        'photo_paths' => $photoPaths ?: null,
+                        'created_by' => $request->user()?->id,
+                    ]);
                 }
-
-                Asset::query()->create([
-                    'inventory_code' => $code,
-                    'batch_code' => $batchCode,
-                    'name' => $validated['name'].' (#'.$unitLabel.'/'.$quantity.')',
-                    'category_id' => $validated['category_id'],
-                    'room_id' => $validated['room_id'],
-                    'department_id' => $validated['department_id'] ?? $room?->department_id,
-                    'brand' => $validated['brand'] ?? null,
-                    'serial_number' => ! empty($validated['serial_number']) ? $validated['serial_number'].'-'.$unitLabel : null,
-                    'funding_source' => $validated['funding_source'],
-                    'procurement_year' => $validated['procurement_year'],
-                    'acquisition_cost' => $validated['acquisition_cost'],
-                    'initial_condition' => $validated['initial_condition'],
-                    'current_condition' => $validated['initial_condition'],
-                    'status' => $validated['initial_condition'] === 'hilang' ? 'hilang' : 'aktif',
-                    'photo_path' => $photoPath,
-                    'photo_paths' => $photoPaths ?: null,
-                    'created_by' => $request->user()?->id,
-                ]);
-            }
+            });
         });
+
+        activity('Inventaris Aset')
+            ->causedBy($request->user())
+            ->event('created_batch')
+            ->log(($request->user()?->name ?? 'Petugas')." menambahkan {$quantity} unit aset set {$validated['name']} (batch {$batchCode})");
 
         SimasLookup::flushAssets();
 
@@ -322,14 +337,18 @@ class AssetController extends Controller
             'brand' => ['nullable', 'string', 'max:255'],
             'serial_number' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,jfif,png,webp,gif', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:4096'],
             'photos' => ['nullable', 'array', 'max:5'],
-            'photos.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+            'photos.*' => ['image', 'mimes:jpg,jpeg,jfif,png,webp,gif', 'mimetypes:image/jpeg,image/png,image/webp,image/gif', 'max:4096'],
             'remove_photo' => ['nullable', 'boolean'],
             'remove_photos' => ['nullable', 'array'],
             'remove_photos.*' => ['string'],
         ], [
             'inventory_code.unique' => 'Kode inventaris sudah digunakan aset lain.',
+            'photos.*.uploaded' => 'Foto gagal diunggah. Pastikan ukuran tiap foto maksimal 4MB.',
+            'photos.*.image' => 'File lampiran harus berupa gambar yang valid.',
+            'photos.*.mimes' => 'Format foto harus JPG, PNG, WebP, atau GIF.',
+            'photos.*.max' => 'Ukuran tiap foto maksimal 4MB.',
         ]);
 
         $currentPaths = $asset->allPhotoPaths();
@@ -400,6 +419,92 @@ class AssetController extends Controller
         SimasLookup::flushAssets();
 
         return redirect()->route('aset.index')->with('success', 'Aset '.$code.' berhasil dihapus.');
+    }
+
+    public function storeCategory(Request $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:30', Rule::unique('categories', 'code')->whereNull('deleted_at')],
+            'name' => ['required', 'string', 'max:255'],
+            'kib_type' => ['nullable', 'in:KIB_A,KIB_B,KIB_C,KIB_E'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'code.required' => 'Kode kategori wajib diisi.',
+            'code.unique' => 'Kode kategori sudah terdaftar.',
+            'name.required' => 'Nama kategori wajib diisi.',
+        ]);
+
+        $code = Str::upper(trim($validated['code']));
+        $trashed = Category::onlyTrashed()->where('code', $code)->first();
+
+        if ($trashed) {
+            $trashed->restore();
+            $trashed->update([
+                'name' => trim($validated['name']),
+                'kib_type' => $validated['kib_type'] ?? 'KIB_B',
+                'description' => $validated['description'] ?? null,
+                'is_active' => true,
+            ]);
+            $category = $trashed;
+        } else {
+            $category = Category::query()->create([
+                'code' => $code,
+                'name' => trim($validated['name']),
+                'kib_type' => $validated['kib_type'] ?? 'KIB_B',
+                'description' => $validated['description'] ?? null,
+                'is_active' => true,
+            ]);
+        }
+
+        SimasLookup::flush();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'id' => $category->id,
+                'code' => $category->code,
+                'name' => $category->name,
+                'kib_type' => $category->kib_type,
+                'message' => 'Kategori aset '.$category->name.' berhasil ditambahkan.',
+            ], 201);
+        }
+
+        return back()->with('success', 'Kategori aset '.$category->name.' berhasil ditambahkan.');
+    }
+
+    public function updateCategory(Request $request, Category $category): RedirectResponse
+    {
+        $validated = $request->validate([
+            'code' => ['required', 'string', 'max:30', Rule::unique('categories', 'code')->ignore($category->id)->whereNull('deleted_at')],
+            'name' => ['required', 'string', 'max:255'],
+            'kib_type' => ['nullable', 'in:KIB_A,KIB_B,KIB_C,KIB_E'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'code.unique' => 'Kode kategori sudah digunakan.',
+        ]);
+
+        $category->update([
+            'code' => Str::upper(trim($validated['code'])),
+            'name' => trim($validated['name']),
+            'kib_type' => $validated['kib_type'] ?? 'KIB_B',
+            'description' => $validated['description'] ?? null,
+        ]);
+
+        SimasLookup::flush();
+
+        return back()->with('success', 'Kategori aset '.$category->name.' berhasil diperbarui.');
+    }
+
+    public function destroyCategory(Category $category): RedirectResponse
+    {
+        if ($category->assets()->exists()) {
+            return back()->with('error', 'Kategori tidak dapat dihapus karena masih digunakan oleh aset terdaftar.');
+        }
+
+        $name = $category->name;
+        $category->delete();
+        SimasLookup::flush();
+
+        return back()->with('success', 'Kategori aset '.$name.' berhasil dihapus.');
     }
 
     public function show(Request $request, ?Asset $asset = null): View
@@ -571,49 +676,57 @@ class AssetController extends Controller
             : (float) $asset->acquisition_cost;
 
         DB::transaction(function () use ($asset, $quantity, $baseCode, $baseName, $batchCode, $padWidth, $unitCost, $request): void {
-            $firstSuffix = str_pad('1', $padWidth, '0', STR_PAD_LEFT);
-            $firstCode = $baseCode.'-'.$firstSuffix;
-            while (Asset::withTrashed()->where('inventory_code', $firstCode)->where('id', '!=', $asset->id)->exists()) {
-                $firstCode .= '-U1';
-            }
-
-            $asset->update([
-                'inventory_code' => $firstCode,
-                'batch_code' => $batchCode,
-                'name' => $baseName.' (#'.$firstSuffix.'/'.$quantity.')',
-                'acquisition_cost' => $unitCost,
-            ]);
-
-            for ($i = 2; $i <= $quantity; $i++) {
-                $suffix = str_pad((string) $i, $padWidth, '0', STR_PAD_LEFT);
-                $code = $baseCode.'-'.$suffix;
-                $counter = 1;
-                while (Asset::withTrashed()->where('inventory_code', $code)->exists()) {
-                    $code = $baseCode.'-'.$suffix.'-'.$counter++;
+            activity()->withoutLogs(function () use ($asset, $quantity, $baseCode, $baseName, $batchCode, $padWidth, $unitCost, $request): void {
+                $firstSuffix = str_pad('1', $padWidth, '0', STR_PAD_LEFT);
+                $firstCode = $baseCode.'-'.$firstSuffix;
+                while (Asset::withTrashed()->where('inventory_code', $firstCode)->where('id', '!=', $asset->id)->exists()) {
+                    $firstCode .= '-U1';
                 }
 
-                Asset::query()->create([
-                    'inventory_code' => $code,
+                $asset->update([
+                    'inventory_code' => $firstCode,
                     'batch_code' => $batchCode,
-                    'name' => $baseName.' (#'.$suffix.'/'.$quantity.')',
-                    'category_id' => $asset->category_id,
-                    'room_id' => $asset->room_id,
-                    'department_id' => $asset->department_id,
-                    'brand' => $asset->brand,
-                    'serial_number' => ! empty($asset->serial_number) ? $asset->serial_number.'-'.$suffix : null,
-                    'funding_source' => $asset->funding_source,
-                    'procurement_year' => $asset->procurement_year,
+                    'name' => $baseName.' (#'.$firstSuffix.'/'.$quantity.')',
                     'acquisition_cost' => $unitCost,
-                    'initial_condition' => $asset->initial_condition,
-                    'current_condition' => $asset->current_condition,
-                    'status' => $asset->status,
-                    'photo_path' => $asset->photo_path,
-                    'specifications' => $asset->specifications,
-                    'notes' => $asset->notes,
-                    'created_by' => $request->user()?->id,
                 ]);
-            }
+
+                for ($i = 2; $i <= $quantity; $i++) {
+                    $suffix = str_pad((string) $i, $padWidth, '0', STR_PAD_LEFT);
+                    $code = $baseCode.'-'.$suffix;
+                    $counter = 1;
+                    while (Asset::withTrashed()->where('inventory_code', $code)->exists()) {
+                        $code = $baseCode.'-'.$suffix.'-'.$counter++;
+                    }
+
+                    Asset::query()->create([
+                        'inventory_code' => $code,
+                        'batch_code' => $batchCode,
+                        'name' => $baseName.' (#'.$suffix.'/'.$quantity.')',
+                        'category_id' => $asset->category_id,
+                        'room_id' => $asset->room_id,
+                        'department_id' => $asset->department_id,
+                        'brand' => $asset->brand,
+                        'serial_number' => ! empty($asset->serial_number) ? $asset->serial_number.'-'.$suffix : null,
+                        'funding_source' => $asset->funding_source,
+                        'procurement_year' => $asset->procurement_year,
+                        'acquisition_cost' => $unitCost,
+                        'initial_condition' => $asset->initial_condition,
+                        'current_condition' => $asset->current_condition,
+                        'status' => $asset->status,
+                        'photo_path' => $asset->photo_path,
+                        'photo_paths' => $asset->photo_paths,
+                        'specifications' => $asset->specifications,
+                        'notes' => $asset->notes,
+                        'created_by' => $request->user()?->id,
+                    ]);
+                }
+            });
         });
+
+        activity('Inventaris Aset')
+            ->causedBy($request->user())
+            ->event('split_batch')
+            ->log(($request->user()?->name ?? 'Petugas')." memecah aset {$baseName} menjadi {$quantity} unit (batch {$batchCode})");
 
         SimasLookup::flushAssets();
 

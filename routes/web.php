@@ -87,14 +87,21 @@ Route::middleware('auth')->group(function (): void {
     // Master Lokasi, Inventaris Aset, & Manajemen Tiket Admin (Waka & Operator Sarpras)
     Route::middleware('role:waka_sarpras|operator_sarpras')->group(function (): void {
         Route::get('/lokasi', [LocationController::class, 'index'])->name('lokasi.index');
+        Route::post('/lokasi/sinkron-denah', [LocationController::class, 'syncBlueprintRooms'])->middleware('throttle:admin-mutation')->name('lokasi.sinkron-denah');
         Route::post('/lokasi/gedung', [LocationController::class, 'storeBuilding'])->name('lokasi.gedung.store');
         Route::put('/lokasi/gedung/{building}', [LocationController::class, 'updateBuilding'])->whereNumber('building')->name('lokasi.gedung.update');
         Route::delete('/lokasi/gedung/{building}', [LocationController::class, 'destroyBuilding'])->whereNumber('building')->name('lokasi.gedung.destroy');
         Route::post('/lokasi/ruangan', [LocationController::class, 'storeRoom'])->name('lokasi.ruangan.store');
         Route::put('/lokasi/ruangan/{room}', [LocationController::class, 'updateRoom'])->whereNumber('room')->name('lokasi.ruangan.update');
         Route::delete('/lokasi/ruangan/{room}', [LocationController::class, 'destroyRoom'])->whereNumber('room')->name('lokasi.ruangan.destroy');
+        Route::post('/lokasi/unit-kerja', [LocationController::class, 'storeDepartment'])->middleware('throttle:admin-mutation')->name('lokasi.department.store');
+        Route::put('/lokasi/unit-kerja/{department}', [LocationController::class, 'updateDepartment'])->whereNumber('department')->middleware('throttle:admin-mutation')->name('lokasi.department.update');
+        Route::delete('/lokasi/unit-kerja/{department}', [LocationController::class, 'destroyDepartment'])->whereNumber('department')->middleware('throttle:admin-mutation')->name('lokasi.department.destroy');
 
         Route::get('/aset', [AssetController::class, 'index'])->name('aset.index');
+        Route::post('/aset/kategori', [AssetController::class, 'storeCategory'])->middleware('throttle:admin-mutation')->name('aset.kategori.store');
+        Route::put('/aset/kategori/{category}', [AssetController::class, 'updateCategory'])->whereNumber('category')->middleware('throttle:admin-mutation')->name('aset.kategori.update');
+        Route::delete('/aset/kategori/{category}', [AssetController::class, 'destroyCategory'])->whereNumber('category')->middleware('throttle:admin-mutation')->name('aset.kategori.destroy');
         Route::get('/aset/detail', [AssetController::class, 'show'])->name('aset.detail');
         Route::get('/aset/tambah', [AssetController::class, 'create'])->name('aset.create');
         Route::post('/aset', [AssetController::class, 'store'])->middleware('throttle:admin-mutation')->name('aset.store');
